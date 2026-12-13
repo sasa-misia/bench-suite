@@ -163,12 +163,20 @@ def _result(d: Mapping[str, Any]) -> BenchResult:
 
 
 def load(path: Path) -> RunRecord:
-    """Load a run from its folder or its run.json."""
+    """Load a run from its folder or its run.json. Whatever is wrong with the file is one kind of
+    error, with the reason: a run may come from another PC and another version."""
     run_dir = path.parent if path.name == RUN_FILE else path
     file = run_dir / RUN_FILE
     if not file.is_file():
         raise UsageError(T("results.no_run_file", folder=str(run_dir)))
-    data = json.loads(file.read_text(encoding="utf-8"))
+    try:
+        return _record(json.loads(file.read_text(encoding="utf-8")), file)
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        error = f"{type(exc).__name__}: {exc}"
+        raise UsageError(T("results.malformed", file=str(file), error=error)) from exc
+
+
+def _record(data: Mapping[str, Any], file: Path) -> RunRecord:
     meta = data["meta"]
     major = str(meta["schema"]).split(".")[0]
     if major != RESULT_SCHEMA.split(".")[0]:
@@ -183,7 +191,7 @@ def load(path: Path) -> RunRecord:
     return RunRecord(
         meta=RunMeta(**{**meta, "selection": tuple(meta["selection"])}),
         results=tuple(_result(r) for r in data["results"]),
-        path=run_dir,
+        path=file.parent,
     )
 
 

@@ -163,5 +163,11 @@ def test_altered_settings(changed: dict[str, object], expected: str) -> None:
     assert [f.id for f in setting_findings({**NORMAL, **changed})] == [expected]
 
 
+def test_hosts_names_are_compared_by_whole_parts() -> None:
+    blocked = ["0.0.0.0 download.eset.com", "0.0.0.0 x.windowsupdate.com", "0.0.0.0 avg.com"]
+    ordinary = ["127.0.0.1 reset.myapp.local", "127.0.0.1 notmicrosoft.com", "127.0.0.1 savg.com"]
+    assert redirected_hosts(blocked + ordinary) == blocked
+
+
 def test_hosts_entries_without_a_name_are_ignored() -> None:
     assert redirected_hosts(["127.0.0.1", "", "0.0.0.0 ads.example.com"]) == []

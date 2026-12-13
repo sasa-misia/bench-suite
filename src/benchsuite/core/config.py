@@ -20,4 +20,6 @@ def read(file: Path) -> dict[str, Any]:
 def write(file: Path, name: str, value: Any) -> None:
     file.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps({**read(file), name: value}, indent=2, ensure_ascii=False)
-    file.write_text(text + "\n", encoding="utf-8")
+    tmp = file.with_suffix(".tmp")  # an interruption must not damage the other settings
+    tmp.write_text(text + "\n", encoding="utf-8")
+    tmp.replace(file)

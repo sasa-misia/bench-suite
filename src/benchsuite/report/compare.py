@@ -14,15 +14,15 @@ from benchsuite.core.paths import BenchPaths, safe_name
 from benchsuite.core.registry import Registry
 from benchsuite.core.results import RunRecord
 from benchsuite.parameters.report import COMPARISON_NAME_CHARS, COMPARISON_NAMED_RUNS
-from benchsuite.report.blocks import domain_label, esc, html_table, md_table, metric_value, page, tr
-from benchsuite.report.dashboard import Entry, pc_name, run_name, score_chart
+from benchsuite.report.blocks import esc, html_table, md_table, metric_value, page, tr
+from benchsuite.report.dashboard import Entry, pc_name, run_name, score_chart, score_table
 from benchsuite.report.render import machine_lines
 from benchsuite.report.score import MetricDelta, deltas, scores
 
 
 def _delta_text(d: MetricDelta) -> str:
     if math.isnan(d.delta_pct):
-        return "—"
+        return tr(T(f"compare.from_zero.{d.verdict}"))
     return tr(T(f"compare.verdict.{d.verdict}", delta=d.delta_pct))
 
 
@@ -108,12 +108,7 @@ def to_markdown(records: list[RunRecord], reg: Registry) -> str:
     for cand in records[1:]:
         items, skipped = deltas(ref, cand)
         out += [f"## {tr(T('compare.versus', cand=run_name(cand), ref=run_name(ref)))}", ""]
-        out.append(
-            md_table(
-                [tr(T(f"compare.col.{c}")) for c in ("domain", "score")],
-                [[domain_label(d), f"{v:.0f}"] for d, v in scores(ref, cand, reg).domains.items()],
-            )
-        )
+        out.append(score_table(scores(ref, cand, reg)))
         out += [
             "",
             md_table(

@@ -3,7 +3,7 @@
 User-visible changes, newest first. One line per change, with its PR/MR. Internal refactors and
 changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) need no entry.
 
-## Unreleased
+## 0.2.0 — 2026-12-13
 
 - New report page: overall score and score per module against a reference run (= 100), the other
   PCs side by side, problems first. `bench config reference <run>` chooses the reference; the
@@ -24,6 +24,8 @@ changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) ne
 - Running from a USB stick or external drive is announced and works on the internal disk, so the
   results measure the PC; `--temp-dir` to choose the folder.
 - `bench help [command|module|benchmark]` and a quick guide ([QUICKSTART.md](QUICKSTART.md)).
+
+## 0.1.0
 
 - First version of bench-suite: portable launcher (uv, Python and every tool downloaded into
   `.bench/`), 12 domains and 35 benchmarks and diagnostics (system and hardware report, PC state and

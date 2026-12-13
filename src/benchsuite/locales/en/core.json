@@ -161,7 +161,8 @@
     "schema_unreadable": "{file}: results format {schema} cannot be read by this version (expected {expected})",
     "no_run_file": "no run.json in {folder}",
     "not_enough_runs": "only {count} runs in {folder}: cannot use {ref}",
-    "run_not_found": "run {ref} not found ({matches} matches) in {folder}"
+    "run_not_found": "run {ref} not found ({matches} matches) in {folder}",
+    "malformed": "{file} cannot be read: {error}"
   },
   "runner": {
     "not_on_platform": "not available on {os}",
@@ -234,17 +235,22 @@
     "verdict": {
       "better": "{delta:+.1f}% better",
       "worse": "{delta:+.1f}% worse",
-      "same": "{delta:+.1f}% ≈"
+      "same": "{delta:+.1f}% ≈",
+      "changed": "{delta:+.1f}%"
     },
     "col": {
       "domain": "Domain",
-      "index": "Index (×)",
-      "metrics": "Metrics",
       "benchmark": "Benchmark",
       "metric": "Metric",
       "score": "Score"
     },
-    "legend": "Score: 100 = the reference run, 120 = 20% better. It is the geometric mean of the ratios between metrics, first per test and then per module. “≈” = difference within measurement noise (below the minimum threshold or with overlapping confidence intervals)."
+    "legend": "Score: 100 = the reference run, 120 = 20% better. It is the geometric mean of the ratios between metrics, first per test and then per module. “≈” = difference within measurement noise (below the minimum threshold or with overlapping confidence intervals). A percentage alone = a value that is neither better nor worse.",
+    "from_zero": {
+      "better": "better (was 0)",
+      "worse": "worse (was 0)",
+      "changed": "changed (was 0)",
+      "same": "≈ (was 0)"
+    }
   },
   "cli": {
     "error": "error: {message}",
@@ -281,13 +287,14 @@
       "lang_current": "language setting: {saved} (in use now: {effective})",
       "lang_saved": "language set to {value} (in use now: {effective})",
       "lang_unknown": "unknown language \"{value}\": use {choices}",
-      "reference_first": "This is the first full run at this level: from now on it is the reference (100) of the scores.\n  To change it: {cmd} config reference <run>   ({run})",
+      "reference_first": "There was no reference at this level: from now on this run is the reference (100) of the scores.\n  To change it: {cmd} config reference <run>   ({run})",
       "reference_current": "{level} reference: {run}",
       "reference_none": "none",
       "reference_removed": "no reference: the next full run of each level becomes one",
       "reference_outside": "the reference must be in the results folder: {folder}",
       "reference_unfit": "run {run} holds no performance measurements",
-      "reference_saved": "{level} reference: {run}"
+      "reference_saved": "{level} reference: {run}",
+      "reference_incomplete": "run {run} was interrupted: choose a complete one"
     },
     "help": {
       "description": "bench-suite: repeatable PC benchmarks for real workloads, and diagnosis.",
@@ -395,7 +402,7 @@
     "score_line": "**Overall score: {score:.0f}** (100 = {name})",
     "versus": "100 = {name}. Combines {metrics} metrics.",
     "is_reference": "This run is the reference: it counts as 100 and the others are measured against it.",
-    "no_reference": "No reference for this level: values are here, scores are not. The first full run becomes one, or choose it with `config reference`.",
+    "no_reference": "No reference for this level: values are here, scores are not. The next full run becomes one, or choose it with `config reference`.",
     "reference_missing": "The reference run {run} is gone or unreadable: choose another with `config reference`.",
     "not_scored": "No test in common with the reference.",
     "reference_busy": "Note: in the reference {count} tests started while the PC was busy.",
@@ -420,6 +427,10 @@
     "verify": "To verify:",
     "sources": "Sources: {items}",
     "this_pc": "This PC",
-    "guides": "Guides to fix it"
+    "guides": "Guides to fix it",
+    "only_outside_overall": "The modules in common, such as the network, are not part of the overall score: see them below.",
+    "excluded": "{count} tests left out of the score: {items}.",
+    "unreadable": "{count} runs of other PCs could not be read: {items}",
+    "advice": "In short, for what was found here:"
   }
 }

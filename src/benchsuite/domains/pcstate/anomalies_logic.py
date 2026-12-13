@@ -257,10 +257,11 @@ def setting_findings(raw: Mapping[str, Any], windows_dir: str = "C:\\Windows") -
 
 
 def redirected_hosts(lines: Sequence[str]) -> list[str]:
-    """hosts entries that take over the address of an update or protection site."""
+    """hosts entries that take over the address of an update or protection site. Whole parts of
+    the name are compared: `reset.example.com` is not `eset.com`."""
     out = []
     for line in lines:
         names = line.lower().split()[1:]
-        if any(site in name for name in names for site in PROTECTED_HOSTS):
+        if any(f".{site}." in f".{name}." for name in names for site in PROTECTED_HOSTS):
             out.append(line)
     return out

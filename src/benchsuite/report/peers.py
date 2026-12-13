@@ -1,4 +1,4 @@
-"""Which runs a report compares with: the chosen reference and the latest run of the other PCs.
+"""Which runs a report compares with: the chosen reference and one run of each other PC.
 
 The reference is saved per level in `.bench/config.json` (`bench config reference <run>`): quick
 and standard runs measure different workloads. The first full run of a level becomes its
@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from benchsuite.core import config, results
+from benchsuite.core.i18n import Text, render
 from benchsuite.core.model import UsageError
 from benchsuite.core.paths import BenchPaths
 from benchsuite.core.registry import DomainKind, Registry
@@ -24,7 +25,8 @@ SETTING = "reference"
 class Peers:
     reference: RunRecord | None
     missing: str = ""  # the saved reference, when its folder is gone or unreadable
-    others: tuple[RunRecord, ...] = ()  # latest run of each other PC, same level
+    others: tuple[RunRecord, ...] = ()  # one run of each other PC, same level
+    unreadable: tuple[str, ...] = ()  # runs of other PCs that could not be read, with the reason
 
 
 def saved(paths: BenchPaths, level: str) -> str | None:
@@ -37,7 +39,7 @@ def save(paths: BenchPaths, level: str, run: RunRecord | None) -> None:
     levels = dict(config.read(paths.config).get(SETTING) or {})
     levels.pop(level, None)
     if run is not None:
-        levels[level] = run.path.relative_to(paths.results).as_posix()
+        levels[level] = run.path.resolve().relative_to(paths.results.resolve()).as_posix()
     config.write(paths.config, SETTING, levels)
 
 
@@ -52,27 +54,43 @@ def find(record: RunRecord, paths: BenchPaths, reg: Registry) -> Peers:
     if name:
         try:
             reference = results.load(paths.results / name)
-        except (OSError, ValueError, KeyError, UsageError):
+        except (OSError, UsageError):
             missing = name
-    return Peers(reference, missing, _others(record, paths, reg) if reference else ())
+    if reference is None:
+        return Peers(None, missing)
+    others, unreadable = _others(record, paths, reg)
+    return Peers(reference, missing, others, unreadable)
 
 
-def _others(record: RunRecord, paths: BenchPaths, reg: Registry) -> tuple[RunRecord, ...]:
-    """The latest performance run of the same level of every other PC, most recent first."""
-    found: dict[str, RunRecord] = {}
+def _others(
+    record: RunRecord, paths: BenchPaths, reg: Registry
+) -> tuple[tuple[RunRecord, ...], tuple[str, ...]]:
+    """One complete run of the same level for every other PC: the one with most tests in common
+    with this run (a later `--only cpu` must not hide a full run), the latest among equals."""
+    wanted = {r.bench_id for r in record.results if r.metrics}
+    best: dict[str, tuple[int, RunRecord]] = {}
+    unreadable = []
     for folder in reversed(results.list_runs(paths)):
         host = folder.parent.name
-        if host == record.path.parent.name or host in found or not _is_level(folder, record):
+        if host == record.path.parent.name or not _is_level(folder, record):
             continue
         try:
             other = results.load(folder)
-        except (OSError, ValueError, KeyError, UsageError):
-            continue  # `bench runs` lists the unreadable ones with the reason
-        if measures_performance(other, reg):
-            found[host] = other
-        if len(found) == DASHBOARD_MAX_PCS - 1:
-            break
-    return tuple(found.values())
+        except (OSError, UsageError) as exc:
+            unreadable.append(error_text(exc))
+            continue
+        if not other.meta.complete or not measures_performance(other, reg):
+            continue
+        common = sum(1 for r in other.results if r.metrics and r.bench_id in wanted)
+        if host not in best or common > best[host][0]:
+            best[host] = (common, other)
+    chosen = sorted((r for _, r in best.values()), key=lambda r: r.path.name, reverse=True)
+    return tuple(chosen[: DASHBOARD_MAX_PCS - 1]), tuple(unreadable)
+
+
+def error_text(exc: Exception) -> str:
+    text = exc.args[0] if exc.args else exc
+    return render(text) if isinstance(text, Text) else str(text)
 
 
 def _is_level(folder: Path, record: RunRecord) -> bool:

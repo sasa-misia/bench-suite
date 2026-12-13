@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import ntpath
 import os
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -31,13 +31,13 @@ def file_path(registered: str, windows_dir: str) -> str:
 
 
 def has_problem(s: Signature) -> bool:
-    return not s.exists or s.status in BAD_OR_UNSIGNED
+    return s.exists is False or s.status in BAD_OR_UNSIGNED
 
 
 def system_findings(files: Sequence[str], found: Mapping[str, Signature]) -> list[Finding]:
     """Essential files: each must exist and carry a valid signature."""
     read = [found[f.lower()] for f in files if f.lower() in found]
-    missing = [s.path for s in read if not s.exists]
+    missing = [s.path for s in read if s.exists is False]
     altered = [f"{s.path} ({s.status})" for s in read if s.exists and has_problem(s)]
     out = []
     if missing:
@@ -64,8 +64,9 @@ def driver_findings(
         if s is None:
             continue
         label = f"{d['name']}: {s.path}"
-        if not s.exists:
-            missing.append(label)
+        if s.exists is False:
+            if not d.get("running"):  # a running driver was loaded from somewhere
+                missing.append(label)
         elif s.status in BAD:
             altered.append(f"{label} ({s.status})")
         elif s.status == signatures.NOT_SIGNED:
@@ -126,6 +127,10 @@ def run(ctx: Context) -> Outcome:
         text = T("integrity.components.path_entries", count=len(broken))
         todo = T("integrity.components.path_todo")
         findings.append(finding("path_entries", Severity.INFO, text, "; ".join(broken), todo))
+    running = {str(d["path"]).lower() for d in drivers if d.get("running")}
+    errors += [f"{s.path}: file not found, but its driver runs" for s in _gone(found, running)]
+    for s in _gone(found, running):
+        del found[s.path.lower()]
     bad = [s for s in found.values() if has_problem(s)]
     good = [s for s in found.values() if s.exists and s.status == signatures.VALID]
     rows = [
@@ -160,4 +165,8 @@ def run(ctx: Context) -> Outcome:
 
 def _not_judged(s: Signature) -> bool:
     """Present, but its signature says neither valid nor wrong (unreadable, unknown format)."""
-    return s.exists and s.status != signatures.VALID and not has_problem(s)
+    return s.exists is not False and s.status != signatures.VALID and not has_problem(s)
+
+
+def _gone(found: Mapping[str, Signature], running: Collection[str]) -> list[Signature]:
+    return [s for path, s in found.items() if s.exists is False and path in running]

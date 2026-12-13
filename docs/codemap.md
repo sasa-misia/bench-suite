@@ -24,7 +24,7 @@ Add a row whenever a shared building block appears.
 | Units and their display | `core/units.py` (`check_unit`, `format_value`) |
 | Report building blocks (tables, page, severity icon, info tables); look of the pages | `report/blocks.py`, `report/render.py` (`info_tables`); `report/style.py` |
 | Compare runs, scores | `report/score.py` (`deltas`, `scores`), chart in `report/dashboard.py` |
-| Reference run, latest run of the other PCs | `report/peers.py` |
+| Reference run, one complete run of each other PC | `report/peers.py` |
 | Advice for a finding | `report/guides.py` + `fix.*` in `guides.json` (a test asks for one per finding id) |
 | Saved settings (`.bench/config.json`) | `core/config.py` |
 | Storage targets and scratch folders on a drive | `domains/storage/targets.py` |

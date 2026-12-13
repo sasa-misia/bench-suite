@@ -161,7 +161,8 @@
     "schema_unreadable": "{file}: formato dei risultati {schema} non leggibile da questa versione (atteso {expected})",
     "no_run_file": "nessun run.json in {folder}",
     "not_enough_runs": "solo {count} run in {folder}: impossibile usare {ref}",
-    "run_not_found": "run {ref} non trovata ({matches} corrispondenze) in {folder}"
+    "run_not_found": "run {ref} non trovata ({matches} corrispondenze) in {folder}",
+    "malformed": "{file} non è leggibile: {error}"
   },
   "runner": {
     "not_on_platform": "non disponibile su {os}",
@@ -234,17 +235,22 @@
     "verdict": {
       "better": "{delta:+.1f}% meglio",
       "worse": "{delta:+.1f}% peggio",
-      "same": "{delta:+.1f}% ≈"
+      "same": "{delta:+.1f}% ≈",
+      "changed": "{delta:+.1f}%"
     },
     "col": {
       "domain": "Dominio",
-      "index": "Indice (×)",
-      "metrics": "Metriche",
       "benchmark": "Benchmark",
       "metric": "Metrica",
       "score": "Punteggio"
     },
-    "legend": "Punteggio: 100 = la run di riferimento, 120 = 20% meglio. È la media geometrica dei rapporti tra le metriche, prima per test e poi per modulo. «≈» = differenza entro il rumore di misura (sotto la soglia minima o con intervalli di confidenza sovrapposti)."
+    "legend": "Punteggio: 100 = la run di riferimento, 120 = 20% meglio. È la media geometrica dei rapporti tra le metriche, prima per test e poi per modulo. «≈» = differenza entro il rumore di misura (sotto la soglia minima o con intervalli di confidenza sovrapposti). Una percentuale da sola = un valore che non è né meglio né peggio.",
+    "from_zero": {
+      "better": "meglio (era 0)",
+      "worse": "peggio (era 0)",
+      "changed": "cambiato (era 0)",
+      "same": "≈ (era 0)"
+    }
   },
   "cli": {
     "error": "errore: {message}",
@@ -281,13 +287,14 @@
       "lang_current": "impostazione lingua: {saved} (in uso ora: {effective})",
       "lang_saved": "lingua impostata a {value} (in uso ora: {effective})",
       "lang_unknown": "lingua sconosciuta \"{value}\": usare {choices}",
-      "reference_first": "Questa è la prima run completa a questo livello: da ora è il riferimento (100) dei punteggi.\n  Per cambiarlo: {cmd} config reference <run>   ({run})",
+      "reference_first": "Non c'era un riferimento a questo livello: da ora questa run è il riferimento (100) dei punteggi.\n  Per cambiarlo: {cmd} config reference <run>   ({run})",
       "reference_current": "riferimento {level}: {run}",
       "reference_none": "nessuno",
       "reference_removed": "nessun riferimento: la prossima run completa di ogni livello lo diventa",
       "reference_outside": "il riferimento deve stare nella cartella dei risultati: {folder}",
       "reference_unfit": "la run {run} non contiene misure di prestazioni",
-      "reference_saved": "riferimento {level}: {run}"
+      "reference_saved": "riferimento {level}: {run}",
+      "reference_incomplete": "la run {run} è stata interrotta: sceglierne una completa"
     },
     "help": {
       "description": "bench-suite: benchmark ripetibili del PC su carichi reali, e diagnosi.",
@@ -395,7 +402,7 @@
     "score_line": "**Punteggio complessivo: {score:.0f}** (100 = {name})",
     "versus": "100 = {name}. Combina {metrics} metriche.",
     "is_reference": "Questa run è il riferimento: vale 100 e le altre si misurano su di lei.",
-    "no_reference": "Nessun riferimento per questo livello: i valori ci sono, i punteggi no. Lo diventa la prima run completa, oppure si sceglie con `config reference`.",
+    "no_reference": "Nessun riferimento per questo livello: i valori ci sono, i punteggi no. Lo diventa la prossima run completa, oppure si sceglie con `config reference`.",
     "reference_missing": "La run di riferimento {run} non c'è più o non è leggibile: sceglierne un'altra con `config reference`.",
     "not_scored": "Nessun test in comune con il riferimento.",
     "reference_busy": "Attenzione: nel riferimento {count} test sono partiti a PC occupato.",
@@ -420,6 +427,10 @@
     "verify": "Per verificare:",
     "sources": "Fonti: {items}",
     "this_pc": "Questo PC",
-    "guides": "Guide per risolvere"
+    "guides": "Guide per risolvere",
+    "only_outside_overall": "I moduli in comune, come la rete, non fanno parte del punteggio complessivo: sono qui sotto.",
+    "excluded": "{count} test esclusi dal punteggio: {items}.",
+    "unreadable": "{count} run di altri PC non leggibili: {items}",
+    "advice": "In breve, per ciò che è stato trovato qui:"
   }
 }

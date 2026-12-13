@@ -62,8 +62,8 @@ UNSIGNED_BUSY_CPU_PCT = 10.0
 CPU_SAMPLE_S = {"quick": 3.0, "standard": 10.0, "deep": 30.0}
 
 # Sites whose redirection in the hosts file blocks updates or protection. T1562, T1565.001.
-PROTECTED_HOSTS = ("microsoft.com", "windowsupdate.com", "bitdefender.", "kaspersky.", "eset.",
-                   "avast.", "avg.com", "norton.", "mcafee.", "malwarebytes.", "sophos.",
+PROTECTED_HOSTS = ("microsoft.com", "windowsupdate.com", "bitdefender", "kaspersky", "eset",
+                   "avast", "avg.com", "norton", "mcafee", "malwarebytes", "sophos",
                    "virustotal.com")  # fmt: skip
 
 TAMPER_TIMEOUT_S = 90.0

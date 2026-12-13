@@ -21,7 +21,7 @@ NOT_TRUSTED = "NotTrusted"
 @dataclass(frozen=True)
 class Signature:
     path: str
-    exists: bool
+    exists: bool | None  # None = this user may not look: not the same as missing
     status: str | None  # Authenticode status; None = not readable
     signer: str | None
 
@@ -43,7 +43,7 @@ def read(
         log_to=raw_dir / "signatures.log",
     )
     found = {
-        f["path"].lower(): Signature(f["path"], bool(f["exists"]), f["status"], f["signer"])
+        f["path"].lower(): Signature(f["path"], f["exists"], f["status"], f["signer"])
         for f in proc.as_list(data.get("files"))
     }
     return found, [str(e) for e in proc.as_list(data.get("collection_errors"))]

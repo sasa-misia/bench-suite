@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -26,7 +27,7 @@ from benchsuite.core.model import (
     Severity,
 )
 from benchsuite.core.paths import repo_root
-from benchsuite.domains.integrity.common import REPAIR_WINDOWS, finding
+from benchsuite.domains.integrity.common import REPAIR_WINDOWS, finding, not_read
 from benchsuite.parameters.integrity import (
     IMAGE_SCAN_TIMEOUT_S,
     MAX_PACKAGE_LINES,
@@ -38,10 +39,20 @@ from benchsuite.parameters.integrity import (
 HEALTHY = "Healthy"
 REPAIRABLE = "Repairable"
 _CBS_LINE = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d), .*\[SR\] (.+)$")
-# dpkg: "??5?????? c /etc/x"; rpm: "S.5....T.  c /etc/x". 5 = checksum differs; or "missing".
+# dpkg: "??5?????? c /etc/x"; rpm: "S.5....T.  c /etc/x". Third mark: 5 = checksum differs, ? = file
+# not readable. Or "missing", followed by the reason when it is not simply absent.
 _CHANGED = re.compile(
-    r"^(?:missing|(?P<flags>[?.\w]{8,9}))\s+(?:(?P<attr>[cdglr])\s+)?(?P<path>/.+)$"
+    r"^(?:missing|(?P<flags>[?.\w]{8,9}))\s+(?:(?P<attr>[cdglr])\s+)?(?P<path>/.+?)"
+    r"(?P<denied> \(Permission denied\))?$"
 )
+CHECKSUM_MARK = 2  # position in the flags
+
+
+@dataclass(frozen=True)
+class PackageFiles:
+    changed: list[str]  # program files that differ or are missing
+    config: int  # changed configuration files: meant to be changed, so only counted
+    unreadable: list[str]  # this user may not read them: neither intact nor damaged
 
 
 def sfc_problems(cbs_log: str, since: datetime) -> tuple[int, list[str]]:
@@ -59,19 +70,22 @@ def sfc_problems(cbs_log: str, since: datetime) -> tuple[int, list[str]]:
     return lines, list(dict.fromkeys(problems))
 
 
-def changed_files(output: str) -> tuple[list[str], int]:
-    """(program files that differ or are missing, changed configuration files). Configuration
-    files are meant to be changed, so they are only counted."""
-    files, config = [], 0
+def package_files(output: str) -> PackageFiles:
+    changed, unreadable, config = [], [], 0
     for line in output.splitlines():
         match = _CHANGED.match(line.strip())
-        if not match or (match["flags"] and "5" not in match["flags"]):
+        if not match:
             continue
-        if match["attr"] == "c":
+        mark = match["flags"][CHECKSUM_MARK] if match["flags"] else None
+        if match["denied"] or mark == "?":
+            unreadable.append(match["path"])
+        elif mark not in (None, "5"):  # only date, owner or the like differ
+            continue
+        elif match["attr"] == "c":
             config += 1
         else:
-            files.append(match["path"])
-    return files, config
+            changed.append(match["path"])
+    return PackageFiles(changed, config, unreadable)
 
 
 def _windows(ctx: Context) -> Outcome:
@@ -93,7 +107,12 @@ def _windows(ctx: Context) -> Outcome:
         findings.append(finding("component_store", severity, text, str(state), REPAIR_WINDOWS))
     damaged = 0 if state == HEALTHY else 1
     if ctx.level.value in SFC_LEVELS:
-        problems = _sfc(ctx)
+        try:
+            problems = _sfc(ctx)
+        except (RuntimeError, OSError) as exc:
+            # The result of the component store stays valid: it is reported with this failure.
+            findings += not_read("integrity.system_scan", [f"sfc: {exc}"])
+            problems = []
         damaged += len(problems)
         if problems:
             text = T("integrity.system_scan.files_damaged", count=len(problems))
@@ -133,12 +152,16 @@ def _linux(ctx: Context) -> Outcome:
         command,
         timeout_s=PACKAGE_VERIFY_TIMEOUT_S,
         check=False,  # exit 1 = differences found
+        env={**os.environ, "LC_ALL": "C"},  # the output is read below
         log_to=ctx.raw_dir / "packages.log",
     )
     if result.returncode and not result.stdout.strip():
         raise RuntimeError(f"{command[0]} failed: {result.stderr.strip()[:300]}")
-    files, config = changed_files(result.stdout)
-    findings = []
+    found = package_files(result.stdout)
+    files = found.changed
+    findings = not_read(
+        "integrity.system_scan", [f"{f}: permission denied" for f in found.unreadable]
+    )
     if files:
         text = T("integrity.system_scan.packages_changed", count=len(files))
         evidence = "; ".join(files[:8])
@@ -146,7 +169,7 @@ def _linux(ctx: Context) -> Outcome:
         findings.append(finding("package_files", Severity.WARNING, text, evidence, todo))
     info = {
         "package_manager": command[0],
-        "changed_config_files": config,
+        "changed_config_files": found.config,
         "changed_files": [{"path": f} for f in files[:MAX_PACKAGE_LINES]],
     }
     return _outcome(len(files), info, findings)

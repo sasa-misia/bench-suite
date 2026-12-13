@@ -9,20 +9,22 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from benchsuite.core.i18n import T
+from benchsuite.core.i18n import T, Text
 from benchsuite.core.model import Finding, Severity, Status
 from benchsuite.core.registry import DomainKind, Registry
 from benchsuite.core.results import RunRecord
-from benchsuite.parameters.report import CHART_BAR_PCT, CHART_MIN_SCALE
+from benchsuite.parameters.report import CHART_BAR_PCT, CHART_MIN_SCALE, DASHBOARD_MAX_PCS
 from benchsuite.report.blocks import (
+    SEVERITY_ORDER,
     domain_label,
     esc,
     html_table,
+    md_table,
     severity_icon,
     sorted_findings,
     tr,
 )
-from benchsuite.report.guides import SEVERITIES, Applied, applied
+from benchsuite.report.guides import Applied, applied
 from benchsuite.report.peers import Peers
 from benchsuite.report.score import REFERENCE_SCORE, Scores, scores
 
@@ -60,7 +62,14 @@ def entries(record: RunRecord, peers: Peers, reg: Registry) -> list[Entry]:
 
 
 def score_chart(items: Sequence[Entry], reg: Registry, reference: str) -> str:
-    """Bars per module, one colour per PC; the dashed line is the reference (100)."""
+    """Bars per module, one colour per PC; the dashed line is the reference (100). More PCs than
+    distinguishable colours become several charts."""
+    size = DASHBOARD_MAX_PCS
+    groups = [items[i : i + size] for i in range(0, len(items), size)]
+    return "".join(_one_chart(group, reg, reference) for group in groups)
+
+
+def _one_chart(items: Sequence[Entry], reg: Registry, reference: str) -> str:
     modules = [d.id for d in reg.domains if any(d.id in e.scores.domains for e in items)]
     if not modules:
         return ""
@@ -122,14 +131,10 @@ def hero(record: RunRecord, peers: Peers, own: Scores | None) -> str:
 
 def _score_card(record: RunRecord, peers: Peers, own: Scores | None) -> str:
     if peers.reference is None:
-        text = (
-            t("dashboard.reference_missing", run=peers.missing)
-            if peers.missing
-            else t("dashboard.no_reference")
-        )
+        text = esc(tr(_no_reference(peers)))
         value = '<div class="big mut">—</div>'
     elif own is None or own.overall is None:
-        value, text = '<div class="big mut">—</div>', t("dashboard.not_scored")
+        value, text = '<div class="big mut">—</div>', esc(tr(_why_not_scored(own)))
     else:
         value = f'<div class="big">{own.overall:.0f}</div>'
         name = f"{run_name(peers.reference)}, {pc_name(peers.reference)}"
@@ -140,10 +145,26 @@ def _score_card(record: RunRecord, peers: Peers, own: Scores | None) -> str:
         busy = _busy(peers.reference)
         if busy:
             text += " " + t("dashboard.reference_busy", count=busy)
+        if own.not_comparable:
+            text += " " + esc(tr(_excluded(own)))
     return (
         f'<div class="card"><div class="mut">{t("dashboard.score")}</div>{value}'
         f'<p class="small mut">{text}</p></div>'
     )
+
+
+def _why_not_scored(own: Scores | None) -> Text:
+    if own is not None and own.domains:
+        return T("dashboard.only_outside_overall")
+    if own is not None and own.not_comparable:
+        return _excluded(own)
+    return T("dashboard.not_scored")
+
+
+def _excluded(own: Scores) -> Text:
+    """Tests left out of the score, with the reason."""
+    items = [f"{n.bench_id} ({tr(n.reason)})" for n in own.not_comparable]
+    return T("dashboard.excluded", count=len(items), items=items)
 
 
 def _tile(title: str, value: str, note: str = "") -> str:
@@ -154,7 +175,7 @@ def _tile(title: str, value: str, note: str = "") -> str:
 
 
 def _problems_tile(findings: Sequence[Finding]) -> str:
-    counts = {s: sum(1 for f in findings if f.severity == s) for s in SEVERITIES}
+    counts = {s: sum(1 for f in findings if f.severity == s) for s in SEVERITY_ORDER}
     serious = [s for s in (Severity.CRITICAL, Severity.WARNING) if counts[s]]
     marks = "".join(severity_icon(s, str(counts[s])) for s in serious) or severity_icon(None, "0")
     return _tile(t("dashboard.problems"), marks, t("dashboard.notes", count=counts[Severity.INFO]))
@@ -176,7 +197,8 @@ def _busy(record: RunRecord) -> int:
 def _conditions_tile(record: RunRecord) -> str:
     battery = any(r.conditions.get("on_battery") for r in record.results)
     note = t("report.on_battery") if battery else t("dashboard.busy_note")
-    return _tile(t("dashboard.busy"), f"{_busy(record)}/{len(record.results)}", note)
+    measured = sum(1 for r in record.results if r.conditions.get("quiet") is not None)
+    return _tile(t("dashboard.busy"), f"{_busy(record)}/{measured}", note)
 
 
 # --- problems and guides ---------------------------------------------------------------------
@@ -187,24 +209,31 @@ def inline_code(text: str) -> str:
     return re.sub(r"`([^`]+)`", r"<code>\1</code>", esc(text))
 
 
-def problems(findings: Sequence[Finding], cmd: str) -> str:
+def problems(record: RunRecord, cmd: str) -> str:
     """Problems grouped by the guide that answers them; notes are folded below."""
+    findings = record.findings
     if not findings:
         return f'<p class="mut">{t("report.no_findings")}</p>'
-    groups = applied(findings)
+    groups = applied(record)
+    again = _repeat(record, cmd)
     serious = [g for g in groups if g.severity is not Severity.INFO]
     other = [f for f in findings if not any(f in g.findings for g in groups)]
     notes = [f for f in other if f.severity is Severity.INFO]
-    parts = [_problem(g, cmd) for g in serious]
+    parts = [_problem(g, again) for g in serious]
     parts += [_plain(f) for f in sorted_findings(other) if f.severity is not Severity.INFO]
     if not parts:
         parts.append(f"<p>{severity_icon(None, tr(T('dashboard.nothing_serious')))}</p>")
-    minor = [_problem(g, cmd) for g in groups if g.severity is Severity.INFO]
+    minor = [_problem(g, again) for g in groups if g.severity is Severity.INFO]
     minor += [_plain(f) for f in sorted_findings(notes)]
     if minor:
         title = t("dashboard.minor", count=len(minor))
         parts.append(f"<details><summary><b>{title}</b></summary>{''.join(minor)}</details>")
     return "".join(parts)
+
+
+def _repeat(record: RunRecord, cmd: str) -> str:
+    """The same level: another one measures another workload and cannot be compared."""
+    return f"{cmd} run --level {record.meta.level} --only"
 
 
 def _facts(findings: Sequence[Finding]) -> str:
@@ -223,16 +252,22 @@ def _plain(f: Finding) -> str:
     )
 
 
-def _problem(group: Applied, cmd: str) -> str:
+def _problem(group: Applied, repeat: str) -> str:
     guide = group.guide
     areas = ", ".join(dict.fromkeys(domain_label(f.area) for f in group.findings))
     steps = "".join(f"<li>{inline_code(s)}</li>" for s in guide.part("steps").splitlines())
     causes = ""
     if group.causes:
         causes = f"<p><b>{t('dashboard.causes')}</b></p>{_facts(group.causes)}"
+    advice = dict.fromkeys(
+        a for f in sorted_findings(group.findings) if (a := tr(f.recommendation))
+    )
+    if advice:
+        items = "".join(f"<li>{esc(a)}</li>" for a in advice)
+        causes = f"<p><b>{t('dashboard.advice')}</b></p><ul>{items}</ul>{causes}"
     undo = guide.part("undo")
     back = f"<p><b>{t('dashboard.undo')}</b> {inline_code(undo)}</p>" if undo else ""
-    again = f"{cmd} run --only {','.join(guide.verify)}"
+    again = f"{repeat} {','.join(group.verify)}"
     sources = sorted({s for f in group.findings if (s := tr(f.source))})
     source = (
         f'<p class="small mut">{t("dashboard.sources", items=" · ".join(sources))}</p>'
@@ -248,9 +283,10 @@ def _problem(group: Applied, cmd: str) -> str:
     )
 
 
-def guides_markdown(findings: Sequence[Finding], cmd: str) -> list[str]:
+def guides_markdown(record: RunRecord, cmd: str) -> list[str]:
     out: list[str] = []
-    for group in applied(findings):
+    repeat = _repeat(record, cmd)
+    for group in applied(record):
         guide = group.guide
         out += ["", f"### {guide.part('title')}", "", guide.part("why"), ""]
         if group.causes:
@@ -259,8 +295,45 @@ def guides_markdown(findings: Sequence[Finding], cmd: str) -> list[str]:
         out += [f"{i}. {s}" for i, s in enumerate(guide.part("steps").splitlines(), start=1)]
         if guide.part("undo"):
             out += ["", f"{tr(T('dashboard.undo'))} {guide.part('undo')}"]
-        out += ["", f"{tr(T('dashboard.verify'))} `{cmd} run --only {','.join(guide.verify)}`"]
+        out += ["", f"{tr(T('dashboard.verify'))} `{repeat} {','.join(group.verify)}`"]
     return out
+
+
+def score_markdown(record: RunRecord, peers: Peers, items: Sequence[Entry]) -> list[str]:
+    """The overall score never stands alone: it comes with the modules and its limits."""
+    if peers.reference is None:
+        return ["", tr(_no_reference(peers))]
+    own = items[0].scores
+    out = []
+    if own.overall is None:
+        out += ["", tr(_why_not_scored(own))]
+    else:
+        line = T("dashboard.score_line", score=own.overall, name=run_name(peers.reference))
+        out += ["", tr(line)]
+        if own.not_comparable:
+            out += ["", tr(_excluded(own))]
+    if own.domains:
+        out += ["", score_table(own)]
+    if busy := _busy(peers.reference):
+        out += ["", tr(T("dashboard.reference_busy", count=busy))]
+    return [*out, *(f"\n{tr(n)}" for n in _unreadable(peers))]
+
+
+def score_table(own: Scores) -> str:
+    headers = [tr(T(f"compare.col.{c}")) for c in ("domain", "score")]
+    return md_table(headers, [[domain_label(d), f"{v:.0f}"] for d, v in own.domains.items()])
+
+
+def _no_reference(peers: Peers) -> Text:
+    if peers.missing:
+        return T("dashboard.reference_missing", run=peers.missing)
+    return T("dashboard.no_reference")
+
+
+def _unreadable(peers: Peers) -> list[Text]:
+    if not peers.unreadable:
+        return []
+    return [T("dashboard.unreadable", count=len(peers.unreadable), items=list(peers.unreadable))]
 
 
 def performance_section(record: RunRecord, peers: Peers, reg: Registry, items: list[Entry]) -> str:
@@ -269,6 +342,7 @@ def performance_section(record: RunRecord, peers: Peers, reg: Registry, items: l
         return ""  # a scan of the PC's state has no performance to show
     title = f'<h2 id="scores">{t("dashboard.by_module")}</h2>'
     if peers.reference is None:
-        return f'{title}<p class="mut">{t("dashboard.no_reference")}</p>'
+        return f'{title}<p class="mut">{esc(tr(_no_reference(peers)))}</p>'
     chart = score_chart(items, reg, run_name(peers.reference))
-    return f'{title}{chart}<p class="small mut">{t("dashboard.score_legend")}</p>'
+    notes = [tr(T("dashboard.score_legend")), *(tr(n) for n in _unreadable(peers))]
+    return title + chart + "".join(f'<p class="small mut">{esc(n)}</p>' for n in notes)

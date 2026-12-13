@@ -46,9 +46,9 @@ def _changes(raw: Mapping[str, Any]) -> list[tuple[str, int, Text, bool]]:
     out: list[tuple[str, int, Text, bool]] = []
     media = raw.get("multimedia") or {}
     reserve = media.get("system_responsiveness")
-    if reserve is not None and reserve >= MMCSS_OFF:
+    if reserve == MMCSS_OFF:
         out.append(("system_responsiveness", reserve, T("system.settings.mmcss_off"), True))
-    elif reserve is not None and reserve < MMCSS_MIN_RESPONSIVENESS:
+    elif reserve is not None and not (MMCSS_MIN_RESPONSIVENESS <= reserve < MMCSS_OFF):
         out.append(("system_responsiveness", reserve, T("system.settings.mmcss_clamped"), False))
     if media.get("network_throttling") in NETWORK_THROTTLING_OFF:
         text = T("system.settings.throttling_off")
@@ -67,7 +67,8 @@ def _changes(raw: Mapping[str, Any]) -> list[tuple[str, int, Text, bool]]:
 
 def saving(power: Mapping[str, Any]) -> list[str]:
     """Power-saving settings active on mains power."""
-    low = [n for n in ("cpu_min_pct", "unparked_cores_pct") if (power.get(n) or FULL) < FULL]
+    below = ((n, power.get(n)) for n in ("cpu_min_pct", "unparked_cores_pct"))
+    low = [n for n, value in below if value is not None and value < FULL]  # 0 is a value
     return low + [n for n in ("usb_suspend", "pcie_saving") if power.get(n)]
 
 

@@ -35,9 +35,13 @@ class MetricDelta:
 
     @property
     def verdict(self) -> str:
-        if self.ratio is None or not self.significant:
+        """Also for what has no ratio: from 10 misses to 0 is better, not "the same"."""
+        if not self.significant:
             return "same"
-        return "better" if self.ratio > 1 else "worse"
+        if self.metric.better is Better.INFO:
+            return "changed"
+        is_higher = self.metric.value > self.ref.value
+        return "better" if is_higher == (self.metric.better is Better.HIGHER) else "worse"
 
 
 @dataclass(frozen=True)

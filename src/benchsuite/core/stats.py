@@ -126,10 +126,11 @@ def compare(a: Summary, b: Summary) -> Difference:
     """Is b really different from a? Size on the medians. A change counts when it is beyond the
     noise floor and, for repeats on both sides, the medians' confidence intervals do not overlap
     (conservative and distribution-free). Series and single samples: noise floor only."""
-    if a.median == 0:
-        return Difference(math.nan, False, "baseline is zero")
-    delta = (b.median - a.median) / abs(a.median) * 100.0
-    if abs(delta) < NOISE_FLOOR_PCT:
+    if a.median == b.median:
+        return Difference(0.0, False, "same value")
+    # From zero there is no percentage, but a change from zero is still a change.
+    delta = (b.median - a.median) / abs(a.median) * 100.0 if a.median else math.nan
+    if abs(delta) < NOISE_FLOOR_PCT:  # never true for NaN
         return Difference(delta, False, f"below noise floor ({NOISE_FLOOR_PCT}%)")
     if a.series or b.series:
         return Difference(delta, True, "series: noise floor only")

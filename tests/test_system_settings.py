@@ -63,6 +63,16 @@ def test_tweaks_are_judged_by_what_they_do() -> None:
     }
 
 
+def test_zero_is_the_strongest_saving_not_a_missing_value() -> None:
+    for name in ("cpu_min_pct", "unparked_cores_pct"):
+        assert "power_saving_ac" in _ids(power={**CLEAN["power"], name: 0})
+        assert _ids(power={**CLEAN["power"], name: None}) == {}
+
+
+def test_responsiveness_above_100_is_clamped_not_off() -> None:
+    assert _ids(multimedia={"system_responsiveness": 150}) == {"tuning_no_benefit": Severity.INFO}
+
+
 def test_unreadable_values_are_absent_not_judged() -> None:
     empty = dict.fromkeys(CLEAN)
     assert findings(empty) == [] and rows(empty) == []

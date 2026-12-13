@@ -31,7 +31,8 @@ DYNAMIC_PREFIXES = (
     "cli.examples.",  # examples in each command's --help (cli.py _parser)
     "report.col.",
     "compare.col.",
-    "compare.verdict.",  # report tables
+    "compare.verdict.",
+    "compare.from_zero.",  # report tables
     "fix.",  # resolution guides (report/guides.py)
     "system.setting.",  # names of Windows settings (domains/system/settings.py)
     "system.finding.",  # domains/system/health.py finding()

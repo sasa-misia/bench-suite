@@ -8,7 +8,6 @@ built, so help texts are translated too.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 import webbrowser
 from collections.abc import Iterator, Sequence
@@ -316,8 +315,9 @@ def cmd_runs(paths: BenchPaths) -> int:
     for run_dir in runs:
         try:
             rec = results.load(run_dir)
-        except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
-            say(T("cli.runs.unreadable", path=str(run_dir), error=str(exc)))
+        except (OSError, UsageError) as exc:
+            why = exc.args[0] if isinstance(exc, UsageError) else str(exc)
+            say(T("cli.runs.unreadable", path=str(run_dir), error=why))
             continue
         ok = sum(1 for r in rec.results if r.status == Status.OK)
         say(
@@ -368,7 +368,7 @@ def cmd_fetch(args: argparse.Namespace, paths: BenchPaths) -> int:
 
 
 def first_reference(record: results.RunRecord, paths: BenchPaths, reg: registry.Registry) -> None:
-    """The first full run of a level becomes 100 for the next ones, and the user is told."""
+    """Without a reference, a full run becomes 100 for the next ones, and the user is told."""
     level = record.meta.level
     if peers.saved(paths, level) or not record.meta.complete:
         return
@@ -389,8 +389,10 @@ def config_reference(value: str | None, paths: BenchPaths) -> int:
         say(T("cli.config.reference_removed"))
         return 0
     record = results.load(results.resolve(paths, value))
-    if not record.path.is_relative_to(paths.results):
+    if not record.path.resolve().is_relative_to(paths.results.resolve()):
         raise UsageError(T("cli.config.reference_outside", folder=str(paths.results)))
+    if not record.meta.complete:
+        raise UsageError(T("cli.config.reference_incomplete", run=record.meta.run_id))
     if not peers.measures_performance(record, registry.load()):
         raise UsageError(T("cli.config.reference_unfit", run=record.meta.run_id))
     peers.save(paths, record.meta.level, record)

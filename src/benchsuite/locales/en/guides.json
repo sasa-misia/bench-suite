@@ -124,7 +124,7 @@
       "steps": [
         "Copy important data to another disk now.",
         "Check the state with the disk maker's tool.",
-        "Check the file system from Terminal as administrator: `chkdsk C: /scan`",
+        "Check the file system from Terminal as administrator, writing the letter of the reported disk instead of X: `chkdsk X: /scan`",
         "If the disk is connected with a cable, turn the PC off and check the connections.",
         "If errors grow or the state is not healthy, replace the disk."
       ],

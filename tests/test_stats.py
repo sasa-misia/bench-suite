@@ -65,6 +65,13 @@ def test_compare_noise_floor_and_intervals() -> None:
     assert not compare(a, overlapping).significant
 
 
+def test_compare_from_zero_is_a_change_without_a_percentage() -> None:
+    zero, some = summarize([0.0] * 5), summarize([10.0, 11.0, 12.0, 11.0, 10.0])
+    diff = compare(zero, some)
+    assert math.isnan(diff.delta_pct) and diff.significant
+    assert not compare(zero, zero).significant and compare(some, zero).significant
+
+
 def test_compare_series_uses_noise_floor_only() -> None:
     a = summarize([10.0, 30.0, 20.0], series=True)
     b = summarize([12.0, 32.0, 22.0], series=True)

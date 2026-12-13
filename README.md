@@ -55,7 +55,7 @@ Oppure doppio clic su `bench.cmd` (esegue il livello standard e apre il report).
 | `report latest` | rigenera il report |
 | `fetch --level deep --yes` | scarica in anticipo tutto, per usare poi un PC offline (`--offline`) |
 | `scan --open` | fotografia dello stato del PC: hardware, app in background, avvio, spazio, eventi, programmi installati |
-| `config reference latest` | la run che vale 100 nei punteggi (senza, è la prima run completa di ogni livello) |
+| `config reference latest` | la run che vale 100 nei punteggi (senza, lo diventa la prossima run completa di ogni livello) |
 | `--lang it` / `--lang en` | lingua di terminale e report per un comando (vale per tutti i comandi) |
 | `config lang it` / `config lang auto` | salva la lingua (`auto` = quella di sistema, predefinita) |
 

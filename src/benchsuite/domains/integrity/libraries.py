@@ -92,15 +92,18 @@ def this_system() -> System:
     return System(root / "System32", root / "SysWOW64", (root, *path), visual_c)
 
 
-def own_libraries(folder: Path) -> set[str] | None:
-    """Every library below the program's folder; None when the folder is too big to list (then
-    nothing is called missing)."""
+class NotCheckedError(Exception):
+    """A program whose libraries could not be judged, with the reason."""
+
+
+def own_libraries(folder: Path) -> set[str]:
+    """Every library below the program's folder; a folder too big to list is not judged."""
     names: set[str] = set()
     seen = 0
     for _root, _dirs, files in os.walk(folder):
         seen += len(files)
         if seen > MAX_PROGRAM_FILES:
-            return None
+            raise NotCheckedError(f"{folder}: more than {MAX_PROGRAM_FILES} files")
         names.update(f.lower() for f in files if f.lower().endswith(LIBRARY_SUFFIXES))
     return names
 
@@ -111,7 +114,7 @@ def missing_libraries(exe: Path, system: System) -> list[str]:
     if not unknown:
         return []
     own = own_libraries(exe.parent)
-    return [] if own is None else [n for n in unknown if n not in own]
+    return [n for n in unknown if n not in own]
 
 
 def program_exes(p: InstalledProgram, limit: int) -> list[Path]:
@@ -120,10 +123,7 @@ def program_exes(p: InstalledProgram, limit: int) -> list[Path]:
     if p.icon and p.icon.lower().endswith(".exe"):
         found.append(Path(p.icon))
     if p.location and Path(p.location).is_dir():
-        try:
-            found += sorted(Path(p.location).glob("*.exe"), key=lambda f: -f.stat().st_size)
-        except OSError:
-            return []  # protected folder: pcstate.programs reports it
+        found += sorted(Path(p.location).glob("*.exe"), key=lambda f: -f.stat().st_size)
     main = [f for f in dict.fromkeys(found) if not NOT_MAIN_PROGRAMS.search(f.name)]
     return [f for f in main if f.is_file()][:limit]
 
@@ -137,22 +137,28 @@ def check_programs(
     seen: set[Path] = set()
     checked = skipped = 0
     for p in programs:
-        exes = [e for e in program_exes(p, limit) if e not in seen]
+        try:
+            exes = [e for e in program_exes(p, limit) if e not in seen]
+        except OSError as exc:  # protected folder
+            errors.append(f"{p.name}: {exc}")
+            continue
         seen.update(exes)
         if not exes:
             continue
         if time.monotonic() - start > time_s:
             skipped += 1
             continue
-        checked += 1
+        judged = False
         for exe in exes:
             try:
                 missing = missing_libraries(exe, system)
-            except (pe_imports.PeError, OSError) as exc:
+            except (pe_imports.PeError, NotCheckedError, OSError) as exc:
                 errors.append(str(exc))
                 continue
+            judged = True
             if missing:
                 broken.append({"program": p.name, "missing": missing, "path": str(exe)})
+        checked += judged
     return Checked(broken, checked, skipped, errors)
 
 

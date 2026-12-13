@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import struct
 import sys
 from datetime import datetime
@@ -9,15 +10,17 @@ from pathlib import Path
 
 import pytest
 
+from benchsuite.core import signatures
 from benchsuite.core.model import Severity
 from benchsuite.core.proc import windows_powershell_env
 from benchsuite.core.signatures import Signature
 from benchsuite.domains.integrity import components, libraries, pe_imports, system_scan
+from benchsuite.domains.pcstate.installed import InstalledProgram
 
 WIN = "C:\\Windows"
 
 
-def _sig(path: str, status: str | None = "Valid", exists: bool = True) -> Signature:
+def _sig(path: str, status: str | None = "Valid", exists: bool | None = True) -> Signature:
     return Signature(path, exists, status, "Microsoft Windows")
 
 
@@ -62,6 +65,27 @@ def test_drivers_unsigned_are_a_warning() -> None:
         "integrity.drivers_unsigned": Severity.WARNING,
         "integrity.drivers_missing": Severity.WARNING,
     }
+
+
+def test_files_this_user_may_not_see_are_not_missing() -> None:
+    path = "C:\\ProgramData\\Protected\\p.sys"
+    hidden = _sig(path, None, exists=None)
+    drivers = [{"name": "p", "path": path, "running": True}]
+    assert not components.has_problem(hidden) and components._not_judged(hidden)
+    assert components.system_findings([path], _found(hidden)) == []
+    assert components.driver_findings(drivers, _found(hidden)) == []
+    # A running driver was loaded from somewhere: "not found" is our blind spot, not its absence.
+    assert components.driver_findings(drivers, _found(_sig(path, None, exists=False))) == []
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows signatures")
+def test_signatures_tell_present_and_missing_files_apart(tmp_path: Path) -> None:
+    present, gone = tmp_path / "a.txt", tmp_path / "no" / "b.txt"
+    present.touch()
+    found, errors = signatures.read([str(present), str(gone)], tmp_path, tmp_path)
+    assert errors == []
+    assert found[str(present).lower()].exists is True
+    assert found[str(gone).lower()].exists is False
 
 
 @pytest.mark.parametrize(
@@ -149,6 +173,21 @@ def test_missing_library_is_found_only_when_it_is_nowhere(tmp_path: Path) -> Non
     assert libraries.missing_libraries(exe, system) == ["kernel32.dll"]
 
 
+def test_programs_that_cannot_be_judged_are_said(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "app.exe").write_bytes(_program("gone.dll"))
+    program = InstalledProgram(
+        **{f.name: None for f in dataclasses.fields(InstalledProgram)}
+        | {"name": "Big", "location": str(tmp_path)}
+    )
+    system = libraries.System(tmp_path / "64", tmp_path / "32", (), ())
+    assert libraries.check_programs([program], system, 1, 60).programs == 1
+    monkeypatch.setattr(libraries, "MAX_PROGRAM_FILES", 0)
+    got = libraries.check_programs([program], system, 1, 60)
+    assert got.programs == 0 and got.broken == [] and len(got.errors) == 1
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="reads this PC's own programs")
 def test_this_interpreter_has_all_its_libraries() -> None:
     assert (
@@ -178,7 +217,20 @@ def test_changed_package_files() -> None:
     dpkg = (
         "??5?????? c /etc/ssh/sshd_config\n??5??????   /usr/bin/ls\nmissing     /usr/lib/libx.so\n"
     )
-    assert system_scan.changed_files(dpkg) == (["/usr/bin/ls", "/usr/lib/libx.so"], 1)
+    got = system_scan.package_files(dpkg)
+    assert got == system_scan.PackageFiles(["/usr/bin/ls", "/usr/lib/libx.so"], 1, [])
     rpm = "S.5....T.  c /etc/fstab\n.......T.    /usr/bin/ok\nS.5....T.    /usr/bin/cat\n"
-    assert system_scan.changed_files(rpm) == (["/usr/bin/cat"], 1)
-    assert system_scan.changed_files("") == ([], 0)
+    assert system_scan.package_files(rpm) == system_scan.PackageFiles(["/usr/bin/cat"], 1, [])
+    assert system_scan.package_files("") == system_scan.PackageFiles([], 0, [])
+
+
+def test_package_files_an_ordinary_user_may_not_read() -> None:
+    output = (
+        "missing     /etc/polkit-1/rules.d (Permission denied)\n"
+        "missing   c /etc/sudoers.d/README (Permission denied)\n"
+        "..?......    /usr/bin/sudo\n"
+        "missing     /usr/share/doc/a (copy)\n"
+    )
+    got = system_scan.package_files(output)
+    assert got.changed == ["/usr/share/doc/a (copy)"] and got.config == 0
+    assert got.unreadable == ["/etc/polkit-1/rules.d", "/etc/sudoers.d/README", "/usr/bin/sudo"]

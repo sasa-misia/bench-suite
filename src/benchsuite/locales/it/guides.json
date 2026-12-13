@@ -124,7 +124,7 @@
       "steps": [
         "Fare subito una copia dei dati importanti su un altro disco.",
         "Controllare lo stato con lo strumento del produttore del disco.",
-        "Controllare il file system dal Terminale come amministratore: `chkdsk C: /scan`",
+        "Controllare il file system dal Terminale come amministratore, scrivendo al posto di X la lettera del disco segnalato: `chkdsk X: /scan`",
         "Se il disco è collegato con un cavo, spegnere il PC e verificare i collegamenti.",
         "Se gli errori aumentano o lo stato non è integro, sostituire il disco."
       ],

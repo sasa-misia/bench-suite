@@ -35,7 +35,7 @@ from benchsuite.report.dashboard import (
     pc_name,
     performance_section,
     problems,
-    run_name,
+    score_markdown,
 )
 from benchsuite.report.peers import Peers
 from benchsuite.report.score import REFERENCE_SCORE, MetricDelta, deltas
@@ -226,7 +226,7 @@ def to_html(record: RunRecord, reg: Registry, peers: Peers = NO_PEERS, cmd: str 
         "<nav>" + "".join(f'<a href="#{i}">{esc(name)}</a>' for i, name in links) + "</nav>",
         performance_section(record, peers, reg, items),
         f'<h2 id="problems">{esc(tr(T("dashboard.to_fix")))}</h2>',
-        problems(record.findings, cmd),
+        problems(record, cmd),
         f"<h2>{esc(tr(T('dashboard.this_pc')))}</h2>{_machine_card(record)}",
     ]
     for dom in domains:
@@ -268,11 +268,9 @@ def to_markdown(
     else:
         out.append(tr(T("report.no_findings")))
     items = entries(record, peers, reg)
-    if peers.reference is not None and items and items[0].scores.overall is not None:
-        overall = items[0].scores.overall
-        line = T("dashboard.score_line", score=overall, name=run_name(peers.reference))
-        out[1:1] = ["", tr(line)]
-    guides = guides_markdown(findings, cmd)
+    if any(r.metrics for r in record.results):
+        out[1:1] = score_markdown(record, peers, items)
+    guides = guides_markdown(record, cmd)
     if guides:
         out += ["", f"## {tr(T('dashboard.guides'))}", *guides]
     for dom in reg.domains:
