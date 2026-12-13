@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from benchsuite.core.i18n import T, render
-from benchsuite.core.model import BenchResult, Status
+from benchsuite.core.model import BenchResult, Metric, Status
 from benchsuite.core.registry import Registry
 from benchsuite.core.results import RunRecord
 from benchsuite.parameters.report import MAX_INFO_ITEMS, MAX_TABLE_COLS, MAX_TABLE_ROWS
@@ -28,7 +28,20 @@ from benchsuite.report.blocks import (
     status_label,
     tr,
 )
+from benchsuite.report.dashboard import (
+    entries,
+    guides_markdown,
+    hero,
+    pc_name,
+    performance_section,
+    problems,
+    run_name,
+)
+from benchsuite.report.peers import Peers
+from benchsuite.report.score import REFERENCE_SCORE, MetricDelta, deltas
 
+NO_PEERS = Peers(None)
+Ratios = Mapping[tuple[str, str], MetricDelta]
 INTERNAL_INFO = {"summary", "portable", "windows", "hardware", "workload"}  # shown elsewhere
 
 
@@ -123,32 +136,29 @@ def _status(r: BenchResult) -> str:
     return status_label(r.status) + (f" — {tr(r.reason)}" if r.reason else "")
 
 
-def _findings_html(record: RunRecord) -> str:
-    findings = sorted_findings(record.findings)
-    if not findings:
-        return f'<p class="mut">{esc(tr(T("report.no_findings")))}</p>'
-    headers = [tr(T(f"report.col.{c}")) for c in ("severity", "area", "finding", "todo", "source")]
-    return html_table(
-        [esc(h) for h in headers],
-        [
-            [
-                f'<span class="sev-{f.severity.value}">{esc(severity_label(f.severity))}</span>',
-                esc(domain_label(f.area)),
-                esc(tr(f.message))
-                + (
-                    f'<br><span class="mut small">{esc(tr(f.evidence))}</span>'
-                    if f.evidence
-                    else ""
-                ),
-                esc(tr(f.recommendation)),
-                f'<span class="small mut">{esc(tr(f.source))}</span>',
-            ]
-            for f in findings
-        ],
-    )
+def _ratios(record: RunRecord, peers: Peers) -> Ratios:
+    """Score of each metric against the reference; {} without one or for the reference itself."""
+    if peers.reference is None or peers.reference.path.resolve() == record.path.resolve():
+        return {}
+    items, _ = deltas(peers.reference, record)
+    return {(d.bench_id, d.metric.key): d for d in items if d.ratio is not None}
 
 
-def _result_html(r: BenchResult, reg: Registry) -> list[str]:
+def _score_header(ratios: Ratios) -> list[str]:
+    return [esc(tr(T("report.col.score")))] if ratios else []
+
+
+def _score_cell(ratios: Ratios, bench_id: str, m: Metric) -> list[str]:
+    if not ratios:
+        return []
+    d = ratios.get((bench_id, m.key))
+    if d is None or d.ratio is None:
+        return ["—"]
+    css = {"better": "better", "worse": "worse"}.get(d.verdict, "mut")
+    return [f'<span class="{css}">{d.ratio * REFERENCE_SCORE:.0f}</span>']
+
+
+def _result_html(r: BenchResult, reg: Registry, ratios: Ratios) -> list[str]:
     bench = next((b for b in reg.benchmarks if b.id == r.bench_id), None)
     title = tr(bench.title) if bench else r.bench_id
     status = f'<span class="st-{r.status.value}">{esc(_status(r))}</span>'
@@ -160,15 +170,17 @@ def _result_html(r: BenchResult, reg: Registry) -> list[str]:
         parts.append(f'<p class="small mut">{esc(tr(bench.what))}</p>')
     note = condition_notes(r)
     if note:
-        parts.append(
-            f'<p class="small sev-warning">{esc(tr(T("report.conditions", notes=note)))}</p>'
-        )
+        parts.append(f'<p class="small">{esc(tr(T("report.conditions", notes=note)))}</p>')
     if r.metrics:
+        headers = [esc(h) for h in _metric_headers()]
         parts.append(
             html_table(
-                [esc(h) for h in _metric_headers()],
-                [[esc(c) for c in row] for row in _metric_rows(r)],
-                num_cols=(1,),
+                [*headers, *_score_header(ratios)],
+                [
+                    [*(esc(c) for c in row), *_score_cell(ratios, r.bench_id, m)]
+                    for row, m in zip(_metric_rows(r), r.metrics, strict=True)
+                ],
+                num_cols=(1, len(headers)),  # value and score
             )
         )
     if r.status == Status.OK:
@@ -179,42 +191,60 @@ def _result_html(r: BenchResult, reg: Registry) -> list[str]:
                 + " · ".join(f"{esc(k)}: {esc(v)}" for k, v in info)
                 + "</p>"
             )
-        for name, headers, rows, total in info_tables(r.info):
+        for name, columns, rows, total in info_tables(r.info):
             shown = tr(T("report.rows_shown", shown=len(rows), total=total))
             parts.append(
                 f"<details><summary>{esc(name)} ({esc(shown)})</summary>"
-                + html_table([esc(h) for h in headers], [[esc(c) for c in row] for row in rows])
+                + html_table([esc(c) for c in columns], [[esc(c) for c in row] for row in rows])
                 + "</details>"
             )
     return parts
 
 
-def to_html(record: RunRecord, reg: Registry) -> str:
-    parts = [
-        f"<h1>{esc(tr(T('report.title', name=record.meta.label or record.meta.host)))}</h1>",
-        f'<p class="mut">run <code>{esc(record.meta.run_id)}</code> · '
-        f"bench-suite {esc(record.meta.tool_version)}</p>",
+def _machine_card(record: RunRecord) -> str:
+    return (
         '<div class="card grid">'
         + "".join(
             f'<div><span class="mut small">{esc(k)}</span><br>{esc(v)}</div>'
             for k, v in machine_lines(record)
         )
-        + "</div>",
-        f"<h2>{esc(tr(T('report.findings')))}</h2>",
-        _findings_html(record),
+        + "</div>"
+    )
+
+
+def to_html(record: RunRecord, reg: Registry, peers: Peers = NO_PEERS, cmd: str = "bench") -> str:
+    items = entries(record, peers, reg)
+    domains = [d for d in reg.domains if any(r.domain == d.id for r in record.results)]
+    ratios = _ratios(record, peers)
+    links = [("problems", tr(T("dashboard.to_fix"))), *((d.id, tr(d.title)) for d in domains)]
+    parts = [
+        f"<header><h1>{esc(tr(T('report.title', name=record.meta.label or record.meta.host)))}</h1>"
+        f'<p class="mut">{esc(pc_name(record))} · {esc(tr(T(f"level.{record.meta.level}")))} · '
+        f"{esc(record.meta.started_at[:16].replace('T', ' '))} · "
+        f"bench-suite {esc(record.meta.tool_version)}</p></header>",
+        hero(record, peers, items[0].scores if items else None),
+        "<nav>" + "".join(f'<a href="#{i}">{esc(name)}</a>' for i, name in links) + "</nav>",
+        performance_section(record, peers, reg, items),
+        f'<h2 id="problems">{esc(tr(T("dashboard.to_fix")))}</h2>',
+        problems(record.findings, cmd),
+        f"<h2>{esc(tr(T('dashboard.this_pc')))}</h2>{_machine_card(record)}",
     ]
-    for dom in reg.domains:
-        results = [r for r in record.results if r.domain == dom.id]
-        if not results:
-            continue
-        parts.append(f'<h2>{esc(tr(dom.title))}</h2><p class="mut">{esc(tr(dom.summary))}</p>')
-        for r in results:
-            parts += _result_html(r, reg)
+    for dom in domains:
+        parts.append(
+            f'<h2 id="{dom.id}">{esc(tr(dom.title))}</h2><div class="card">'
+            f'<p class="mut">{esc(tr(dom.summary))}</p>'
+        )
+        for r in record.results:
+            if r.domain == dom.id:
+                parts += _result_html(r, reg, ratios)
+        parts.append("</div>")
     parts.append(f'<p class="small mut">{esc(tr(T("report.legend")))}</p>')
     return page(f"bench-suite {record.meta.run_id}", "".join(parts))
 
 
-def to_markdown(record: RunRecord, reg: Registry) -> str:
+def to_markdown(
+    record: RunRecord, reg: Registry, peers: Peers = NO_PEERS, cmd: str = "bench"
+) -> str:
     out = [f"# {tr(T('report.title', name=record.meta.label or record.meta.host))}", ""]
     out += [f"- **{k}**: {v}" for k, v in machine_lines(record)]
     out += ["", f"## {tr(T('report.findings'))}", ""]
@@ -237,6 +267,14 @@ def to_markdown(record: RunRecord, reg: Registry) -> str:
         )
     else:
         out.append(tr(T("report.no_findings")))
+    items = entries(record, peers, reg)
+    if peers.reference is not None and items and items[0].scores.overall is not None:
+        overall = items[0].scores.overall
+        line = T("dashboard.score_line", score=overall, name=run_name(peers.reference))
+        out[1:1] = ["", tr(line)]
+    guides = guides_markdown(findings, cmd)
+    if guides:
+        out += ["", f"## {tr(T('dashboard.guides'))}", *guides]
     for dom in reg.domains:
         results = [r for r in record.results if r.domain == dom.id]
         if not results:
@@ -262,9 +300,12 @@ def to_markdown(record: RunRecord, reg: Registry) -> str:
     return "\n".join(out) + "\n"
 
 
-def write(record: RunRecord, reg: Registry) -> list[Path]:
+def write(
+    record: RunRecord, reg: Registry, peers: Peers = NO_PEERS, cmd: str = "bench"
+) -> list[Path]:
+    """`cmd`: how the user starts the suite, for the commands shown in the guides."""
     html_path = record.path / "report.html"
     md_path = record.path / "report.md"
-    html_path.write_text(to_html(record, reg), encoding="utf-8")
-    md_path.write_text(to_markdown(record, reg), encoding="utf-8")
+    html_path.write_text(to_html(record, reg, peers, cmd), encoding="utf-8")
+    md_path.write_text(to_markdown(record, reg, peers, cmd), encoding="utf-8")
     return [html_path, md_path]

@@ -68,13 +68,6 @@ data, dev, ai, network). Each is a package discovered automatically.
 Where: `--domains`, report sections. Defined in: `src/benchsuite/core/registry.py` (`DomainInfo`) ·
 See: [domains](domains.md).
 
-### Domain index
-
-In a comparison, the geometric mean of the per-metric goodness ratios of one domain versus the
-reference run (> 1 = better). Not a score of absolute quality.
-
-Where: comparison report. Defined in: `src/benchsuite/report/compare.py`.
-
 ## F
 
 ### Finding
@@ -91,6 +84,16 @@ to the internal disk when `.bench` is on an external drive (USB, SD, network).
 
 Where: terminal at start and end of a run, `run.json` `meta.preflight.storage`, `bench clean`.
 Defined in: `src/benchsuite/core/footprint.py`, `core/drives.py`.
+
+## G
+
+### Guide (guida)
+
+How to solve one kind of problem: why it happens, steps, how to go back, which benchmarks verify
+the fix. One guide answers several findings; other findings of the run appear as possible causes.
+
+Where: report "Cosa sistemare". Defined in: `src/benchsuite/report/guides.py`, texts in
+`locales/<lang>/guides.json`.
 
 ## L
 
@@ -139,6 +142,13 @@ Where: `pcstate.programs`. Defined in: `src/benchsuite/domains/pcstate/programs_
 
 ## R
 
+### Reference run (run di riferimento)
+
+The run that counts as 100 in the scores, one per level, saved in `.bench/config.json`. The first
+full run of a level becomes it by itself and says so; `bench config reference <run>` changes it.
+
+Where: reports. Defined in: `src/benchsuite/report/peers.py`.
+
 ### Run
 
 One execution of `bench run`: a folder `.bench/results/<host>/<date>_<time>_<level>[_label]/`
@@ -149,6 +159,15 @@ See: [results format](results-format.md).
 
 ## S
 
+### Score (punteggio)
+
+100 × the geometric mean of the goodness ratios to the reference run: per benchmark, then per
+domain, then overall (120 = 20% better). Never absolute. Domains about the state of the PC have
+no score; the network has one but stays out of the overall score.
+
+Where: report and comparison. Defined in: `src/benchsuite/report/score.py` ·
+See: [decision 0004](decisions/0004-relative-scores.md).
+
 ### Status
 
 Outcome of a benchmark: `ok`, `skipped` (precondition missing: download declined, no device),
@@ -158,8 +177,8 @@ Where: report, `run.json`. Defined in: `src/benchsuite/core/model.py` (`Status`)
 
 ### Summary (median, CI, CV, unstable)
 
-Statistics of a metric's samples: median (headline value), 95% confidence interval of the mean
-(Student t), coefficient of variation; "unstable" when CV > 5%.
+Statistics of a metric's samples: median (headline value), 95% confidence interval of the
+median, coefficient of variation; "unstable" when CV > 5%.
 
 Where: report "Dispersione". Defined in: `src/benchsuite/core/stats.py`, thresholds in `parameters/stats.py`.
 

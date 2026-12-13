@@ -13,6 +13,7 @@ from typing import Any
 from benchsuite.core.i18n import FALLBACK, T, Text, UserText, catalog, current, render
 from benchsuite.core.model import Finding, Metric, Severity, Status
 from benchsuite.core.units import format_value
+from benchsuite.report.style import CSS
 
 SEVERITY_ORDER = {Severity.CRITICAL: 0, Severity.WARNING: 1, Severity.INFO: 2}
 BETTER_ARROW = {"higher": "↑", "lower": "↓", "info": ""}
@@ -101,32 +102,17 @@ def esc(text: object) -> str:
     return html.escape(str(text))
 
 
-CSS = """
-:root { color-scheme: light dark; --bg:#fff; --fg:#1d1d1f; --mut:#6b6b70; --line:#e3e3e8;
-  --card:#f7f7f9; --crit:#c62828; --warn:#b26a00; --info:#1565c0; --ok:#2e7d32; --bad:#c62828; }
-@media (prefers-color-scheme: dark) { :root { --bg:#141416; --fg:#ececf1; --mut:#9a9aa3;
-  --line:#2c2c31; --card:#1c1c20; --crit:#ef5350; --warn:#ffb74d; --info:#64b5f6; --ok:#81c784;
-  --bad:#ef5350; } }
-body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0 auto;
-  max-width: 1180px; padding: 24px; background: var(--bg); color: var(--fg); }
-h1 { font-size: 1.6rem; margin: 0 0 4px; }
-h2 { margin-top: 2rem; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
-h3 { margin: 1.2rem 0 .3rem; font-size: 1.05rem; }
-.mut { color: var(--mut); } .small { font-size: .85rem; }
-table { border-collapse: collapse; width: 100%; margin: .4rem 0 1rem; font-size: .92rem; }
-th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line);
-  vertical-align: top; }
-th { color: var(--mut); font-weight: 600; }
-td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
-  padding: 12px 16px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
-.sev-critical { color: var(--crit); font-weight: 700; }
-.sev-warning { color: var(--warn); font-weight: 700; }
-.sev-info { color: var(--info); } .st-failed { color: var(--bad); font-weight: 700; }
-.st-ok { color: var(--ok); } .better { color: var(--ok); } .worse { color: var(--bad); }
-code { font-size: .85em; } details { margin: .2rem 0 .8rem; }
-"""
+SEVERITY_MARK = {Severity.CRITICAL: "!", Severity.WARNING: "!", Severity.INFO: "i", None: "✓"}
+
+
+def severity_icon(severity: Severity | None, text: str = "") -> str:
+    """Icon and word of a severity (None = nothing wrong): colour never speaks alone."""
+    name = severity.value if severity else "none"
+    if severity and text:
+        word = f"{esc(text)} {esc(severity_label(severity)).lower()}"
+    else:
+        word = esc(text or (severity_label(severity) if severity else ""))
+    return f'<span class="sev sev-{name}"><i aria-hidden="true">{SEVERITY_MARK[severity]}</i>{word}</span>'
 
 
 def page(title: str, body: str) -> str:
@@ -151,7 +137,8 @@ def html_table(
         + "</tr>"
         for row in rows
     )
-    return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
+    table = f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
+    return f'<div class="scroll">{table}</div>'  # wide tables scroll, the page does not
 
 
 def md_table(headers: Sequence[str], rows: Sequence[Sequence[str]]) -> str:

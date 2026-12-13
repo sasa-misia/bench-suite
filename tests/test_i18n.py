@@ -32,6 +32,7 @@ DYNAMIC_PREFIXES = (
     "report.col.",
     "compare.col.",
     "compare.verdict.",  # report tables
+    "fix.",  # resolution guides (report/guides.py)
     "system.setting.",  # names of Windows settings (domains/system/settings.py)
     "system.finding.",  # domains/system/health.py finding()
     "preflight.status.",
@@ -73,7 +74,7 @@ def _constant_strings(node: ast.expr) -> list[str]:
 
 
 def _literal_keys() -> dict[str, str]:
-    """Every string literal passed as the first argument of T(...) in src/, with its file."""
+    """Every string literal passed as the first argument of T(...) or t(...) in src/, with its file."""
     found: dict[str, str] = {}
     for path in SRC.rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -81,7 +82,7 @@ def _literal_keys() -> dict[str, str]:
             if (
                 isinstance(node, ast.Call)
                 and isinstance(node.func, ast.Name)
-                and node.func.id == "T"
+                and node.func.id in ("T", "t")  # t(): the escaped form (report/dashboard.py)
                 and node.args
             ):
                 for key in _constant_strings(node.args[0]):

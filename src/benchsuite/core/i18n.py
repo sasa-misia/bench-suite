@@ -25,6 +25,8 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from benchsuite.core import config
+
 SUPPORTED = ("en", "it")
 FALLBACK = "en"
 AUTO = "auto"
@@ -62,13 +64,15 @@ def T(key: str, **params: Any) -> Text:  # noqa: N802 - conventional name of the
 
 
 def _flatten(prefix: str, node: Any, out: dict[str, str], origin: Path) -> None:
+    if isinstance(node, list) and all(isinstance(line, str) for line in node):
+        node = "\n".join(node)  # a list of lines: the steps of a guide
     if isinstance(node, str):
         if prefix in out:
             raise CatalogError(f"{origin}: key {prefix!r} defined twice")
         out[prefix] = node
         return
     if not isinstance(node, dict):
-        raise CatalogError(f"{origin}: {prefix!r} must be a string or an object")
+        raise CatalogError(f"{origin}: {prefix!r} must be a string, a list of strings or an object")
     for name, child in node.items():
         _flatten(f"{prefix}.{name}" if prefix else name, child, out, origin)
 
@@ -152,21 +156,14 @@ def resolve(cli: str | None, config_file: Path) -> str:
 
 
 def saved_language(config_file: Path) -> str | None:
-    if not config_file.is_file():
-        return None
-    value = json.loads(config_file.read_text(encoding="utf-8")).get("lang")
+    value = config.read(config_file).get("lang")
     return str(value) if value else None
 
 
 def save_language(config_file: Path, lang: str) -> None:
     if lang != AUTO and lang not in SUPPORTED:
         raise CatalogError(f"unsupported language {lang!r}: use one of {(*SUPPORTED, AUTO)}")
-    data: dict[str, Any] = {}
-    if config_file.is_file():
-        data = json.loads(config_file.read_text(encoding="utf-8"))
-    data["lang"] = lang
-    config_file.parent.mkdir(parents=True, exist_ok=True)
-    config_file.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    config.write(config_file, "lang", lang)
 
 
 _state = {"lang": FALLBACK}

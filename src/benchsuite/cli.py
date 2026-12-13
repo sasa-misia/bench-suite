@@ -26,13 +26,10 @@ from benchsuite.core.model import Level, Status, UsageError
 from benchsuite.core.paths import BenchPaths
 from benchsuite.core.runner import Runner, plan
 from benchsuite.report import compare as compare_mod
+from benchsuite.report import peers
 from benchsuite.report import render as report_render
 
-SCAN_DOMAINS = (
-    "system",
-    "pcstate",
-    "integrity",
-)  # `bench scan`: the state of the PC, no benchmarks
+SETTINGS = ("lang", "reference")
 LANG_CHOICES = (*i18n.SUPPORTED, i18n.AUTO)
 
 
@@ -118,8 +115,8 @@ def _parser() -> argparse.ArgumentParser:
     hp.add_argument("topic", nargs="?", default="", help=_h("help_topic"))
 
     cf = sub.add_parser("config", parents=[common], help=_h("config"))
-    cf.add_argument("setting", choices=["lang"], help=_h("config_setting"))
-    cf.add_argument("value", nargs="?", choices=LANG_CHOICES, help=_h("config_value"))
+    cf.add_argument("setting", choices=SETTINGS, help=_h("config_setting"))
+    cf.add_argument("value", nargs="?", help=_h("config_value"))
     for name, command in sub.choices.items():
         command.description = _h(name)
         command.epilog = render(T(f"cli.examples.{name}", cmd=cli_help.launcher()))
@@ -170,7 +167,9 @@ def cmd_run(args: argparse.Namespace, paths: BenchPaths) -> int:
         state = {**pre.as_dict(), "storage": location.as_dict()}
         runner = Runner(reg, run_paths, info, options, level, args.label, say, _confirm)
         record = runner.run(the_plan, preflight=state)
-    outputs = report_render.write(record, reg)
+    if not (args.domains or args.only or args.exclude):
+        first_reference(record, paths, reg)
+    outputs = report_render.write(record, reg, peers.find(record, paths, reg), cli_help.launcher())
     counts = {s: sum(1 for r in record.results if r.status == s) for s in Status}
     say(
         T(
@@ -346,7 +345,8 @@ def cmd_compare(args: argparse.Namespace, paths: BenchPaths) -> int:
 
 def cmd_report(args: argparse.Namespace, paths: BenchPaths) -> int:
     record = results.load(results.resolve(paths, args.run))
-    out = report_render.write(record, registry.load())
+    reg = registry.load()
+    out = report_render.write(record, reg, peers.find(record, paths, reg), cli_help.launcher())
     for o in out:
         print(o)
     if args.open:
@@ -367,7 +367,43 @@ def cmd_fetch(args: argparse.Namespace, paths: BenchPaths) -> int:
     return 1 if missing else 0
 
 
+def first_reference(record: results.RunRecord, paths: BenchPaths, reg: registry.Registry) -> None:
+    """The first full run of a level becomes 100 for the next ones, and the user is told."""
+    level = record.meta.level
+    if peers.saved(paths, level) or not record.meta.complete:
+        return
+    if peers.measures_performance(record, reg):
+        peers.save(paths, level, record)
+        say(T("cli.config.reference_first", run=record.meta.run_id, cmd=cli_help.launcher()))
+
+
+def config_reference(value: str | None, paths: BenchPaths) -> int:
+    if value is None:
+        for level in Level:
+            run = peers.saved(paths, level.value) or T("cli.config.reference_none")
+            say(T("cli.config.reference_current", level=T(f"level.{level.value}"), run=run))
+        return 0
+    if value == "none":
+        for level in Level:
+            peers.save(paths, level.value, None)
+        say(T("cli.config.reference_removed"))
+        return 0
+    record = results.load(results.resolve(paths, value))
+    if not record.path.is_relative_to(paths.results):
+        raise UsageError(T("cli.config.reference_outside", folder=str(paths.results)))
+    if not peers.measures_performance(record, registry.load()):
+        raise UsageError(T("cli.config.reference_unfit", run=record.meta.run_id))
+    peers.save(paths, record.meta.level, record)
+    level_name = T(f"level.{record.meta.level}")
+    say(T("cli.config.reference_saved", level=level_name, run=record.meta.run_id))
+    return 0
+
+
 def cmd_config(args: argparse.Namespace, paths: BenchPaths) -> int:
+    if args.setting == "reference":
+        return config_reference(args.value, paths)
+    if args.value is not None and args.value not in LANG_CHOICES:
+        raise UsageError(T("cli.config.lang_unknown", value=args.value, choices=list(LANG_CHOICES)))
     if args.value is None:
         saved = i18n.saved_language(paths.config) or i18n.AUTO
         say(T("cli.config.lang_current", saved=saved, effective=i18n.current()))
@@ -407,7 +443,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "scan":
             # A run of the state-of-the-PC domains with the defaults of every other option.
             run_args = _parser().parse_args(["run", "--level", Level.QUICK.value])
-            run_args.domains = SCAN_DOMAINS
+            state = registry.DomainKind.STATE
+            run_args.domains = tuple(d.id for d in registry.load().domains if d.kind is state)
             run_args.label = args.label or "scan"
             run_args.open = args.open
             run_args.force = True  # a scan is light: report the state, never refuse

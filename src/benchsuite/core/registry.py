@@ -9,11 +9,20 @@ import importlib
 import pkgutil
 from collections.abc import Iterable
 from dataclasses import dataclass
+from enum import StrEnum
 from functools import cache
 
 from benchsuite import domains as domains_pkg
 from benchsuite.core.i18n import T, Text
 from benchsuite.core.model import Benchmark, Level, ToolSpec, UsageError
+
+
+class DomainKind(StrEnum):
+    """What a domain's numbers speak about: decides which ones become scores."""
+
+    PERFORMANCE = "performance"
+    CONNECTION = "connection"  # the network line: scored on its own, not part of the overall
+    STATE = "state"  # health and contents of the PC: findings, never a score
 
 
 @dataclass(frozen=True)
@@ -23,6 +32,7 @@ class DomainInfo:
 
     id: str
     order: int  # position in plans and reports
+    kind: DomainKind = DomainKind.PERFORMANCE
 
     @property
     def title(self) -> Text:

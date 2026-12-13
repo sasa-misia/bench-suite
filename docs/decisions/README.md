@@ -8,3 +8,4 @@ old one "Superseded by NNNN".
 | #                                | Decision                                                                 | Status   |
 | -------------------------------- | ------------------------------------------------------------------------ | -------- |
 | [0001](0001-agentic-workflow.md) | Agentic workflow: AGENTS.md as single source, pillars, parallel sessions | Accepted |
+| [0004](0004-relative-scores.md) | Scores relative to a reference run, geometric means, no absolute scale | Proposed |

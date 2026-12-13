@@ -2,10 +2,10 @@
 unaltered? Read-only: it verifies and explains the repair, the user runs it."""
 
 from benchsuite.core.model import Benchmark, Level, ToolSpec
-from benchsuite.core.registry import DomainInfo
+from benchsuite.core.registry import DomainInfo, DomainKind
 from benchsuite.domains.integrity import components, libraries, system_scan
 
-DOMAIN = DomainInfo(id="integrity", order=7)
+DOMAIN = DomainInfo(id="integrity", order=7, kind=DomainKind.STATE)
 
 TOOLS: list[ToolSpec] = []
 

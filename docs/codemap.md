@@ -22,7 +22,11 @@ Add a row whenever a shared building block appears.
 | Is a folder on an internal or external disk | `core/drives.py` (`drive_kind`) |
 | Terminal help | `cli_help.py`, texts in `guide.*` |
 | Units and their display | `core/units.py` (`check_unit`, `format_value`) |
-| Report building blocks (tables, page, formatting, info tables) | `report/blocks.py`, `report/render.py` (`info_tables`) |
+| Report building blocks (tables, page, severity icon, info tables); look of the pages | `report/blocks.py`, `report/render.py` (`info_tables`); `report/style.py` |
+| Compare runs, scores | `report/score.py` (`deltas`, `scores`), chart in `report/dashboard.py` |
+| Reference run, latest run of the other PCs | `report/peers.py` |
+| Advice for a finding | `report/guides.py` + `fix.*` in `guides.json` (a test asks for one per finding id) |
+| Saved settings (`.bench/config.json`) | `core/config.py` |
 | Storage targets and scratch folders on a drive | `domains/storage/targets.py` |
 | Hardware facts already collected | `RunRecord.machine` (output of `system.inventory`) |
 | Bounded folder size scan (caps, partial = lower bound) | `domains/pcstate/scan.py` (`walk_size`, `measure_paths`) |

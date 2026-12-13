@@ -2,11 +2,11 @@
 latency under load (bufferbloat)."""
 
 from benchsuite.core.model import Benchmark, Level, ToolSpec
-from benchsuite.core.registry import DomainInfo
+from benchsuite.core.registry import DomainInfo, DomainKind
 from benchsuite.domains.network import latency, throughput
 from benchsuite.parameters.network import DOMAIN_ORDER, EST_MINUTES_LATENCY, EST_MINUTES_THROUGHPUT
 
-DOMAIN = DomainInfo(id="network", order=DOMAIN_ORDER)
+DOMAIN = DomainInfo(id="network", order=DOMAIN_ORDER, kind=DomainKind.CONNECTION)
 
 TOOLS: list[ToolSpec] = []
 

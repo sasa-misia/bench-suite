@@ -16,3 +16,10 @@ LABEL_MAX_CHARS = 48
 # Maintainer decision 2026-12-13: readable on an 80-120 column terminal.
 HELP_MAX_WIDTH = 100
 HELP_NAME_WIDTH = 26
+
+# Score chart of the dashboard. PCs shown together: the validated colours stay distinguishable
+# up to four series. The axis always reaches at least this score, so the reference line (100)
+# has context; the longest bar takes this share of the width, the rest is for its number.
+DASHBOARD_MAX_PCS = 4
+CHART_MIN_SCALE = 120.0
+CHART_BAR_PCT = 88.0

@@ -220,7 +220,8 @@
       "area": "Area",
       "finding": "Observation",
       "todo": "What to do",
-      "source": "Source"
+      "source": "Source",
+      "score": "Score"
     },
     "legend": "↑ higher is better · ↓ lower is better · Spread: confidence interval of the median (confidence shown), or the p5–p95 range for series of observations; \"unstable\" = variation above the threshold, repeat the measurement. Full data in run.json, raw tool output in raw/, step-by-step log in logs/run.log."
   },
@@ -240,9 +241,10 @@
       "index": "Index (×)",
       "metrics": "Metrics",
       "benchmark": "Benchmark",
-      "metric": "Metric"
+      "metric": "Metric",
+      "score": "Score"
     },
-    "legend": "Index = geometric mean of the per-metric goodness ratios (>1 = better than the reference). «≈» = difference within measurement noise (below the noise floor or overlapping confidence intervals)."
+    "legend": "Score: 100 = the reference run, 120 = 20% better. It is the geometric mean of the ratios between metrics, first per test and then per module. “≈” = difference within measurement noise (below the minimum threshold or with overlapping confidence intervals)."
   },
   "cli": {
     "error": "error: {message}",
@@ -277,7 +279,15 @@
     },
     "config": {
       "lang_current": "language setting: {saved} (in use now: {effective})",
-      "lang_saved": "language set to {value} (in use now: {effective})"
+      "lang_saved": "language set to {value} (in use now: {effective})",
+      "lang_unknown": "unknown language \"{value}\": use {choices}",
+      "reference_first": "This is the first full run at this level: from now on it is the reference (100) of the scores.\n  To change it: {cmd} config reference <run>   ({run})",
+      "reference_current": "{level} reference: {run}",
+      "reference_none": "none",
+      "reference_removed": "no reference: the next full run of each level becomes one",
+      "reference_outside": "the reference must be in the results folder: {folder}",
+      "reference_unfit": "run {run} holds no performance measurements",
+      "reference_saved": "{level} reference: {run}"
     },
     "help": {
       "description": "bench-suite: repeatable PC benchmarks for real workloads, and diagnosis.",
@@ -305,8 +315,8 @@
       "run_ref": "a run: folder, 'latest', 'previous', 'latest~N' or part of the name",
       "fetch": "download tools and models in advance (for offline use)",
       "config": "show or change a setting",
-      "config_setting": "the setting",
-      "config_value": "the new value (it, en, auto = follow the system)",
+      "config_setting": "lang (language) or reference (the run that counts as 100 in scores)",
+      "config_value": "the new value: it, en or auto for lang; a run (latest, part of its name) or none for reference",
       "force": "start even if the machine check finds too little memory",
       "temp_dir": "parent folder for the temporary files (default: inside .bench, or the internal disk when running from an external drive)",
       "clean": "remove the temporary files left by an interrupted run (never the results)",
@@ -324,7 +334,7 @@
       "report": "Examples\n  {cmd} report latest --open\n  {cmd} report latest --lang it",
       "fetch": "Example\n  {cmd} fetch --level standard",
       "clean": "Example\n  {cmd} clean",
-      "config": "Example\n  {cmd} config lang en",
+      "config": "Examples\n  {cmd} config lang en\n  {cmd} config reference latest\n  {cmd} config reference",
       "help": "Examples\n  {cmd} help audio\n  {cmd} help audio.dsp_rt\n  {cmd} audio --help"
     }
   },
@@ -379,5 +389,37 @@
       "minutes": "estimated duration: {times}",
       "minutes_at": "{level} {minutes:.1f} min"
     }
+  },
+  "dashboard": {
+    "score": "Overall score",
+    "score_line": "**Overall score: {score:.0f}** (100 = {name})",
+    "versus": "100 = {name}. Combines {metrics} metrics.",
+    "is_reference": "This run is the reference: it counts as 100 and the others are measured against it.",
+    "no_reference": "No reference for this level: values are here, scores are not. The first full run becomes one, or choose it with `config reference`.",
+    "reference_missing": "The reference run {run} is gone or unreadable: choose another with `config reference`.",
+    "not_scored": "No test in common with the reference.",
+    "reference_busy": "Note: in the reference {count} tests started while the PC was busy.",
+    "reference_line": "reference = 100 ({name})",
+    "as_table": "Show as a table",
+    "not_measured": "not measured",
+    "problems": "Problems",
+    "notes": "and {count} notes",
+    "tests": "Tests completed",
+    "failed": "{count} failed",
+    "none_failed": "none failed",
+    "busy": "Tests on a busy PC",
+    "busy_note": "other programs were using the CPU",
+    "by_module": "Performance by module",
+    "score_legend": "100 = reference, 120 = 20% better. The Network module measures the connection and is not part of the overall score. Counters at zero, such as missed deadlines, cannot be expressed as a ratio: read them in the tables.",
+    "to_fix": "What to fix",
+    "nothing_serious": "No important problem",
+    "minor": "Notes and optional improvements ({count})",
+    "how_to": "How to fix it, step by step",
+    "causes": "Possible causes seen in this run, to check one at a time:",
+    "undo": "To go back:",
+    "verify": "To verify:",
+    "sources": "Sources: {items}",
+    "this_pc": "This PC",
+    "guides": "Guides to fix it"
   }
 }

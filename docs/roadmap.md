@@ -7,7 +7,7 @@ What remains, in priority order, with enough context to pick each item up. Decis
 
 Where the work stands, to pick it up later (≤ 30 lines; history goes to `CHANGELOG.md`):
 
-- v0.1: portable Python core (uv launcher into `.bench/`), 12 domains / 35 benchmarks, reports
+- v0.1: portable Python core (uv launcher into `.bench/`), 13 domains; scores against a reference run, guides per problem, reports
   and comparisons, agentic workflow. Domains built and checked on Windows 11 (i7-1260P laptop);
   Linux/macOS paths implemented but not run.
 - Interface localised (en, it) by catalog keys; machine pre-flight check; full run logs.

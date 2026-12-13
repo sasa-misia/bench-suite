@@ -5,6 +5,14 @@ changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) ne
 
 ## Unreleased
 
+- New report page: overall score and score per module against a reference run (= 100), the other
+  PCs side by side, problems first. `bench config reference <run>` chooses the reference; the
+  first full run of a level is used otherwise. Comparisons use the same scores (they replace the
+  per-domain indexes).
+- Step-by-step guides for every problem found: why, what to do, how to go back, how to verify.
+- New test `system.settings`: power saving, page file, duplicate adapters, leftover services and
+  "tuning" tweaks that do nothing or make audio worse.
+- `--help` works everywhere: `bench --help`, `bench run --help`, `bench audio --help`.
 - The project is now called **bench-suite** (it was bench-test): repository, Python package and
   texts. Runs saved before keep working.
 

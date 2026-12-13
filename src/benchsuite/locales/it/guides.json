@@ -1,0 +1,305 @@
+{
+  "fix": {
+    "audio_dropouts": {
+      "title": "Audio che scatta o perde colpi",
+      "why": "Il suono va calcolato entro la durata del buffer. Gli scatti hanno tre cause diverse: il progetto chiede troppo a un solo core, la CPU rallenta per risparmiare, oppure un driver la occupa nel momento sbagliato.",
+      "steps": [
+        "Cambiare una cosa alla volta e ripetere il test: solo così si sa che cosa ha funzionato.",
+        "Nel programma audio usare 256-512 campioni per mix e mastering, 64-128 solo per registrare. Gli effetti in serie su una traccia usano un core solo: congelare le tracce pesanti o ridurre l'oversampling.",
+        "Usare il driver ASIO del produttore della scheda audio, non MME o DirectX, e collegarla direttamente al PC, senza hub.",
+        "Durante le sessioni provare il piano Prestazioni elevate: `powercfg /setactive SCHEME_MIN`",
+        "Spegnere Wi-Fi e Bluetooth per cinque minuti e riprovare. Se gli scatti spariscono, aggiornare quei driver o usare il cavo di rete.",
+        "Se il problema resta, LatencyMon (resplendence.com) indica il driver che occupa la CPU: aggiornare quello, oppure tornare alla versione precedente.",
+        "Se l'antivirus controlla i file del progetto, escludere solo la cartella dei progetti, non i programmi né le cartelle dei plugin."
+      ],
+      "undo": "Piano energetico predefinito: `powercfg /setactive SCHEME_BALANCED`"
+    },
+    "windows_defaults": {
+      "title": "Riportare Windows ai valori predefiniti",
+      "why": "Molte «ottimizzazioni» del registro non hanno effetto o tolgono protezioni utili. Con i valori di Windows il PC torna prevedibile e i confronti validi.",
+      "steps": [
+        "Creare un punto di ripristino: cercare «Crea un punto di ripristino» nel menu Start.",
+        "Aprire il Terminale come amministratore ed eseguire solo i comandi delle voci segnalate.",
+        "SystemResponsiveness: `reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\" /v SystemResponsiveness /t REG_DWORD /d 20 /f`",
+        "NetworkThrottlingIndex: `reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\" /v NetworkThrottlingIndex /t REG_DWORD /d 10 /f`",
+        "Win32PrioritySeparation: `reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl\" /v Win32PrioritySeparation /t REG_DWORD /d 2 /f`",
+        "Driver intelpep o IntelPMT spostati: `sc.exe config intelpep start= boot` oppure `sc.exe config IntelPMT start= boot`",
+        "Riposo della CPU disattivato: `powercfg /setacvalueindex SCHEME_CURRENT SUB_PROCESSOR IDLEDISABLE 0` e poi `powercfg /setactive SCHEME_CURRENT`",
+        "Se manca la priorità audio (MMCSS): in `services.msc` il servizio Multimedia Class Scheduler deve essere in esecuzione.",
+        "Riavviare il PC."
+      ],
+      "undo": "Annotare i valori attuali prima di cambiarli, oppure usare il punto di ripristino."
+    },
+    "power_saving": {
+      "title": "Risparmio energetico e lavoro in tempo reale",
+      "why": "Windows abbassa la frequenza e mette a riposo core e porte quando il carico è basso. Nell'uso normale è un vantaggio. Nell'audio a bassa latenza la ripresa può costare qualche scatto.",
+      "steps": [
+        "Se l'audio non scatta, non cambiare nulla.",
+        "Altrimenti, solo durante le sessioni: `powercfg /setactive SCHEME_MIN` (Prestazioni elevate). Se il piano non esiste, scegliere Prestazioni migliori in Impostazioni > Sistema > Alimentazione.",
+        "Ripetere il test. Se le scadenze mancate non cambiano, tornare al piano precedente: la causa è un'altra.",
+        "Su un portatile farlo solo a corrente: aumentano calore, rumore e consumo."
+      ],
+      "undo": "`powercfg /setactive SCHEME_BALANCED`"
+    },
+    "pagefile": {
+      "title": "Riattivare il file di paging",
+      "why": "Senza file di paging la memoria prenotabile coincide con la RAM. Quando finisce, i programmi vanno in errore o si chiudono, anche se parte della RAM sembra libera.",
+      "steps": [
+        "Premere Win+R ed eseguire `SystemPropertiesPerformance`",
+        "Avanzate > Memoria virtuale > Cambia.",
+        "Selezionare la gestione automatica delle dimensioni per tutte le unità e confermare.",
+        "Riavviare il PC."
+      ],
+      "undo": "Nella stessa finestra scegliere «Nessun file di paging» (sconsigliato)."
+    },
+    "local_network": {
+      "title": "Rete locale lenta o instabile",
+      "why": "Il tratto interessato è tra questo PC e il router, quindi Internet non c'entra: contano segnale, interferenze e driver della scheda di rete.",
+      "steps": [
+        "Tenere collegata una sola scheda Wi-Fi: disattivare l'altra da Impostazioni > Rete e Internet > Impostazioni di rete avanzate.",
+        "Provare con un cavo di rete. Se il problema sparisce, è il collegamento radio.",
+        "Usare la rete a 5 o 6 GHz vicino al router.",
+        "Tenere un adattatore Wi-Fi USB lontano da porte e dischi USB 3, che disturbano i 2,4 GHz: usare una prolunga corta o una porta USB 2.",
+        "Aggiornare il driver della scheda di rete dal sito del produttore del PC."
+      ],
+      "undo": "Riattivare la scheda dalla stessa pagina delle impostazioni."
+    },
+    "internet": {
+      "title": "Connessione a Internet lenta o instabile",
+      "why": "Il test confronta il percorso verso Internet con quello verso il router. Se il router risponde bene, il limite è la linea, il router sotto carico o il fornitore.",
+      "steps": [
+        "Fermare download, backup e sincronizzazioni su tutti i dispositivi e ripetere il test.",
+        "Riavviare il router e ripetere il test con il cavo di rete.",
+        "Se i ritardi crescono solo con la linea occupata, attivare nel router la gestione delle code (SQM o QoS) con un limite poco sotto la velocità reale.",
+        "Se il problema resta con il cavo, inviare al fornitore i risultati presi in orari diversi."
+      ],
+      "undo": ""
+    },
+    "dns": {
+      "title": "Risoluzione dei nomi lenta",
+      "why": "Prima di aprire un sito il PC ne chiede l'indirizzo a un server DNS. Se il server è lento, la navigazione sembra lenta anche con una linea veloce.",
+      "steps": [
+        "Riavviare il router, che spesso fa da server DNS, e ripetere il test.",
+        "Se resta lento, impostare un DNS pubblico in Impostazioni > Rete e Internet > proprietà della connessione > Assegnazione server DNS.",
+        "Il gestore scelto vede i nomi dei siti visitati: decidere anche in base alla sua informativa."
+      ],
+      "undo": "Nella stessa pagina scegliere «Automatico (DHCP)»."
+    },
+    "two_bluetooth": {
+      "title": "Più adattatori Bluetooth",
+      "why": "Windows ne usa uno solo. Il secondo, di solito dentro un adattatore Wi-Fi USB, resta in errore o si contende i dispositivi.",
+      "steps": [
+        "Aprire Gestione dispositivi e la voce Bluetooth.",
+        "Scegliere quale tenere, di norma quello interno, e disattivare l'altro con il tasto destro.",
+        "Se mouse, tastiera o cuffie erano associati a quello disattivato, associarli di nuovo. Tenere a portata un mouse con il cavo."
+      ],
+      "undo": "Gestione dispositivi > tasto destro > Abilita dispositivo."
+    },
+    "other_vendor_services": {
+      "title": "Servizi di un altro produttore",
+      "why": "Restano quando Windows è stato spostato da un altro PC o quando si installa uno strumento non adatto. Occupano un po' di memoria. Che causino ritardi è possibile, ma va misurato.",
+      "steps": [
+        "In Impostazioni > App > App installate cercare il nome del produttore e disinstallare gli strumenti non adatti a questo PC.",
+        "Non disinstallare i driver di una scheda Wi-Fi, Bluetooth o video di quel produttore se è presente nel PC.",
+        "Non toccare i driver forniti con Windows (`intelpep`, `IntelPMT`): sono di Microsoft, non residui.",
+        "Ripetere il test."
+      ],
+      "undo": "Reinstallare lo strumento dal sito del produttore."
+    },
+    "overheating": {
+      "title": "Prestazioni che calano con il calore",
+      "why": "Dopo un po' di carico il componente riduce la frequenza per restare entro i limiti di temperatura o di potenza. Nei portatili sottili un calo è normale.",
+      "steps": [
+        "Collegare l'alimentatore originale e tenere libere le prese d'aria, su un piano rigido.",
+        "Nel programma del produttore scegliere il profilo prestazioni.",
+        "Pulire ventole e filtri dalla polvere, a PC spento.",
+        "Chiudere i programmi che occupano la CPU e ripetere il test.",
+        "Se il calo resta forte su un PC fisso, controllare il montaggio del dissipatore e la pasta termica. Per un SSD, aggiungere un dissipatore."
+      ],
+      "undo": ""
+    },
+    "failing_disk": {
+      "title": "Disco da controllare",
+      "why": "Errori, usura elevata o stato non integro possono precedere una perdita di dati. Su un disco esterno la causa può essere anche il cavo o uno scollegamento senza rimozione sicura.",
+      "steps": [
+        "Fare subito una copia dei dati importanti su un altro disco.",
+        "Controllare lo stato con lo strumento del produttore del disco.",
+        "Controllare il file system dal Terminale come amministratore: `chkdsk C: /scan`",
+        "Se il disco è collegato con un cavo, spegnere il PC e verificare i collegamenti.",
+        "Se gli errori aumentano o lo stato non è integro, sostituire il disco."
+      ],
+      "undo": ""
+    },
+    "slow_disk": {
+      "title": "Disco più lento del previsto",
+      "why": "Le cause più comuni sono disco quasi pieno, memoria veloce esaurita nelle scritture lunghe, collegamento PCIe ridotto e controllo dell'antivirus su ogni file.",
+      "steps": [
+        "Lasciare libero almeno il 10-15% del disco.",
+        "Ripetere il test a PC inattivo: aggiornamenti e indicizzazione falsano i numeri.",
+        "Per un NVMe controllare nel manuale della scheda madre che lo slot abbia quattro linee della generazione giusta.",
+        "Aggiornare il firmware del disco dopo aver fatto una copia dei dati.",
+        "Se sono lenti solo i file piccoli, pesa l'antivirus: per cartelle di lavoro fidate si può valutare un'esclusione, sapendo che riduce la protezione di quella cartella."
+      ],
+      "undo": ""
+    },
+    "free_space": {
+      "title": "Liberare spazio",
+      "why": "Un disco quasi pieno rallenta gli SSD e blocca gli aggiornamenti. Partire da ciò che si può rigenerare.",
+      "steps": [
+        "Impostazioni > Sistema > Archiviazione > File temporanei: controllare l'elenco e rimuovere. Guardare prima la cartella Download: contiene file personali.",
+        "Svuotare il Cestino dopo averne controllato il contenuto.",
+        "Disinstallare i programmi che non servono dall'elenco del report. «Non usato di recente» è un indizio, non una certezza.",
+        "Per la cache dei programmi usare la loro opzione di pulizia. Aprire le cartelle residue prima di cancellarle.",
+        "Non cancellare a mano nulla dentro C:\\Windows o C:\\Program Files."
+      ],
+      "undo": ""
+    },
+    "slow_startup": {
+      "title": "Avvio lento",
+      "why": "Ogni programma ad avvio automatico allunga l'accensione e poi resta in memoria.",
+      "steps": [
+        "Gestione attività (Ctrl+Maiusc+Esc) > App di avvio: disattivare ciò che non serve subito dopo l'accensione.",
+        "Tenere attivi antivirus, driver audio, touchpad e gli strumenti del produttore che si usano.",
+        "Le voci che puntano a un file inesistente sono residui: disattivarle o disinstallare il programma relativo.",
+        "Riavviare e ripetere il test."
+      ],
+      "undo": "Riattivare la voce nella stessa scheda."
+    },
+    "background_load": {
+      "title": "Programmi che lavorano in background",
+      "why": "Un programma che occupa la CPU quando non si usa il PC toglie risorse a tutto il resto e falsa i test.",
+      "steps": [
+        "Individuare il programma nella tabella dei processi del report.",
+        "Chiuderlo dalla sua icona vicino all'orologio e guardare se il carico scende.",
+        "Se è un aggiornamento, un backup o un'analisi antivirus, lasciarlo finire e ripetere.",
+        "Se il consumo resta alto, aggiornarlo. Se continua e non serve, toglierlo dall'avvio o disinstallarlo."
+      ],
+      "undo": ""
+    },
+    "unwanted_software": {
+      "title": "Programmi o impostazioni sospette",
+      "why": "Sono segnali, non una condanna: anche software legittimo può averli. Vanno verificati prima di cancellare qualcosa.",
+      "steps": [
+        "Non cancellare e non chiudere nulla subito: leggere nome, percorso e motivo indicati nel report.",
+        "Se si riconosce il programma o la modifica, per esempio un proxy aziendale, non serve fare altro.",
+        "Altrimenti aggiornare l'antivirus e avviare un'analisi completa.",
+        "Per un controllo da fuori Windows: Sicurezza di Windows > Protezione da virus e minacce > Opzioni di analisi > Microsoft Defender offline. Il PC si riavvia.",
+        "Se l'antivirus conferma, seguire le sue istruzioni e poi cambiare le password importanti da un altro dispositivo."
+      ],
+      "undo": ""
+    },
+    "repair_windows": {
+      "title": "Riparare i file di Windows",
+      "why": "Mancano file di sistema o non corrispondono agli originali. Windows ha due strumenti ufficiali: uno ripara l'archivio dei componenti, l'altro ripristina i file da quell'archivio.",
+      "steps": [
+        "Salvare il lavoro e aprire il Terminale come amministratore.",
+        "Prima l'archivio (può sembrare fermo per diversi minuti): `DISM.exe /Online /Cleanup-Image /RestoreHealth`",
+        "Poi i file: `sfc /scannow`",
+        "Riavviare e ripetere il test.",
+        "Se gli errori restano, fare una copia dei dati e poi l'aggiornamento sul posto con il supporto ufficiale di Windows, che conserva file e programmi."
+      ],
+      "undo": ""
+    },
+    "repair_linux": {
+      "title": "File di pacchetti modificati",
+      "why": "I file non corrispondono a quelli distribuiti. Può essere una modifica voluta, un'installazione interrotta o un problema del disco.",
+      "steps": [
+        "Controllare se le modifiche sono volute.",
+        "Trovare il pacchetto del file: `dpkg -S FILE` oppure `rpm -qf FILE`",
+        "Reinstallarlo: `sudo apt install --reinstall PACCHETTO` oppure `sudo dnf reinstall PACCHETTO`",
+        "Se i file cambiano di nuovo, controllare il disco."
+      ],
+      "undo": ""
+    },
+    "drivers": {
+      "title": "Driver da sistemare",
+      "why": "Un driver mancante, alterato o vecchio causa dispositivi fermi, blocchi e accelerazione video assente.",
+      "steps": [
+        "Aprire Windows Update > Opzioni avanzate > Aggiornamenti facoltativi > Aggiornamenti driver.",
+        "Per scheda video, audio e rete scaricare il driver dal sito del produttore del PC o del componente. Evitare i programmi che «aggiornano tutti i driver».",
+        "Se il problema è iniziato dopo un aggiornamento: Gestione dispositivi > dispositivo > Driver > Ripristina driver.",
+        "Se il dispositivo non si usa, disattivarlo in Gestione dispositivi.",
+        "Riavviare e ripetere il test."
+      ],
+      "undo": "Gestione dispositivi > Driver > Ripristina driver."
+    },
+    "program_errors": {
+      "title": "Programmi che si chiudono o non partono",
+      "why": "Di solito manca una libreria condivisa, il programma è danneggiato oppure un suo componente aggiuntivo non è compatibile.",
+      "steps": [
+        "Aggiornare il programma o reinstallarlo dal sito ufficiale.",
+        "Se mancano file `vcruntime` o `msvcp`, installare Visual C++ Redistributable da microsoft.com, nelle versioni x64 e x86.",
+        "Se mancano `d3dx9` o `xinput1_3`, installare DirectX End-User Runtime da microsoft.com.",
+        "Non scaricare singole DLL da altri siti.",
+        "Se il programma usa plugin, avviarlo senza e riattivarli pochi per volta."
+      ],
+      "undo": ""
+    },
+    "hardware_errors": {
+      "title": "Errori dell'hardware o spegnimenti improvvisi",
+      "why": "Windows ha registrato errori segnalati dall'hardware o spegnimenti non previsti. Cause tipiche: overclock, profilo della memoria, alimentazione, calore.",
+      "steps": [
+        "Fare una copia dei dati importanti.",
+        "Togliere ogni overclock o undervolt e caricare i valori predefiniti del BIOS, compreso il profilo della memoria.",
+        "Controllare la memoria (il PC si riavvia): Win+R, poi `mdsched.exe`",
+        "Aggiornare il BIOS solo dal sito del produttore, con l'alimentazione collegata.",
+        "Se gli errori tornano ai valori predefiniti, far controllare alimentatore, memoria e processore."
+      ],
+      "undo": ""
+    },
+    "update_restart": {
+      "title": "Riavviare e aggiornare",
+      "why": "Aggiornamenti in sospeso e accensioni molto lunghe lasciano attivi componenti vecchi e memoria occupata.",
+      "steps": [
+        "Salvare il lavoro e scegliere Riavvia. «Arresta» con l'avvio rapido non ricarica tutto il sistema.",
+        "Controllare Windows Update e installare gli aggiornamenti.",
+        "Se un aggiornamento continua a fallire, annotarne il codice ed eseguire lo strumento di risoluzione dei problemi in Impostazioni > Sistema."
+      ],
+      "undo": ""
+    },
+    "memory_setup": {
+      "title": "Configurazione della memoria",
+      "why": "La RAM può lavorare sotto la velocità nominale oppure su un solo canale. Si nota soprattutto nei giochi e con la grafica integrata.",
+      "steps": [
+        "Se la memoria è saldata, come in molti portatili, la velocità è decisa dal produttore: non c'è nulla da fare.",
+        "Su un PC fisso verificare che i moduli siano negli slot indicati dal manuale, di solito il secondo e il quarto.",
+        "Con un solo modulo, aggiungerne uno uguale attiva il doppio canale.",
+        "Il profilo XMP o EXPO nel BIOS porta alla velocità nominale. È un overclock: se compaiono errori, disattivarlo."
+      ],
+      "undo": "Caricare i valori predefiniti del BIOS."
+    },
+    "vbs": {
+      "title": "Protezione del kernel e prestazioni",
+      "why": "VBS e Integrità della memoria isolano le parti critiche di Windows. Costano di meno sui processori recenti, che hanno un supporto dedicato. Disattivarle espone il PC a driver dannosi.",
+      "steps": [
+        "Se il PC non ha problemi misurati, lasciarle attive.",
+        "Per provare su un PC dedicato, misurare prima con audio.dsp_rt o con il proprio gioco.",
+        "Sicurezza di Windows > Sicurezza dispositivi > Dettagli isolamento core > Integrità della memoria: disattivare e riavviare.",
+        "Ripetere la misura. Se la differenza è dentro il margine di errore, riattivare la protezione."
+      ],
+      "undo": "Riattivare Integrità della memoria nella stessa pagina e riavviare."
+    },
+    "local_ai": {
+      "title": "IA locale più lenta del possibile",
+      "why": "Un modello è veloce quando sta tutto nella memoria della scheda video. Altrimenti una parte lavora sulla CPU.",
+      "steps": [
+        "Chiudere browser, giochi e programmi che usano la scheda video.",
+        "Scegliere un modello più piccolo o più compresso, per esempio Q4, o ridurre la lunghezza del contesto.",
+        "Aggiornare il driver della scheda video.",
+        "Con la grafica integrata la CPU può essere più veloce: usare il metodo che nel report risulta migliore."
+      ],
+      "undo": ""
+    },
+    "battery": {
+      "title": "Batteria usurata",
+      "why": "La capacità residua è sotto la soglia tipica di fine vita. L'autonomia è ridotta e sotto carico la potenza disponibile può calare.",
+      "steps": [
+        "Vedere l'andamento (crea un file HTML e ne indica il percorso): `powercfg /batteryreport`",
+        "Se il produttore offre un limite di carica all'80%, attivarlo quando il PC resta collegato.",
+        "Se la batteria è gonfia, spegnere il PC e non usarlo.",
+        "Sostituirla con un ricambio originale."
+      ],
+      "undo": ""
+    }
+  }
+}

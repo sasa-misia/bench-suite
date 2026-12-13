@@ -3,10 +3,10 @@ installed programs and their last use, event-log health. Strictly read-only: it 
 recommends, the user decides and acts."""
 
 from benchsuite.core.model import Benchmark, Level, ToolSpec
-from benchsuite.core.registry import DomainInfo
+from benchsuite.core.registry import DomainInfo, DomainKind
 from benchsuite.domains.pcstate import anomalies, disk_usage, events, processes, programs, startup
 
-DOMAIN = DomainInfo(id="pcstate", order=5)
+DOMAIN = DomainInfo(id="pcstate", order=5, kind=DomainKind.STATE)
 
 TOOLS: list[ToolSpec] = []
 

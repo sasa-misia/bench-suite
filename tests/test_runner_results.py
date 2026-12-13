@@ -24,6 +24,7 @@ from benchsuite.core.runner import Runner, plan
 from benchsuite.report import compare as compare_mod
 from benchsuite.report import render
 from benchsuite.report.render import info_tables
+from benchsuite.report.score import deltas, score
 
 pytestmark = pytest.mark.usefixtures("demo_catalog")
 
@@ -114,12 +115,12 @@ def test_reports_and_comparison(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
         assert "FALLITO" in md_path.read_text(encoding="utf-8")  # rendered in Italian
     finally:
         i18n.set_language("en")
-    deltas, skipped = compare_mod.deltas(a, b)
+    items, skipped = deltas(a, b)
     assert not skipped
-    assert len(deltas) == 1 and deltas[0].ratio == pytest.approx(1.5)
-    assert compare_mod.domain_index(deltas)["demo"][0] == pytest.approx(1.5)
+    assert len(items) == 1 and items[0].ratio == pytest.approx(1.5)
+    assert score(items, reg) == (pytest.approx(150), {"demo": pytest.approx(150)})
     out = compare_mod.write([a, b], reg, BenchPaths(tmp_path / ".bench"))
-    assert "1.50×" in out[0].read_text(encoding="utf-8")
+    assert "<span>150</span>" in out[0].read_text(encoding="utf-8")
 
 
 def test_resolve_latest_and_previous(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

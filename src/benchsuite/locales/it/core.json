@@ -220,7 +220,8 @@
       "area": "Area",
       "finding": "Osservazione",
       "todo": "Cosa fare",
-      "source": "Fonte"
+      "source": "Fonte",
+      "score": "Punteggio"
     },
     "legend": "↑ più alto è meglio · ↓ più basso è meglio · Dispersione: intervallo di confidenza della mediana (con la confidenza indicata), oppure l'intervallo p5–p95 per le serie di osservazioni; «instabile» = variabilità oltre la soglia, ripetere la misura. Dati completi in run.json, output grezzi in raw/, registro passo per passo in logs/run.log."
   },
@@ -240,9 +241,10 @@
       "index": "Indice (×)",
       "metrics": "Metriche",
       "benchmark": "Benchmark",
-      "metric": "Metrica"
+      "metric": "Metrica",
+      "score": "Punteggio"
     },
-    "legend": "Indice = media geometrica dei rapporti di bontà delle metriche (>1 = meglio del riferimento). «≈» = differenza entro il rumore di misura (sotto la soglia minima o con intervalli di confidenza sovrapposti)."
+    "legend": "Punteggio: 100 = la run di riferimento, 120 = 20% meglio. È la media geometrica dei rapporti tra le metriche, prima per test e poi per modulo. «≈» = differenza entro il rumore di misura (sotto la soglia minima o con intervalli di confidenza sovrapposti)."
   },
   "cli": {
     "error": "errore: {message}",
@@ -277,7 +279,15 @@
     },
     "config": {
       "lang_current": "impostazione lingua: {saved} (in uso ora: {effective})",
-      "lang_saved": "lingua impostata a {value} (in uso ora: {effective})"
+      "lang_saved": "lingua impostata a {value} (in uso ora: {effective})",
+      "lang_unknown": "lingua sconosciuta \"{value}\": usare {choices}",
+      "reference_first": "Questa è la prima run completa a questo livello: da ora è il riferimento (100) dei punteggi.\n  Per cambiarlo: {cmd} config reference <run>   ({run})",
+      "reference_current": "riferimento {level}: {run}",
+      "reference_none": "nessuno",
+      "reference_removed": "nessun riferimento: la prossima run completa di ogni livello lo diventa",
+      "reference_outside": "il riferimento deve stare nella cartella dei risultati: {folder}",
+      "reference_unfit": "la run {run} non contiene misure di prestazioni",
+      "reference_saved": "riferimento {level}: {run}"
     },
     "help": {
       "description": "bench-suite: benchmark ripetibili del PC su carichi reali, e diagnosi.",
@@ -305,8 +315,8 @@
       "run_ref": "una run: cartella, 'latest', 'previous', 'latest~N' o parte del nome",
       "fetch": "scarica in anticipo strumenti e modelli (per l'uso offline)",
       "config": "mostra o cambia un'impostazione",
-      "config_setting": "l'impostazione",
-      "config_value": "il nuovo valore (it, en, auto = segue il sistema)",
+      "config_setting": "lang (lingua) o reference (la run che vale 100 nei punteggi)",
+      "config_value": "il nuovo valore: it, en o auto per lang; una run (latest, parte del nome) o none per reference",
       "force": "avvia anche se il controllo macchina trova memoria insufficiente",
       "temp_dir": "cartella in cui creare i file temporanei (predefinita: dentro .bench, o sul disco interno se si esegue da un disco esterno)",
       "clean": "elimina i file temporanei lasciati da una run interrotta (mai i risultati)",
@@ -324,7 +334,7 @@
       "report": "Esempi\n  {cmd} report latest --open\n  {cmd} report latest --lang en",
       "fetch": "Esempio\n  {cmd} fetch --level standard",
       "clean": "Esempio\n  {cmd} clean",
-      "config": "Esempio\n  {cmd} config lang it",
+      "config": "Esempi\n  {cmd} config lang it\n  {cmd} config reference latest\n  {cmd} config reference",
       "help": "Esempi\n  {cmd} help audio\n  {cmd} help audio.dsp_rt\n  {cmd} audio --help"
     }
   },
@@ -379,5 +389,37 @@
       "minutes": "durata stimata: {times}",
       "minutes_at": "{level} {minutes:.1f} min"
     }
+  },
+  "dashboard": {
+    "score": "Punteggio complessivo",
+    "score_line": "**Punteggio complessivo: {score:.0f}** (100 = {name})",
+    "versus": "100 = {name}. Combina {metrics} metriche.",
+    "is_reference": "Questa run è il riferimento: vale 100 e le altre si misurano su di lei.",
+    "no_reference": "Nessun riferimento per questo livello: i valori ci sono, i punteggi no. Lo diventa la prima run completa, oppure si sceglie con `config reference`.",
+    "reference_missing": "La run di riferimento {run} non c'è più o non è leggibile: sceglierne un'altra con `config reference`.",
+    "not_scored": "Nessun test in comune con il riferimento.",
+    "reference_busy": "Attenzione: nel riferimento {count} test sono partiti a PC occupato.",
+    "reference_line": "riferimento = 100 ({name})",
+    "as_table": "Mostra come tabella",
+    "not_measured": "non misurato",
+    "problems": "Problemi",
+    "notes": "e {count} osservazioni",
+    "tests": "Test riusciti",
+    "failed": "{count} falliti",
+    "none_failed": "nessuno fallito",
+    "busy": "Test a PC occupato",
+    "busy_note": "altri programmi usavano la CPU",
+    "by_module": "Prestazioni per modulo",
+    "score_legend": "100 = riferimento, 120 = 20% meglio. Il modulo Rete misura la connessione e non entra nel punteggio complessivo. I contatori a zero, come le scadenze mancate, non si possono esprimere come rapporto: si leggono nelle tabelle.",
+    "to_fix": "Cosa sistemare",
+    "nothing_serious": "Nessun problema importante",
+    "minor": "Osservazioni e miglioramenti facoltativi ({count})",
+    "how_to": "Come risolvere, passo per passo",
+    "causes": "Possibili cause viste in questa run, da verificare una alla volta:",
+    "undo": "Per tornare indietro:",
+    "verify": "Per verificare:",
+    "sources": "Fonti: {items}",
+    "this_pc": "Questo PC",
+    "guides": "Guide per risolvere"
   }
 }

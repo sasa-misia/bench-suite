@@ -15,7 +15,8 @@ come sistemarlo**.
 - **Carichi reali**: strumenti standard del settore con versioni e checksum fissati
   (7-Zip, DiskSpd, ffmpeg, Blender Open Data, llama.cpp, PresentMon, DuckDB TPC-H…), risultati
   confrontabili anche con i database pubblici.
-- **Diagnosi**: ogni problema rilevato riporta evidenza, cosa fare e la fonte della soglia.
+- **Diagnosi**: ogni problema rilevato riporta evidenza, fonte della soglia e una guida passo
+  per passo, con come tornare indietro e come verificare.
   Il programma non modifica mai le impostazioni del sistema.
 
 ## Uso rapido
@@ -46,7 +47,7 @@ Oppure doppio clic su `bench.cmd` (esegue il livello standard e apre il report).
 | `run --drive D` | unità su cui fare i test di archiviazione |
 | `run --audio-loopback` | latenza reale della scheda audio (cavo da un'uscita a un ingresso) |
 | `run --game-process gioco.exe` | frame time di un gioco in esecuzione (PresentMon) |
-| `help`, `help audio`, `help cpu.7zip` | guida rapida; aiuto su un comando, un modulo o un test |
+| `help`, `help audio`, `help cpu.7zip` | guida rapida; aiuto su un comando, un modulo o un test (anche `--help`: `audio --help`) |
 | `clean` | elimina i file temporanei lasciati da una run interrotta (mai i risultati) |
 | `list` | domini, benchmark, download necessari |
 | `runs` | run salvate |
@@ -54,6 +55,7 @@ Oppure doppio clic su `bench.cmd` (esegue il livello standard e apre il report).
 | `report latest` | rigenera il report |
 | `fetch --level deep --yes` | scarica in anticipo tutto, per usare poi un PC offline (`--offline`) |
 | `scan --open` | fotografia dello stato del PC: hardware, app in background, avvio, spazio, eventi, programmi installati |
+| `config reference latest` | la run che vale 100 nei punteggi (senza, è la prima run completa di ogni livello) |
 | `--lang it` / `--lang en` | lingua di terminale e report per un comando (vale per tutti i comandi) |
 | `config lang it` / `config lang auto` | salva la lingua (`auto` = quella di sistema, predefinita) |
 
@@ -80,8 +82,10 @@ Formato completo: [docs/results-format.md](docs/results-format.md). Domini e ben
   secondi di carico continuo) si mostra l'intervallo p5–p95, non una confidenza.
 - Nel **confronto** una differenza conta solo se supera il rumore di misura (3%) e gli
   intervalli di confidenza non si sovrappongono; si confrontano solo misure con lo stesso carico
-  di lavoro (stesso livello e parametri). L'**indice di dominio** è la media geometrica dei
-  rapporti tra le metriche (>1 = meglio).
+  di lavoro (stesso livello e parametri). Il **punteggio** è relativo a
+  una run di riferimento: 100 = uguale, 120 = 20% meglio (media geometrica per test, modulo e
+  totale). Non è una scala assoluta: due PC si confrontano con lo stesso riferimento.
+- Per vedere più PC nello stesso report basta copiare le loro cartelle in `.bench/results/`.
 - I risultati valgono per lo stato in cui è il PC (piano energetico, antivirus, driver): il
   report li elenca, per confrontare situazioni equivalenti.
 

@@ -8,6 +8,7 @@ M = macOS; "all" = portable.
 | Benchmark | From | Platforms | Real use it stands for | Main metrics |
 | --- | --- | --- | --- | --- |
 | `system.inventory` | Q | all (full on W) | knowing exactly what the machine is | hardware tables, health findings (SMART, RAM speed, VBS, AV, battery, devices in error) |
+| `system.settings` | Q | W | dropouts and lag caused by settings | power saving on AC, page file, two Wi-Fi or Bluetooth adapters, leftover services of another CPU vendor, "tuning" tweaks that do nothing or harm |
 | `pcstate.*` | Q | W (partly L/M) | what is eating CPU, RAM and disk right now; what to clean or uninstall | background apps, startup items and boot time, reclaimable GB, health events, installed programs and last use |
 | `pcstate.anomalies` | Q | all (signatures and settings: W) | is something unwanted running? | programs to check with the reasons, altered Windows settings; facts, not an antivirus verdict |
 | `integrity.components` | Q | W | crashes, devices that stop working | essential files and drivers present and validly signed, volumes, PATH |
@@ -46,7 +47,8 @@ M = macOS; "all" = portable.
 ## Corrections to common assumptions
 
 - **A single score says little.** Each domain stands for a different use; the report keeps
-  them apart, and a comparison gives a per-domain index instead of one number.
+  them apart, and the overall score is only the summary of the domain scores, always relative to
+  a named reference run ([decision 0004](decisions/0004-relative-scores.md)).
 - **Synthetic CPU loops (prime sieves, naive loops) do not predict real work.** The suite uses
   real engines (7-Zip, OpenBLAS, DuckDB, zig/clang, llama.cpp, Blender Cycles, ffmpeg).
 - **"Gaming performance" cannot be measured without games.** `gpu.raster` measures a game-like

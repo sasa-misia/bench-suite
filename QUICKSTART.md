@@ -26,8 +26,10 @@ Se PowerShell blocca gli script: `powershell -ExecutionPolicy Bypass -File .\ben
 
 ## 3. Leggere i risultati
 
-Il report è in `.bench/results/<nome-pc>/<data>_<ora>_<livello>/report.html`. In cima ci sono i
-problemi trovati, dal più grave, con cosa fare. Se un test fallisce il dettaglio è in
+Il report è in `.bench/results/<nome-pc>/<data>_<ora>_<livello>/report.html`. In cima ci
+sono il punteggio (100 = run di riferimento), il confronto con gli altri PC e i problemi trovati,
+dal più grave, con la guida per risolverli. Per scegliere il riferimento:
+`.\bench.ps1 config reference latest`. Se un test fallisce il dettaglio è in
 `logs/run.log`, nella stessa cartella.
 
 ## 4. Aiuto nel terminale
