@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from benchtest.core.i18n import Text
-from benchtest.core.model import BenchSkipped, Level
-from benchtest.core.registry import load
-from benchtest.domains.render import blender
-from benchtest.domains.render.blender_parse import best_gpu, parse_benchmark, parse_devices
-from benchtest.domains.render.ffmpeg_parse import Report, encode_rate, parse_progress
-from benchtest.domains.render.video_encode import CPU_SOURCE, ffmpeg_args, hw_candidates, workload
-from benchtest.parameters.render import (
+from benchsuite.core.i18n import Text
+from benchsuite.core.model import BenchSkipped, Level
+from benchsuite.core.registry import load
+from benchsuite.domains.render import blender
+from benchsuite.domains.render.blender_parse import best_gpu, parse_benchmark, parse_devices
+from benchsuite.domains.render.ffmpeg_parse import Report, encode_rate, parse_progress
+from benchsuite.domains.render.video_encode import CPU_SOURCE, ffmpeg_args, hw_candidates, workload
+from benchsuite.parameters.render import (
     CPU_ENCODERS,
     GPU_DEVICE_TYPES,
     STEADY_SKIP_PCT,

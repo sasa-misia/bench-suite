@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from benchtest.core import i18n
+from benchsuite.core import i18n
 
 # Texts of the synthetic "demo" domain used by core tests (not part of the real catalogs).
 DEMO_TEXTS = {
@@ -28,4 +28,4 @@ def demo_catalog(monkeypatch: pytest.MonkeyPatch) -> None:
         return {**real(lang), **DEMO_TEXTS}
 
     monkeypatch.setattr(i18n, "catalog", with_demo)
-    monkeypatch.setattr("benchtest.report.blocks.catalog", with_demo)
+    monkeypatch.setattr("benchsuite.report.blocks.catalog", with_demo)

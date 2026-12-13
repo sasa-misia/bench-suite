@@ -1,4 +1,4 @@
-# bench-test
+# bench-suite
 
 Benchmark modulari e ripetibili per capire **quanto vale davvero un PC negli usi reali** —
 audio real-time e produzione, gaming e GPU, rendering e video, elaborazione dati,

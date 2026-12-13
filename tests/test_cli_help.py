@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from benchtest import cli, cli_help
-from benchtest.core import i18n, registry
+from benchsuite import cli, cli_help
+from benchsuite.core import i18n, registry
 
 
 @pytest.fixture(params=i18n.SUPPORTED)

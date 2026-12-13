@@ -70,6 +70,8 @@ def main(argv: list[str]) -> int:
                 return 1
     finally:
         shutil.rmtree(TEST_TEMP, ignore_errors=True)
+        if not any(TEST_TEMP.parent.iterdir()):
+            TEST_TEMP.parent.rmdir()
     print("OK: all checks passed")
     return 0
 

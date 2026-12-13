@@ -1,8 +1,8 @@
 # Results format
 
 Where results go and what `run.json` contains. The writer and reader are
-`src/benchtest/core/results.py`; the schema version is `RESULT_SCHEMA` in
-`src/benchtest/parameters/core.py`.
+`src/benchsuite/core/results.py`; the schema version is `RESULT_SCHEMA` in
+`src/benchsuite/parameters/core.py`.
 
 ## Folders (all under the git-ignored `.bench/`, or `$BENCH_HOME`)
 

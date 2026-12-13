@@ -8,9 +8,9 @@ numbers**, and explains problems it finds with **findings** that say what to do.
 
 | What | Where |
 | --- | --- |
-| Domain package (one per area of use) | `src/benchtest/domains/<domain>/__init__.py` exposing `DOMAIN`, `BENCHMARKS`, `TOOLS` |
-| One benchmark's logic | `src/benchtest/domains/<domain>/<name>.py`, a `run(ctx) -> Outcome` function |
-| Tunable values (sizes, durations, repetitions, thresholds) | `src/benchtest/parameters/<domain>.py`, per level, each with its source |
+| Domain package (one per area of use) | `src/benchsuite/domains/<domain>/__init__.py` exposing `DOMAIN`, `BENCHMARKS`, `TOOLS` |
+| One benchmark's logic | `src/benchsuite/domains/<domain>/<name>.py`, a `run(ctx) -> Outcome` function |
+| Tunable values (sizes, durations, repetitions, thresholds) | `src/benchsuite/parameters/<domain>.py`, per level, each with its source |
 | External tools and models | `ToolSpec` in the domain's `TOOLS` (pinned version, URL, SHA-256, size) |
 | Native Windows probes | `native/windows/<Name>.cs` (built by `core.native.build`) or `<name>.ps1` (`core.proc.powershell_json`) |
 | Tests | `tests/domains/test_<domain>.py` (pure logic, parsers on recorded samples); hardware smoke tests marked `@pytest.mark.hardware` |

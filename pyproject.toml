@@ -1,5 +1,5 @@
 [project]
-name = "bench-test"
+name = "bench-suite"
 version = "0.1.0"
 description = "Modular, repeatable PC benchmarks for real workloads: audio real-time, gaming/GPU, rendering, data, development, local AI."
 readme = "README.md"
@@ -17,7 +17,7 @@ audio = ["sounddevice>=0.5"]
 gpu = ["wgpu>=0.22"]
 
 [project.scripts]
-bench = "benchtest.cli:main"
+bench = "benchsuite.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8.3", "ruff>=0.9", "mypy>=1.14"]
@@ -27,7 +27,7 @@ requires = ["hatchling>=1.26"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/benchtest"]
+packages = ["src/benchsuite"]
 
 [tool.uv]
 default-groups = ["dev"]
@@ -61,7 +61,7 @@ ignore = [
 python_version = "3.11"
 strict = true
 mypy_path = "src"
-packages = ["benchtest"]
+packages = ["benchsuite"]
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]

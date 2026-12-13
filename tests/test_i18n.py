@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from benchtest.core import i18n, registry
-from benchtest.core.i18n import T, catalog, placeholders, render
-from benchtest.core.model import Level, Severity, Status
-from benchtest.core.units import unit_ids
+from benchsuite.core import i18n, registry
+from benchsuite.core.i18n import T, catalog, placeholders, render
+from benchsuite.core.model import Level, Severity, Status
+from benchsuite.core.units import unit_ids
 
-SRC = Path(__file__).resolve().parents[1] / "src" / "benchtest"
+SRC = Path(__file__).resolve().parents[1] / "src" / "benchsuite"
 
 # Keys built at run time from a prefix (an id, an enum value): the prefix is enough to count
 # their catalog entries as used. Each entry says where the dynamic key is built.

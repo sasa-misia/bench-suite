@@ -8,13 +8,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from benchtest.core import platform
-from benchtest.core.context import Options
-from benchtest.core.i18n import Text, render
-from benchtest.core.model import BenchSkipped, Level
-from benchtest.domains.gpu import compute, frames, frametimes, presentmon, scene, sustained
-from benchtest.domains.gpu.adapter import open_gpu
-from benchtest.parameters.gpu import (
+from benchsuite.core import platform
+from benchsuite.core.context import Options
+from benchsuite.core.i18n import Text, render
+from benchsuite.core.model import BenchSkipped, Level
+from benchsuite.domains.gpu import compute, frames, frametimes, presentmon, scene, sustained
+from benchsuite.domains.gpu.adapter import open_gpu
+from benchsuite.parameters.gpu import (
     FLOP_PER_FMA,
     FMA_CHAINS,
     FMA_ITERS,

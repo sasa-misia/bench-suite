@@ -10,10 +10,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from benchtest.core.i18n import T, Text
-from benchtest.domains.pcstate.installed import InstalledProgram, parse_entry
-from benchtest.domains.pcstate.leftovers import candidates, matches, normalize, program_tokens
-from benchtest.domains.pcstate.programs_logic import (
+from benchsuite.core.i18n import T, Text
+from benchsuite.domains.pcstate.installed import InstalledProgram, parse_entry
+from benchsuite.domains.pcstate.leftovers import candidates, matches, normalize, program_tokens
+from benchsuite.domains.pcstate.programs_logic import (
     DEPENDENCY,
     NEVER,
     NO_EXE,
@@ -29,7 +29,7 @@ from benchtest.domains.pcstate.programs_logic import (
     usage_for,
     verdict,
 )
-from benchtest.domains.pcstate.userassist import (
+from benchsuite.domains.pcstate.userassist import (
     Evidence,
     decode_entries,
     filetime_to_datetime,

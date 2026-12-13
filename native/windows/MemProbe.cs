@@ -1,4 +1,4 @@
-// MemProbe: memory latency ladder and read bandwidth for bench-test (domain `memory`).
+// MemProbe: memory latency ladder and read bandwidth for bench-suite (domain `memory`).
 //
 // Latency: pointer chase over 64-byte nodes (one per cache line) linked in a single random
 // cycle (Sattolo's algorithm), so every load depends on the previous one and hardware
@@ -12,7 +12,7 @@
 // thread start to the latest thread end, every thread timing its own loop after all threads
 // exist. native/portable/memprobe.c runs the same workload on Linux/macOS.
 //
-// Built by benchtest.core.native (csc.exe of .NET Framework 4.x: C# 5, /unsafe).
+// Built by benchsuite.core.native (csc.exe of .NET Framework 4.x: C# 5, /unsafe).
 // stdout is exactly one JSON document; errors go to stderr with exit code 1.
 //
 // Args: --min-kb N --max-kb N --steps N --min-ms N --runs N --bw-mb N --bw-runs N
@@ -24,7 +24,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
-namespace BenchTest
+namespace BenchSuite
 {
     static unsafe class MemProbe
     {

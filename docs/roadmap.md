@@ -48,7 +48,7 @@ released. A fact not verified says so.
 
 Decisions waiting for the maintainer, including inferred rules not yet confirmed:
 
-- Thresholds marked "Maintainer decision 2026-12-13" in `src/benchtest/parameters/` were chosen
+- Thresholds marked "Maintainer decision 2026-12-13" in `src/benchsuite/parameters/` were chosen
   at setup: confirm or adjust them.
 - Should a committed reference result (e.g. this laptop) ship in the repository for quick
   comparisons, or stay local only? Today results are local only.

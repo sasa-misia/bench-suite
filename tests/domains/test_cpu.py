@@ -8,12 +8,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from benchtest.core.i18n import Text
-from benchtest.core.model import Level, Severity
-from benchtest.core.registry import load
-from benchtest.domains.cpu import blas, compress, compress_work, corpus, sustained_analysis
-from benchtest.domains.cpu.sevenzip import MODE_MULTI, command, metrics_for
-from benchtest.domains.cpu.sevenzip_parse import SevenZipParseError, parse
+from benchsuite.core.i18n import Text
+from benchsuite.core.model import Level, Severity
+from benchsuite.core.registry import load
+from benchsuite.domains.cpu import blas, compress, compress_work, corpus, sustained_analysis
+from benchsuite.domains.cpu.sevenzip import MODE_MULTI, command, metrics_for
+from benchsuite.domains.cpu.sevenzip_parse import SevenZipParseError, parse
 from tests.helpers import make_context
 
 SAMPLES = Path(__file__).parent / "samples"

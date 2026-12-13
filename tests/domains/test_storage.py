@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from benchtest.core.context import Options
-from benchtest.core.model import BenchSkipped, Better, Level, Metric, Severity
-from benchtest.domains.storage import diskspd, sequential, small_files, sustained, targets
-from benchtest.domains.storage.diskspd_xml import DiskSpdParseError, parse
+from benchsuite.core.context import Options
+from benchsuite.core.model import BenchSkipped, Better, Level, Metric, Severity
+from benchsuite.domains.storage import diskspd, sequential, small_files, sustained, targets
+from benchsuite.domains.storage.diskspd_xml import DiskSpdParseError, parse
 from tests.helpers import make_context
 
 SAMPLES = Path(__file__).parent / "samples"
@@ -111,7 +111,7 @@ def test_small_files_benchmark_cleans_up(tmp_path: Path, monkeypatch: pytest.Mon
     metrics, info = small_files.measure(ctx, targets.resolve(ctx)[0])
     assert len(metrics) == 4 and info["files"] == 30
     assert all(m.summary.n == 3 for m in metrics)
-    assert not any(p.name.startswith("bench-test-tmp") for p in tmp_path.iterdir())
+    assert not any(p.name.startswith("bench-suite-tmp") for p in tmp_path.iterdir())
 
 
 def test_sequential_pass_portable(tmp_path: Path) -> None:

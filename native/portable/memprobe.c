@@ -1,4 +1,4 @@
-/* Portable memory probe for bench-test (Linux, macOS): load-to-use latency ladder by pointer
+/* Portable memory probe for bench-suite (Linux, macOS): load-to-use latency ladder by pointer
  * chase over a random single-cycle chain (Sattolo) of 64-byte nodes, plus sequential read
  * bandwidth on 1 and N threads. Same JSON document and the same workload as
  * native/windows/MemProbe.cs, so one parser serves both and read_1t/read_nt mean the same on

@@ -5,7 +5,7 @@ Rules (id, why, files):
 - BOM:   a text file starting with a UTF-8 byte order mark (editors/shells on Windows add one;
          it breaks shebangs, JSON parsers and diffs).
 - PARAM: numeric literals in benchmark/core logic. Tunable values live in
-         src/benchtest/parameters/<domain>.py with their source (pillar 3); see `_is_neutral`
+         src/benchsuite/parameters/<domain>.py with their source (pillar 3); see `_is_neutral`
          for what is not counted.
 
 The committed baseline (scripts/conventions.baseline.json) holds the count per rule and file.
@@ -28,11 +28,11 @@ BASELINE = ROOT / "scripts" / "conventions.baseline.json"
 CODE_DIRS = ("src", "scripts", "tests", "native")
 CODE_EXT = {".py", ".ps1", ".cs", ".sh"}
 TEXT_EXT = CODE_EXT | {".md", ".toml", ".json", ".yml", ".yaml", ".cmd"}
-PARAM_DIR = ROOT / "src" / "benchtest"
+PARAM_DIR = ROOT / "src" / "benchsuite"
 # Registries hold definitions (display decimals of units), not tunables.
 PARAM_EXEMPT = (
-    ROOT / "src" / "benchtest" / "parameters",
-    ROOT / "src" / "benchtest" / "core" / "units.py",
+    ROOT / "src" / "benchsuite" / "parameters",
+    ROOT / "src" / "benchsuite" / "core" / "units.py",
 )
 MAX_LINES = 800
 # Registry metadata, not tunables: position of a domain, time estimates shown in the plan,
@@ -174,7 +174,7 @@ def main(argv: list[str]) -> int:  # noqa: PLR0912 - one branch per CLI mode and
         for line in better:
             print(f"  {line}")
     if worse:
-        print("New convention findings: move tunable values to src/benchtest/parameters/.")
+        print("New convention findings: move tunable values to src/benchsuite/parameters/.")
     return 1 if worse or better else 0
 
 

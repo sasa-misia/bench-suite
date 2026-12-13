@@ -145,7 +145,7 @@
         <BufferSeparation>PDECacheLine</BufferSeparation>
         <Targets>
           <Target>
-            <Path>C:/bench-test-tmp/diskspd.dat</Path>
+            <Path>C:/bench-suite-tmp/diskspd.dat</Path>
             <BlockSize>1048576</BlockSize>
             <BaseFileOffset>0</BaseFileOffset>
             <SequentialScan>false</SequentialScan>
@@ -934,7 +934,7 @@
     <Thread>
       <Id>0</Id>
       <Target>
-        <Path>C:/bench-test-tmp/diskspd.dat</Path>
+        <Path>C:/bench-suite-tmp/diskspd.dat</Path>
         <BytesCount>2039480320</BytesCount>
         <FileSize>67108864</FileSize>
         <IOCount>1945</IOCount>

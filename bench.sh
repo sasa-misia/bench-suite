@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# bench-test launcher for Linux and macOS: installs everything it needs into .bench/ (git-ignored),
+# bench-suite launcher for Linux and macOS: installs everything it needs into .bench/ (git-ignored),
 # then runs the `bench` CLI. Usage mirrors bench.ps1: ./bench.sh run --level quick
 set -eu
 

@@ -16,7 +16,7 @@ thresholds tuned to one machine, and kept 240 MB of binaries and results in the 
 - **Portable core in Python** (≥ 3.11), run through **uv**: `bench.ps1` / `bench.sh` download a
   pinned, checksummed uv into `.bench/`, which installs a managed Python and the locked venv
   there. Nothing is installed system-wide; no admin needed.
-- **Domains as plugins**: `src/benchtest/domains/<domain>/` exposes `DOMAIN`, `BENCHMARKS`,
+- **Domains as plugins**: `src/benchsuite/domains/<domain>/` exposes `DOMAIN`, `BENCHMARKS`,
   `TOOLS`; discovered automatically. Windows-only depth lives in `native/windows/` (C# compiled
   on demand by the always-present .NET Framework `csc.exe`, PowerShell for CIM/counters).
 - **Real workloads first**: industry tools pinned by version and SHA-256 (7-Zip, DiskSpd,

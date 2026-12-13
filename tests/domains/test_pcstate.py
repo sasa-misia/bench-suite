@@ -8,20 +8,20 @@ from pathlib import Path
 
 import pytest
 
-from benchtest.core import registry
-from benchtest.core.i18n import T, Text, UserText
-from benchtest.core.model import Severity
-from benchtest.domains.pcstate import common
-from benchtest.domains.pcstate.disk_categories import INFO, JUNK, Category
-from benchtest.domains.pcstate.disk_logic import (
+from benchsuite.core import registry
+from benchsuite.core.i18n import T, Text, UserText
+from benchsuite.core.model import Severity
+from benchsuite.domains.pcstate import common
+from benchsuite.domains.pcstate.disk_categories import INFO, JUNK, Category
+from benchsuite.domains.pcstate.disk_logic import (
     PARTIAL,
     Measured,
     category_metrics,
     category_row,
     free_space_findings,
 )
-from benchtest.domains.pcstate.disk_usage import keep_leftover
-from benchtest.domains.pcstate.events_logic import (
+from benchsuite.domains.pcstate.disk_usage import keep_leftover
+from benchsuite.domains.pcstate.events_logic import (
     by_device,
     by_service,
     capped_categories,
@@ -33,7 +33,7 @@ from benchtest.domains.pcstate.events_logic import (
     software_findings,
     state_findings,
 )
-from benchtest.domains.pcstate.process_logic import (
+from benchsuite.domains.pcstate.process_logic import (
     AppUsage,
     ProcSample,
     ServiceInfo,
@@ -45,7 +45,7 @@ from benchtest.domains.pcstate.process_logic import (
     third_party_services,
     with_gpu,
 )
-from benchtest.domains.pcstate.scan import (
+from benchsuite.domains.pcstate.scan import (
     CAP_ENTRIES,
     CAP_TIME,
     Limits,
@@ -53,14 +53,14 @@ from benchtest.domains.pcstate.scan import (
     measure_paths,
     walk_size,
 )
-from benchtest.domains.pcstate.startup_logic import (
+from benchsuite.domains.pcstate.startup_logic import (
     approved_enabled,
     boot_summary,
     findings,
     task_enabled,
     windows_items,
 )
-from benchtest.parameters.pcstate import EVENT_MAX_PER_QUERY, LEFTOVER_MIN_MB
+from benchsuite.parameters.pcstate import EVENT_MAX_PER_QUERY, LEFTOVER_MIN_MB
 
 SAMPLES = Path(__file__).parent / "samples"
 WIN_ROOTS = (common.norm("C:\\Windows"),)

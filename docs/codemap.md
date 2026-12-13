@@ -38,8 +38,8 @@ paragraph, rebase early ([parallel work](agents/parallel-work.md)).
 | -------------------------- | ------------------------------------- |
 | `CHANGELOG.md`             | every user-visible change adds a line |
 | `docs/roadmap.md` (Status) | every finished step updates it        |
-| `src/benchtest/core/units.py` | every new unit is appended here |
-| `src/benchtest/core/model.py`, `core/runner.py` | shared contract of every benchmark |
+| `src/benchsuite/core/units.py` | every new unit is appended here |
+| `src/benchsuite/core/model.py`, `core/runner.py` | shared contract of every benchmark |
 | `docs/domains.md` | every new or changed benchmark |
 
 ## Large files

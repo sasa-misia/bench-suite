@@ -5,13 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from benchtest.core.context import Context, Options
-from benchtest.core.lock import RunLockedError, run_lock
-from benchtest.core.model import Benchmark, Level, Outcome, Status
-from benchtest.core.paths import BenchPaths
-from benchtest.core.platform import current
-from benchtest.core.registry import DomainInfo, Registry
-from benchtest.core.runner import Runner, plan
+from benchsuite.core.context import Context, Options
+from benchsuite.core.lock import RunLockedError, run_lock
+from benchsuite.core.model import Benchmark, Level, Outcome, Status
+from benchsuite.core.paths import BenchPaths
+from benchsuite.core.platform import current
+from benchsuite.core.registry import DomainInfo, Registry
+from benchsuite.core.runner import Runner, plan
 
 pytestmark = pytest.mark.usefixtures("demo_catalog")
 
@@ -65,7 +65,7 @@ def test_self_downloads_are_confirmed_by_the_runner(
     status: Status,
     approved: bool | None,
 ) -> None:
-    monkeypatch.setattr("benchtest.core.conditions.wait_quiet", lambda _s: (1.0, 0.0))
+    monkeypatch.setattr("benchsuite.core.conditions.wait_quiet", lambda _s: (1.0, 0.0))
     reg = _registry(mb)
     questions: list[str] = []
 

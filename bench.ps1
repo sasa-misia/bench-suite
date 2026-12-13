@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    bench-test launcher for Windows: installs everything it needs into .bench\ (git-ignored),
+    bench-suite launcher for Windows: installs everything it needs into .bench\ (git-ignored),
     then runs the `bench` CLI. Nothing is installed system-wide.
 .EXAMPLE
     .\bench.ps1 run --level quick

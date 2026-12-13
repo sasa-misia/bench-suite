@@ -5,13 +5,16 @@ changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) ne
 
 ## Unreleased
 
+- The project is now called **bench-suite** (it was bench-test): repository, Python package and
+  texts. Runs saved before keep working.
+
 - Nothing left on the PC: temporary files in one clearly named folder, removed after every run
   (also after errors), reported at the end; `bench clean` for interrupted runs.
 - Running from a USB stick or external drive is announced and works on the internal disk, so the
   results measure the PC; `--temp-dir` to choose the folder.
 - `bench help [command|module|benchmark]` and a quick guide ([QUICKSTART.md](QUICKSTART.md)).
 
-- First version of bench-test: portable launcher (uv, Python and every tool downloaded into
+- First version of bench-suite: portable launcher (uv, Python and every tool downloaded into
   `.bench/`), 12 domains and 35 benchmarks and diagnostics (system and hardware report, PC state and
   cleanup, CPU, memory, storage, real-time audio, GPU/gaming, rendering/video, data, programming,
   local AI, network), repeated measurements with confidence intervals, HTML/Markdown reports,

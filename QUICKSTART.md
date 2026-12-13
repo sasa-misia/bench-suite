@@ -45,7 +45,7 @@ Lingua: `--lang it` o `--lang en` su qualsiasi comando; `config lang it` la salv
 
 Funziona, e viene segnalato all'avvio. Per misurare il PC e non la chiavetta, i file temporanei e
 gli strumenti in uso vanno in una cartella del disco interno dal nome esplicito,
-`bench-test-temp-safe-to-delete-<numero>`, cancellata alla fine. Risultati e download restano
+`bench-suite-temp-safe-to-delete-<numero>`, cancellata alla fine. Risultati e download restano
 sulla chiavetta. Con `--temp-dir CARTELLA` si sceglie dove; con `--drive E` si misura proprio la
 chiavetta.
 

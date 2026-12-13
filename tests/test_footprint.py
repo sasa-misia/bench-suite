@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from benchtest.core import footprint
-from benchtest.core.drives import DriveKind, bus_kind, drive_kind, sysfs_kind
-from benchtest.core.paths import OUTSIDE_PREFIX, BenchPaths
-from benchtest.domains.pcstate.common import expand
+from benchsuite.core import footprint
+from benchsuite.core.drives import DriveKind, bus_kind, drive_kind, sysfs_kind
+from benchsuite.core.paths import OUTSIDE_PREFIX, BenchPaths
+from benchsuite.domains.pcstate.common import expand
 
 DEAD_PID = 2**22 + 1  # above the PID range of every supported system
 
@@ -114,8 +114,8 @@ def test_a_folder_that_cannot_be_removed_is_reported_and_remembered(
 CRASH = """
 import os, sys
 from pathlib import Path
-from benchtest.core import footprint
-from benchtest.core.paths import BenchPaths
+from benchsuite.core import footprint
+from benchsuite.core.paths import BenchPaths
 paths = BenchPaths(Path(sys.argv[1]))
 location = footprint.locate(paths, sys.argv[2])
 with footprint.session(paths, location, print) as inner:

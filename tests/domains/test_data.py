@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from benchtest.core import registry
-from benchtest.core.model import Level
-from benchtest.core.timing import PeakRss, repeat_stages
-from benchtest.domains.data import dataframe, fft
-from benchtest.domains.data.tpch import summarize_pass
+from benchsuite.core import registry
+from benchsuite.core.model import Level
+from benchsuite.core.timing import PeakRss, repeat_stages
+from benchsuite.domains.data import dataframe, fft
+from benchsuite.domains.data.tpch import summarize_pass
 from tests.helpers import make_context
 
 

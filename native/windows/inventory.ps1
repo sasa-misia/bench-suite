@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Windows hardware and OS inventory for bench-test. Prints ONE JSON document on stdout.
+    Windows hardware and OS inventory for bench-suite. Prints ONE JSON document on stdout.
     Every query that fails is listed in `collection_errors` (never silently dropped);
     a value that could not be read is null, never 0.
 #>

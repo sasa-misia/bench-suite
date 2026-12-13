@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from benchtest.core import i18n, results
-from benchtest.core.context import Context, Options
-from benchtest.core.model import (
+from benchsuite.core import i18n, results
+from benchsuite.core.context import Context, Options
+from benchsuite.core.model import (
     Benchmark,
     BenchSkipped,
     Better,
@@ -17,13 +17,13 @@ from benchtest.core.model import (
     Status,
     UsageError,
 )
-from benchtest.core.paths import BenchPaths
-from benchtest.core.platform import current
-from benchtest.core.registry import DomainInfo, Registry
-from benchtest.core.runner import Runner, plan
-from benchtest.report import compare as compare_mod
-from benchtest.report import render
-from benchtest.report.render import info_tables
+from benchsuite.core.paths import BenchPaths
+from benchsuite.core.platform import current
+from benchsuite.core.registry import DomainInfo, Registry
+from benchsuite.core.runner import Runner, plan
+from benchsuite.report import compare as compare_mod
+from benchsuite.report import render
+from benchsuite.report.render import info_tables
 
 pytestmark = pytest.mark.usefixtures("demo_catalog")
 
@@ -85,7 +85,7 @@ def _run(tmp_path: Path, scale: float, label: str) -> results.RunRecord:
 def test_run_records_every_status_and_reloads(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("benchtest.core.conditions.wait_quiet", lambda _s: (1.0, 0.0))
+    monkeypatch.setattr("benchsuite.core.conditions.wait_quiet", lambda _s: (1.0, 0.0))
     record = _run(tmp_path, 1.0, "a")
     status = {r.bench_id: r.status for r in record.results}
     assert status == {
@@ -103,7 +103,7 @@ def test_run_records_every_status_and_reloads(
 
 
 def test_reports_and_comparison(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("benchtest.core.conditions.wait_quiet", lambda _s: (1.0, 0.0))
+    monkeypatch.setattr("benchsuite.core.conditions.wait_quiet", lambda _s: (1.0, 0.0))
     a = _run(tmp_path, 1.0, "a")
     b = _run(tmp_path / "b", 1.5, "b")
     reg = _registry(1.0)
@@ -123,7 +123,7 @@ def test_reports_and_comparison(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
 
 
 def test_resolve_latest_and_previous(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("benchtest.core.conditions.wait_quiet", lambda _s: (1.0, 0.0))
+    monkeypatch.setattr("benchsuite.core.conditions.wait_quiet", lambda _s: (1.0, 0.0))
     paths = BenchPaths(tmp_path / ".bench")
     first = _run(tmp_path, 1.0, "first")
     time.sleep(1.1)  # run folders are named by the second

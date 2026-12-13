@@ -5,11 +5,11 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from benchtest.core import platform, registry
-from benchtest.core.context import Context, Options
-from benchtest.core.fetch import ToolStore
-from benchtest.core.model import Level
-from benchtest.core.paths import BenchPaths
+from benchsuite.core import platform, registry
+from benchsuite.core.context import Context, Options
+from benchsuite.core.fetch import ToolStore
+from benchsuite.core.model import Level
+from benchsuite.core.paths import BenchPaths
 
 
 def make_context(

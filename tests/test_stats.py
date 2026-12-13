@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from benchtest.core.stats import compare, geomean, median_ci, percentile, summarize
+from benchsuite.core.stats import compare, geomean, median_ci, percentile, summarize
 
 
 def test_summarize_hand_computed() -> None:

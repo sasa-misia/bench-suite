@@ -40,7 +40,7 @@ The rules of how work moves from a request to production. Rules of the code:
 
 ## Versions
 
-Bump `version` in `pyproject.toml` and `src/benchtest/__init__.py` when merging: patch when users just benefit, minor when they get new benchmarks or metrics (release notes in CHANGELOG.md), major when `run.json` changes incompatibly (old runs no longer comparable).
+Bump `version` in `pyproject.toml` and `src/benchsuite/__init__.py` when merging: patch when users just benefit, minor when they get new benchmarks or metrics (release notes in CHANGELOG.md), major when `run.json` changes incompatibly (old runs no longer comparable).
 
 ## After the merge
 

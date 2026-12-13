@@ -12,14 +12,14 @@ from pathlib import Path
 
 import pytest
 
-from benchtest.core import registry
-from benchtest.core.files import remove_tree
-from benchtest.core.model import ToolSpec
-from benchtest.domains.dev import fsutil, tools
-from benchtest.domains.dev.compile_c import scaling
-from benchtest.domains.dev.filesystem_tree import compileall_args
-from benchtest.domains.dev.git import _Git, _pass, files_to_edit, git_env
-from benchtest.parameters.dev import COMPILEALL_EXCLUDE, SEARCH_PATTERN
+from benchsuite.core import registry
+from benchsuite.core.files import remove_tree
+from benchsuite.core.model import ToolSpec
+from benchsuite.domains.dev import fsutil, tools
+from benchsuite.domains.dev.compile_c import scaling
+from benchsuite.domains.dev.filesystem_tree import compileall_args
+from benchsuite.domains.dev.git import _Git, _pass, files_to_edit, git_env
+from benchsuite.parameters.dev import COMPILEALL_EXCLUDE, SEARCH_PATTERN
 
 HEX64 = re.compile(r"[0-9a-f]{64}")
 

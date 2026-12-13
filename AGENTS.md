@@ -6,7 +6,7 @@ the way of the user's request, ask.
 
 ## What this project is
 
-bench-test: a modular, portable PC benchmark suite. It measures how a machine performs in real
+bench-suite: a modular, portable PC benchmark suite. It measures how a machine performs in real
 use (real-time audio, gaming/GPU, rendering and video, data processing, programming, local AI,
 storage, memory, CPU, network) with repeatable, statistically summarised numbers, and finds
 problems the user can fix. Runs on any PC: the launcher downloads everything into `.bench/`.
@@ -48,7 +48,7 @@ piped output. `agents <cmd>` means `.bench\venv\Scripts\python scripts/agents.py
    existing one, never a near-copy. Code left unused by a change is removed in the same change.
    One concept, one definition: one domain model and logic, one name, one representation, one
    [glossary](docs/glossary.md) entry, added in the same pull request. Tunable values live in
-   `src/benchtest/parameters/<domain>.py`, per level, each citing its source; `scripts/conventions.py`
+   `src/benchsuite/parameters/<domain>.py`, per level, each citing its source; `scripts/conventions.py`
    (run by the check) guards it, `python scripts/conventions.py --write` tightens the baseline.
 4. **Modern standard practice; elegant, efficient code.** Python ≥ 3.11, mypy strict, ruff.
    Tests first for behaviour changes; the simplest design that fits; small focused files
@@ -80,7 +80,7 @@ piped output. `agents <cmd>` means `.bench\venv\Scripts\python scripts/agents.py
 ## Engineering conventions
 
 - Code, ids, comments, agent docs: English only, with **no user-facing sentence in code**: user
-  text is `T("key", **params)` with catalogs in `src/benchtest/locales/<lang>/` (English and
+  text is `T("key", **params)` with catalogs in `src/benchsuite/locales/<lang>/` (English and
   Italian today; the UI follows `--lang`, `bench config lang`, else the system language).
   `tests/test_i18n.py` guards it ([i18n](docs/i18n.md)). README: Italian.
 - Every source file starts with one sentence saying what it is for (feeds the code map).

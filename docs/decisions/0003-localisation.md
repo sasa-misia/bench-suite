@@ -14,7 +14,7 @@ readable in any language.
 ## Decision
 
 - No user-facing sentence in code: `T("key", **params)`; catalogs per language in
-  `src/benchtest/locales/<lang>/*.json` (English included), nested objects flattened to keys.
+  `src/benchsuite/locales/<lang>/*.json` (English included), nested objects flattened to keys.
 - Titles and descriptions of domains, benchmarks and tools are catalog entries derived from their
   ids, not constructor arguments.
 - Texts are stored language-neutral in `run.json` and rendered when shown, so a past run renders
