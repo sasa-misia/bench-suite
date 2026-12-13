@@ -18,6 +18,9 @@ Add a row whenever a shared building block appears.
 | Compile and run a C# probe on Windows | `core/native.py` (`build`, `run_json`) |
 | Download a pinned tool or model | `ToolSpec`/`Asset` in the domain + `ctx.tools.path(id)`; downloads the bench does itself: `Benchmark.self_download_mb` + `ctx.downloads_approved` |
 | Delete a scratch tree (read-only files included) | `core/files.py` (`remove_tree`) |
+| Temporary space; a folder outside `.bench` | `ctx.work_dir`; `core/footprint.py` (`outside_folder`), never `tempfile` on another path |
+| Is a folder on an internal or external disk | `core/drives.py` (`drive_kind`) |
+| Terminal help | `cli_help.py`, texts in `guide.*` |
 | Units and their display | `core/units.py` (`check_unit`, `format_value`) |
 | Report building blocks (tables, page, formatting, info tables) | `report/blocks.py`, `report/render.py` (`info_tables`) |
 | Storage targets and scratch folders on a drive | `domains/storage/targets.py` |

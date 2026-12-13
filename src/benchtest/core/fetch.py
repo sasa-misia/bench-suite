@@ -20,15 +20,17 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from benchtest import __version__
-from benchtest.core.files import remove_tree
+from benchtest.core.drives import existing_parent
+from benchtest.core.files import remove_tree, tree_size
 from benchtest.core.i18n import T, UserText
-from benchtest.core.model import Asset, ToolSpec
+from benchtest.core.model import Asset, BenchSkipped, ToolSpec
 from benchtest.core.paths import BenchPaths
 from benchtest.parameters.core import (
     DOWNLOAD_CHUNK_BYTES,
     DOWNLOAD_TIMEOUT_S,
     EXTRACT_MAX_BYTES,
     EXTRACT_MAX_ENTRIES,
+    STAGE_FREE_MARGIN_BYTES,
 )
 
 COMPLETE_MARKER = ".complete"
@@ -57,6 +59,8 @@ class ToolStore:
         self._paths = paths
         self._specs = specs
         self._platform_key = platform_key
+        # Tools are used from the internal disk when `.bench` is on an external one.
+        self._stage = paths.staged_tools if paths.temp_folder is not None else None
 
     def spec(self, tool_id: str) -> ToolSpec:
         try:
@@ -100,7 +104,22 @@ class ToolStore:
         target = self.folder(tool_id) / asset.entry if asset.entry else self.folder(tool_id)
         if not target.exists():
             raise FetchError(f"{spec.title}: expected {asset.entry!r} in {self.folder(tool_id)}")
-        return target
+        return self._staged(tool_id, target) if self._stage is not None else target
+
+    def _staged(self, tool_id: str, target: Path) -> Path:
+        """`target` copied next to the temporary files: a tool or archive read from a USB stick
+        would make the benchmark measure the stick."""
+        source = self.folder(tool_id)
+        copy = (self._stage or source) / source.relative_to(self._paths.tools)
+        if not (copy / COMPLETE_MARKER).is_file():
+            needed = tree_size(source)
+            parent = existing_parent(copy)
+            if shutil.disk_usage(parent).free < needed + STAGE_FREE_MARGIN_BYTES:
+                raise BenchSkipped(T("fetch.stage_no_space", mb=needed / 1e6, folder=str(parent)))
+            marker = shutil.ignore_patterns(COMPLETE_MARKER)
+            shutil.copytree(source, copy, ignore=marker, dirs_exist_ok=True)
+            shutil.copy2(source / COMPLETE_MARKER, copy / COMPLETE_MARKER)  # last: copy complete
+        return copy / target.relative_to(source)
 
     def install(self, tool_id: str, progress: ProgressFn) -> Path:
         if self.installed(tool_id):

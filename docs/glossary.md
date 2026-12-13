@@ -75,6 +75,14 @@ An objective observation that flags a problem or explains a result, with severit
 
 Where: report "Problemi e osservazioni", `run.json` `findings`. Defined in: `src/benchtest/core/model.py`.
 
+### Footprint
+
+The folders a run touches: `.bench` and its temporary folder (`temp-safe-to-delete`), which moves
+to the internal disk when `.bench` is on an external drive (USB, SD, network).
+
+Where: terminal at start and end of a run, `run.json` `meta.preflight.storage`, `bench clean`.
+Defined in: `src/benchtest/core/footprint.py`, `core/drives.py`.
+
 ## L
 
 ### Level

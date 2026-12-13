@@ -19,6 +19,8 @@ Read first: [README.md](README.md), [docs/README.md](docs/README.md),
 ```powershell
 .\bench.ps1 run --level quick            # Windows; ./bench.sh on Linux/macOS (same arguments)
 .\bench.ps1 run --level standard --domains audio,cpu --label studio
+.\bench.ps1 help [topic]                 # quick guide; a command, module or benchmark
+.\bench.ps1 clean                        # remove what an interrupted run left
 .\bench.ps1 list                         # domains, benchmarks, downloads
 .\bench.ps1 compare previous latest      # A/B comparison of two runs
 .\bench.ps1 check                        # format + lint + types + tests + conventions + agents
@@ -66,8 +68,10 @@ piped output. `agents <cmd>` means `.bench\venv\Scripts\python scripts/agents.py
 2. A value that was not measured is absent, never 0; the result says why (`Status` + reason).
 3. Downloads are pinned by version and SHA-256, HTTPS only, and land in `.bench/`; above
    `AUTO_DOWNLOAD_MAX_MB` they are listed with their size and need a yes (`core/fetch.py`).
-4. Nothing outside `.bench/` is installed or changed: benchmarks never modify system settings;
-   findings *recommend* fixes, the user applies them.
+4. Nothing outside `.bench/` is installed or changed, and **nothing is left behind**: temporary
+   files live in one folder named `*temp-safe-to-delete*` (on the internal disk when `.bench` is on
+   an external one), removed and reported also after errors (`core/footprint.py`). Benchmarks
+   never modify system settings; findings *recommend* fixes, the user applies them.
 5. Results stay local and untracked (`.bench/results/<host>/<date>_<time>_<level>[_label]/`).
 6. Every finding carries evidence, a recommendation and the source of its threshold.
 7. Every run shows its progress in the terminal and writes a complete log

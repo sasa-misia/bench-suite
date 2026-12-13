@@ -44,3 +44,16 @@ PREFLIGHT_KNOWN_HOGS = {
     "vmmem": "wsl",
     "com.docker.backend.exe": "docker",
 }
+
+# Windows drive queries (core/drives.py). Source: winioctl.h / fileapi.h, Microsoft Learn.
+WINDOWS_IOCTL_STORAGE_QUERY_PROPERTY = 0x2D1400
+WINDOWS_OPEN_EXISTING = 3  # CreateFile: OPEN_EXISTING
+WINDOWS_DESCRIPTOR_BYTES = 1024  # STORAGE_DEVICE_DESCRIPTOR plus its strings
+WINDOWS_BUS_TYPE_OFFSET = 28  # of BusType in STORAGE_DEVICE_DESCRIPTOR
+WINDOWS_DRIVE_TYPES_EXTERNAL = (2, 4)  # DRIVE_REMOVABLE, DRIVE_REMOTE
+WINDOWS_EXTERNAL_BUS_TYPES = (4, 7, 9, 12)  # 1394, USB, iSCSI, SD (eMMC, 13, is internal)
+DRIVE_QUERY_TIMEOUT_S = 20.0
+
+# Free space that staging a tool on the internal disk must leave. Maintainer decision
+# 2026-12-13: enough for Windows to keep working (updates, page file growth).
+STAGE_FREE_MARGIN_BYTES = 5 * 1024**3

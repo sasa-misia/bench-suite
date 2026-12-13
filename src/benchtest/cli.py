@@ -1,4 +1,5 @@
-"""Command line: `bench run | scan | list | runs | compare | report | fetch | config`.
+"""Command line: `bench help | run | scan | list | runs | compare | report | fetch | clean |
+config`. Without a command it shows the quick guide.
 
 The language is resolved first (`--lang`, BENCH_LANG, saved setting, system), then the parser is
 built, so help texts are translated too.
@@ -10,10 +11,12 @@ import argparse
 import json
 import sys
 import webbrowser
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from pathlib import Path
 
-from benchtest import __version__
-from benchtest.core import i18n, preflight, registry, results
+from benchtest import __version__, cli_help
+from benchtest.core import footprint, i18n, preflight, registry, results
 from benchtest.core import platform as platform_mod
 from benchtest.core.context import Options
 from benchtest.core.fetch import ToolStore, asset_for
@@ -57,7 +60,7 @@ def _parser() -> argparse.ArgumentParser:
     # --lang is accepted before or after the command (`bench report latest --lang en`).
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--lang", choices=LANG_CHOICES, default=argparse.SUPPRESS, help=_h("lang"))
-    sub = p.add_subparsers(dest="command", required=True)
+    sub = p.add_subparsers(dest="command")
     levels = [lv.value for lv in Level]
 
     r = sub.add_parser("run", parents=[common], help=_h("run"))
@@ -75,6 +78,7 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--offline", action="store_true", help=_h("offline"))
     r.add_argument("--open", action="store_true", help=_h("open"))
     r.add_argument("--force", action="store_true", help=_h("force"))
+    r.add_argument("--temp-dir", default="", metavar="DIR", help=_h("temp_dir"))
 
     sc = sub.add_parser("scan", parents=[common], help=_h("scan"))
     sc.add_argument("--label", default="", help=_h("label"))
@@ -96,6 +100,12 @@ def _parser() -> argparse.ArgumentParser:
     f = sub.add_parser("fetch", parents=[common], help=_h("fetch"))
     f.add_argument("--level", choices=levels, default=Level.STANDARD.value, help=_h("level"))
     f.add_argument("--yes", action="store_true", help=_h("yes"))
+
+    cl = sub.add_parser("clean", parents=[common], help=_h("clean"))
+    cl.add_argument("--downloads", action="store_true", help=_h("clean_downloads"))
+
+    hp = sub.add_parser("help", parents=[common], help=_h("help"))
+    hp.add_argument("topic", nargs="?", default="", help=_h("help_topic"))
 
     cf = sub.add_parser("config", parents=[common], help=_h("config"))
     cf.add_argument("setting", choices=["lang"], help=_h("config_setting"))
@@ -133,9 +143,10 @@ def cmd_run(args: argparse.Namespace, paths: BenchPaths) -> int:
     if pre.level == "critical" and not args.force and not _confirm(T("preflight.confirm_critical")):
         say(T("preflight.stopped"))
         return 3
-    runner = Runner(reg, paths, info, options, level, args.label, say, _confirm)
-    with run_lock(paths.lock):
-        record = runner.run(the_plan, preflight=pre.as_dict())
+    with temporary_space(paths, args.temp_dir) as (run_paths, location):
+        state = {**pre.as_dict(), "storage": location.as_dict()}
+        runner = Runner(reg, run_paths, info, options, level, args.label, say, _confirm)
+        record = runner.run(the_plan, preflight=state)
     outputs = report_render.write(record, reg)
     counts = {s: sum(1 for r in record.results if r.status == s) for s in Status}
     say(
@@ -154,6 +165,72 @@ def cmd_run(args: argparse.Namespace, paths: BenchPaths) -> int:
     if args.open:
         webbrowser.open(outputs[0].as_uri())
     return 1 if counts[Status.FAILED] else 0
+
+
+@contextmanager
+def temporary_space(
+    paths: BenchPaths, temp_dir: str = ""
+) -> Iterator[tuple[BenchPaths, footprint.Location]]:
+    """The lock and the temporary folder of one run. Whatever happens inside — success, error,
+    Ctrl+C — the user is told which folders were used and what is left to delete."""
+    with run_lock(paths.lock):
+        show_cleaned(footprint.clean(paths), T("footprint.cleaned_previous"))
+        location = footprint.locate(paths, temp_dir)
+        for text in footprint.notice(location):
+            say(text)
+        left: list[tuple[Path, str]] = []
+        try:
+            with footprint.session(paths, location, lambda f, e: left.append((f, e))) as inner:
+                yield inner, location
+        finally:
+            say(T("footprint.used", home=str(paths.root)))
+            if not left:
+                say(T("footprint.temp_removed", folder=str(location.temp)))
+            for folder, error in left:
+                say(
+                    T(
+                        "footprint.temp_left",
+                        folder=str(folder),
+                        error=error,
+                        cmd=cli_help.launcher(),
+                    )
+                )
+            for folder in footprint.outside_folders(paths):
+                if folder != location.temp:
+                    say(T("footprint.outside_left", folder=str(folder), cmd=cli_help.launcher()))
+
+
+def show_cleaned(items: list[footprint.Cleaned], title: UserText) -> None:
+    if items:
+        say(title)
+    for item in items:
+        if item.error:
+            say(T("footprint.not_cleaned", folder=str(item.folder), error=item.error))
+        else:
+            say(T("footprint.cleaned", folder=str(item.folder), mb=item.size_bytes / 1e6))
+
+
+def cmd_clean(args: argparse.Namespace, paths: BenchPaths) -> int:
+    extra: tuple[Path, ...] = ()
+    if args.downloads:
+        # uv itself is running this command: its program folder stays.
+        tools = [p for p in paths.tools.glob("*") if p.name != "uv"]
+        extra = (*(paths.root / "cache").glob("*"), *tools)
+    with run_lock(paths.lock):
+        items = footprint.clean(paths, extra)
+    show_cleaned(items, T("footprint.clean_title"))
+    if not items:
+        say(T("footprint.nothing"))
+    say(T("footprint.remove_all", home=str(paths.root), results=str(paths.results)))
+    return 1 if any(i.error for i in items) else 0
+
+
+def cmd_help(args: argparse.Namespace, paths: BenchPaths) -> int:
+    reg = registry.load()
+    info = platform_mod.current()
+    store = ToolStore(paths, reg.tools, info.key)
+    print(cli_help.show(getattr(args, "topic", ""), _parser(), reg, info, store))
+    return 0
 
 
 def show_preflight(pre: preflight.Preflight) -> None:
@@ -260,7 +337,8 @@ def cmd_fetch(args: argparse.Namespace, paths: BenchPaths) -> int:
     options = Options(yes=args.yes)
     the_plan = plan(reg, Level(args.level), info, options)
     runner = Runner(reg, paths, info, options, Level(args.level), "", say, _confirm)
-    missing = runner.prepare_tools(the_plan.runnable)
+    with run_lock(paths.lock):
+        missing = runner.prepare_tools(the_plan.runnable)
     for tool_id, why in missing.items():
         say(T("cli.fetch.not_downloaded", tool=tool_id, reason=why))
     return 1 if missing else 0
@@ -290,6 +368,8 @@ COMMANDS = {
     "report": cmd_report,
     "fetch": cmd_fetch,
     "config": cmd_config,
+    "clean": cmd_clean,
+    "help": cmd_help,
 }
 
 
@@ -312,7 +392,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_list(args)
         if args.command == "runs":
             return cmd_runs(paths)
-        return COMMANDS[args.command](args, paths)
+        return COMMANDS[args.command or "help"](args, paths)
     except (UsageError, FileNotFoundError, RunLockedError, i18n.CatalogError) as exc:
         first = exc.args[0] if exc.args else exc
         say(T("cli.error", message=first if isinstance(first, i18n.Text) else str(first)))

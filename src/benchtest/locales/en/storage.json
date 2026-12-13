@@ -31,7 +31,8 @@
       "progress": {
         "missing": "Ignoring targets that do not exist: {targets}",
         "skipped": "{target}: skipped ({reason})",
-        "scratch_left": "WARNING: test folder not removed, delete it manually: {folder}"
+        "scratch_left": "WARNING: test folder not removed, delete it manually: {folder}",
+        "scratch": "test files in {folder} (deleted at the end)"
       },
       "skip": {
         "none_valid": "No valid target among {targets}",

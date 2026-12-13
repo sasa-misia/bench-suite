@@ -12,6 +12,7 @@ from types import ModuleType
 from typing import Any
 
 from benchtest.core import proc
+from benchtest.core.footprint import ENV_USER_TEMP
 from benchtest.core.i18n import T, Text, UserText
 from benchtest.core.model import Finding, Severity
 from benchtest.core.paths import repo_root
@@ -41,6 +42,9 @@ def path_rules(path: str) -> ModuleType:
 
 def expand(path: str) -> str | None:
     """Expand %VARS% and ~; None when a variable is not defined on this machine."""
+    # During a run TEMP points inside `.bench`: the user's own folder is the one to inspect.
+    user_temp = os.environ.get(ENV_USER_TEMP)
+    path = path.replace("%TEMP%", user_temp) if user_temp else path
     rules = path_rules(path)
     text = str(rules.expanduser(rules.expandvars(path)))
     return None if _UNRESOLVED_VAR.search(text) else text

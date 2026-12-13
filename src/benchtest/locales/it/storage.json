@@ -31,7 +31,8 @@
       "progress": {
         "missing": "Destinazioni inesistenti ignorate: {targets}",
         "skipped": "{target}: saltato ({reason})",
-        "scratch_left": "ATTENZIONE: cartella di test non rimossa, cancellarla a mano: {folder}"
+        "scratch_left": "ATTENZIONE: cartella di test non rimossa, cancellarla a mano: {folder}",
+        "scratch": "file di test in {folder} (cancellati alla fine)"
       },
       "skip": {
         "none_valid": "Nessuna destinazione valida tra {targets}",

@@ -16,6 +16,18 @@ def _make_writable_and_retry(func: Callable[..., Any], path: str, _exc: object) 
     func(path)
 
 
+def tree_size(path: Path) -> int:
+    """Bytes of the files below `path`; files that vanish or cannot be read count as 0."""
+    total = 0
+    for folder, _dirs, names in os.walk(path):
+        for name in names:
+            try:
+                total += os.lstat(os.path.join(folder, name)).st_size
+            except OSError:
+                continue
+    return total
+
+
 def remove_tree(path: Path) -> None:
     """Delete `path` recursively, clearing read-only flags; raises OSError if it cannot."""
     if not path.exists():

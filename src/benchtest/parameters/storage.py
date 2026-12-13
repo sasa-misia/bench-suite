@@ -5,8 +5,6 @@ GB = 10**9  # decimal, as storage vendors and the `GB` unit
 
 # --- Targets and free space -------------------------------------------------------------------
 
-# Name of the scratch folder created on each target and removed afterwards.
-SCRATCH_DIR_NAME = "bench-test-tmp"
 
 # Never fill a drive: after the test files are written at least this much must stay free.
 # 10 GB covers Windows updates, page file growth and the SSD's own garbage collection headroom.

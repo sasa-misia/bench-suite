@@ -39,6 +39,13 @@ docker run --rm -it --shm-size=2g -v "${PWD}:/src:ro" ubuntu:24.04 sh -c "apt-ge
 Containers default to a 64 MB `/dev/shm`: without `--shm-size`, `memory.bandwidth` is skipped
 with that reason (it needs shared memory for its worker processes).
 
+## External drives
+
+`core/drives.py` tells internal from external disks: Windows by drive type and bus (USB, SD,
+1394, iSCSI, network), Linux by sysfs, macOS by `diskutil`. Verified on Windows (internal NVMe,
+a pCloud virtual drive) and with recorded Linux paths; not on a real USB stick, Linux or macOS
+machine yet. A Thunderbolt NVMe enclosure looks internal: use `--temp-dir`.
+
 ## macOS checklist
 
 On a real Mac (Apple Silicon preferred), from the repository folder:

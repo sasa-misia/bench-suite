@@ -10,7 +10,7 @@ come sistemarlo**.
   sistema, niente privilegi di amministratore (con l'amministratore si abilitano alcuni controlli
   in più).
 - **Numeri oggettivi e affidabili**: ogni misura è ripetuta; il report mostra mediana,
-  intervallo di confidenza al 95% e segnala le misure instabili. Prima di ogni test il runner
+  intervallo di confidenza e segnala le misure instabili. Prima di ogni test il runner
   aspetta che la macchina sia a riposo e registra le condizioni (carico di fondo, batteria, RAM).
 - **Carichi reali**: strumenti standard del settore con versioni e checksum fissati
   (7-Zip, DiskSpd, ffmpeg, Blender Open Data, llama.cpp, PresentMon, DuckDB TPC-H…), risultati
@@ -19,6 +19,8 @@ come sistemarlo**.
   Il programma non modifica mai le impostazioni del sistema.
 
 ## Uso rapido
+
+Passi, consigli e uso da chiavetta: **[QUICKSTART.md](QUICKSTART.md)**. Nel terminale: `help`.
 
 Windows (PowerShell):
 
@@ -44,6 +46,8 @@ Oppure doppio clic su `bench.cmd` (esegue il livello standard e apre il report).
 | `run --drive D` | unità su cui fare i test di archiviazione |
 | `run --audio-loopback` | latenza reale della scheda audio (cavo da un'uscita a un ingresso) |
 | `run --game-process gioco.exe` | frame time di un gioco in esecuzione (PresentMon) |
+| `help`, `help audio`, `help cpu.7zip` | guida rapida; aiuto su un comando, un modulo o un test |
+| `clean` | elimina i file temporanei lasciati da una run interrotta (mai i risultati) |
 | `list` | domini, benchmark, download necessari |
 | `runs` | run salvate |
 | `compare previous latest --open` | confronto A/B (anche più di due run; la prima è il riferimento) |

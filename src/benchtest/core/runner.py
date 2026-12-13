@@ -286,6 +286,9 @@ class Runner:
             save(record)
             append_index(self.paths, record)
             raise
+        raw = run_dir / "raw"
+        if raw.is_dir() and not any(raw.iterdir()):
+            raw.rmdir()
         record = replace(record, meta=replace(record.meta, finished_at=_now(), complete=True))
         save(record)
         append_index(self.paths, record)
@@ -370,11 +373,7 @@ class Runner:
                 cond,
             )
         finally:
-            try:
-                remove_tree(work_dir)
-            except OSError as exc:  # the result stands; the leftover is reported, not hidden
-                bench_log.warning("cannot remove %s: %s", work_dir, exc)
-                self.say(T("runner.work_dir_left", folder=str(work_dir)), logging.WARNING)
+            self._tidy(work_dir, raw_dir)
         duration = time.perf_counter() - t0
         for m in outcome.metrics:
             bench_log.info(
@@ -401,6 +400,18 @@ class Runner:
             duration,
             cond,
         )
+
+    def _tidy(self, work_dir: Path, raw_dir: Path) -> None:
+        """Remove a benchmark's temporary files, and its evidence folder when it is empty."""
+        if not any(raw_dir.iterdir()):
+            raw_dir.rmdir()
+        try:
+            remove_tree(work_dir)
+            if self.paths.temp_folder is not None:
+                remove_tree(self.paths.staged_tools)
+        except OSError as exc:  # the result stands; the leftover is reported, not hidden
+            self.log.warning("cannot remove temporary files: %s", exc)
+            self.say(T("runner.work_dir_left", folder=str(work_dir)), logging.WARNING)
 
 
 def _now() -> str:

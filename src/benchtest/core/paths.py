@@ -3,7 +3,7 @@
 .bench/
   tools/<tool-id>/<version>/      verified, extracted tools and models
   cache/downloads/                partial and finished downloads
-  work/                           scratch space of the running benchmark (deleted after it)
+  temp-safe-to-delete/            temporary files of the running benchmark (deleted after it)
   results/<host>/<date>_<time>_<level>[_<label>]/   one folder per run (run.json, report.*, raw/)
   results/index.jsonl             one line per run, for `bench runs` and `compare latest`
 """
@@ -17,6 +17,10 @@ from pathlib import Path
 
 from benchtest.parameters.report import LABEL_MAX_CHARS
 
+TEMP_DIR_NAME = "temp-safe-to-delete"
+# Every folder this program creates outside `.bench` starts with this name (core/footprint.py).
+OUTSIDE_PREFIX = f"bench-test-{TEMP_DIR_NAME}"
+
 
 def repo_root() -> Path:
     return Path(__file__).resolve().parents[3]
@@ -25,6 +29,7 @@ def repo_root() -> Path:
 @dataclass(frozen=True)
 class BenchPaths:
     root: Path
+    temp_folder: Path | None = None  # set when the temporary folder is outside `root`
 
     @classmethod
     def default(cls) -> BenchPaths:
@@ -40,8 +45,16 @@ class BenchPaths:
         return self.root / "cache" / "downloads"
 
     @property
+    def temp(self) -> Path:
+        return self.temp_folder or self.root / TEMP_DIR_NAME
+
+    @property
     def work(self) -> Path:
-        return self.root / "work"
+        return self.temp / "work"
+
+    @property
+    def staged_tools(self) -> Path:
+        return self.temp / "tools"
 
     @property
     def results(self) -> Path:

@@ -60,6 +60,8 @@ def run(ctx: Context) -> Outcome:
   values rounded) is shown as a collapsible table; scalars as a short details line.
 - **Evidence**: save tool outputs under `ctx.raw_dir` (pass `log_to=` to `core.proc.run`).
   Scratch files go in `ctx.work_dir` (deleted afterwards). The runner creates both folders.
+  Never write anywhere else; a test that must write on another drive uses
+  `core/footprint.py: outside_folder`, which names, records and removes the folder.
 - **Parameters**: no numeric literal in logic except 0, 1, 2, indexes and percent `* 100`
   (`scripts/conventions.py` counts them). Values per level are dicts
   `{"quick": …, "standard": …, "deep": …}`.

@@ -20,14 +20,14 @@ from typing import Any, TypeVar
 from benchtest.core import proc
 from benchtest.core.context import Context
 from benchtest.core.files import remove_tree
+from benchtest.core.footprint import outside_folder
 from benchtest.core.i18n import T, Text, UserText
 from benchtest.core.model import BenchSkipped
-from benchtest.core.paths import safe_name
+from benchtest.core.paths import OUTSIDE_PREFIX, safe_name
 from benchtest.parameters.storage import (
     FREE_MARGIN_BYTES,
     FREE_MARGIN_PCT,
     GB,
-    SCRATCH_DIR_NAME,
     VOLUME_INFO_TIMEOUT_S,
 )
 
@@ -84,13 +84,14 @@ def _default(ctx: Context) -> Target:
     if ctx.platform.os == "windows":
         letter = _system_letter()
         return _drive_target(ctx, letter, default=True)
-    return Target(label=str(ctx.paths.root), prefix="", base=ctx.work_dir, drive_letter="")
+    where = ctx.paths.temp_folder or ctx.paths.root
+    return Target(label=str(where), prefix="", base=ctx.work_dir, drive_letter="")
 
 
 def _drive_target(ctx: Context, letter: str, *, default: bool) -> Target:
     root = Path(f"{letter}:\\")
-    bench_drive = ctx.paths.root.resolve().drive.rstrip(":").upper()
-    base = ctx.work_dir if bench_drive == letter else root
+    work_drive = ctx.work_dir.resolve().drive.rstrip(":").upper()
+    base = ctx.work_dir if work_drive == letter else root
     prefix = "" if default else f"{letter.lower()}_"
     return Target(label=f"{letter}:", prefix=prefix, base=base, drive_letter=letter)
 
@@ -131,20 +132,24 @@ def require_space(target: Target, needed_bytes: int) -> Space:
 
 @contextmanager
 def scratch(ctx: Context, target: Target, bench_name: str) -> Iterator[Path]:
-    """A fresh folder on the target, removed afterwards even on error."""
-    folder = target.base / f"{SCRATCH_DIR_NAME}-{bench_name}"
-    remove_tree(folder)
-    folder.mkdir(parents=True)
+    """A fresh folder on the target, removed afterwards even on error. Outside the run's own
+    temporary folder it is announced, and recorded so that `bench clean` finds it."""
+    if target.base == ctx.work_dir:
+        folder = target.base / bench_name
+        remove_tree(folder)
+        folder.mkdir(parents=True)
+        yield folder  # the runner removes work_dir, and says so when it cannot
+        return
+    folder = target.base / f"{OUTSIDE_PREFIX}-{bench_name}-{os.getpid()}"
+    ctx.progress(T("storage.target.progress.scratch", folder=str(folder)))
     try:
-        yield folder
-    finally:
-        try:
-            remove_tree(folder)
-        except OSError as exc:
-            ctx.log.warning("cannot remove scratch folder %s: %s", folder, exc)
-        if folder.exists():
-            ctx.log.warning("cannot remove scratch folder %s", folder)
-            ctx.progress(T("storage.target.progress.scratch_left", folder=str(folder)))
+        with outside_folder(ctx.paths, folder):
+            yield folder
+    except OSError:
+        if not folder.exists():
+            raise
+        ctx.progress(T("storage.target.progress.scratch_left", folder=str(folder)))
+        raise
 
 
 def volume_info(ctx: Context, target: Target) -> dict[str, Any]:

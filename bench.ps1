@@ -5,6 +5,8 @@
 .EXAMPLE
     .\bench.ps1 run --level quick
     .\bench.ps1 run --level standard --domains audio,cpu --label "studio-pc"
+    .\bench.ps1 help              # quick guide; help <command|module|benchmark> for details
+    .\bench.ps1 clean             # remove temporary files left by an interrupted run
     .\bench.ps1 list
     .\bench.ps1 compare latest previous --open
     .\bench.ps1 check        # developer check: format, lint, types, tests, conventions
@@ -33,18 +35,18 @@ function Get-Uv {
     New-Item -ItemType Directory -Force -Path $uvDir | Out-Null
     $zip = Join-Path $uvDir $asset.Name
     $url = "https://github.com/astral-sh/uv/releases/download/$UvVersion/$($asset.Name)"
-    Write-Host "[bench] Scarico uv $UvVersion (gestore Python locale) da $url"
+    Write-Host "[bench] Downloading uv $UvVersion (local Python manager) from $url"
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
     $hash = (Get-FileHash -Algorithm SHA256 -Path $zip).Hash.ToLower()
     if ($hash -ne $asset.Sha256) {
         Remove-Item $zip -Force
-        throw "Checksum uv non valido: atteso $($asset.Sha256), ottenuto $hash"
+        throw "Wrong uv checksum: expected $($asset.Sha256), got $hash"
     }
     Expand-Archive -Path $zip -DestinationPath $uvDir -Force
     Remove-Item $zip -Force
     $found = Get-ChildItem -Path $uvDir -Recurse -Filter "uv.exe" | Select-Object -First 1
-    if (-not $found) { throw "uv.exe non trovato dopo l'estrazione in $uvDir" }
+    if (-not $found) { throw "uv.exe not found after extraction in $uvDir" }
     if ($found.FullName -ne $uvExe) { Move-Item $found.FullName $uvExe -Force }
     return $uvExe
 }
@@ -56,6 +58,7 @@ $env:UV_CACHE_DIR = Join-Path $BenchDir "cache\uv"
 $env:UV_PROJECT_ENVIRONMENT = Join-Path $BenchDir "venv"
 $env:UV_PYTHON_PREFERENCE = "only-managed"
 $env:PYTHONUTF8 = "1"
+$env:PYTHONPYCACHEPREFIX = Join-Path $BenchDir "cache\pycache"   # no __pycache__ in src\
 
 Push-Location $Root
 try {

@@ -146,7 +146,8 @@
     "installed": "installed {tool} {version} in {folder}",
     "tool_version": "{tool} {version}",
     "downloading": "downloading {what} from {url}",
-    "progress": "  {what}: {done:,.0f}/{total:,.0f} MB"
+    "progress": "  {what}: {done:,.0f}/{total:,.0f} MB",
+    "stage_no_space": "not enough space to copy the tool ({mb:,.0f} MB) to the internal disk in {folder}"
   },
   "lock": {
     "busy": "another run is in progress (PID {pid}): benchmarks running in parallel corrupt each other's numbers. Wait for it to finish or, if that process no longer exists, delete {path}",
@@ -306,7 +307,12 @@
       "config": "show or change a setting",
       "config_setting": "the setting",
       "config_value": "the new value (it, en, auto = follow the system)",
-      "force": "start even if the machine check finds too little memory"
+      "force": "start even if the machine check finds too little memory",
+      "temp_dir": "parent folder for the temporary files (default: inside .bench, or the internal disk when running from an external drive)",
+      "clean": "remove the temporary files left by an interrupted run (never the results)",
+      "clean_downloads": "also delete downloaded tools, models and caches (they are downloaded again when needed)",
+      "help": "quick guide, or help on a command, module or test",
+      "help_topic": "a command, module or test, e.g. run, audio, audio.dsp_rt"
     }
   },
   "preflight": {
@@ -325,5 +331,40 @@
     },
     "confirm_critical": "Very little free memory. Start the benchmarks anyway?",
     "stopped": "Stopped before starting: free some memory and run again (or use --force)."
+  },
+  "footprint": {
+    "external_relocated": "NOTE: bench-test is running from an external drive ({home}). To measure this PC and not that drive, temporary files go to the internal disk, in {temp}, and are deleted at the end. Results and downloads stay on the external drive.",
+    "external_here": "NOTE: bench-test is running from an external drive ({home}) and no internal disk is available for temporary files: results that read or write files measure that drive.",
+    "unknown_drive": "NOTE: the system does not say whether {home} is on an internal or an external disk: if it is external, use --temp-dir with a folder of the internal disk.",
+    "used": "Folder used: {home} (results, downloads, settings).",
+    "temp_removed": "Temporary files: {folder} — deleted, nothing left.",
+    "temp_left": "WARNING: temporary files NOT deleted: {folder} ({error}). Run `{cmd} clean`, or delete that folder by hand: it holds no results.",
+    "outside_left": "WARNING: test folder left in {folder}. Run `{cmd} clean` with that drive connected, or delete the folder by hand: it holds no results.",
+    "cleaned_previous": "An earlier run did not finish cleanly: removing its temporary files.",
+    "clean_title": "Removing temporary files:",
+    "cleaned": "  deleted {folder} ({mb:,.1f} MB)",
+    "not_cleaned": "  WARNING: NOT deleted {folder}: {error}. Delete it by hand: it holds no results.",
+    "nothing": "No temporary files to remove.",
+    "remove_all": "Results are in {results} and are never touched. To remove bench-test completely, delete the project folder: everything it installs and saves is in {home}.",
+    "readme": "Temporary files of bench-test. If no bench-test run is in progress this folder can be deleted: it holds no results."
+  },
+  "guide": {
+    "title": "bench-test — how well does this PC perform, and what can be fixed",
+    "start": "Quick start\n  {cmd} scan --open                    state of the PC: hardware, programs, space (2-3 min)\n  {cmd} run --level quick --open       quick check of every module (about 12 min)\n  {cmd} run --level standard --open    the comparison between PCs (longer, downloads the tools)\n  {cmd} compare previous latest --open what changed between the last two runs\n\n  Before a run: close heavy programs, plug in the power supply, do not use the PC and do not\n  let it go to sleep. --open shows the report in the browser at the end.",
+    "commands": "Commands",
+    "modules": "Modules (for --domains and --exclude)",
+    "more": "More help\n  {cmd} help audio            the tests of a module\n  {cmd} help audio.dsp_rt     what a test measures, its duration, what it downloads\n  {cmd} help run              all the options of a command\n  {cmd} list                  every test, with the downloads it needs\n  --lang it | en              language, on any command",
+    "tidy": "What it leaves on the PC\n  Everything stays in the project's .bench folder: results in .bench/results, temporary files\n  deleted at the end of every run. `{cmd} clean` removes what an interrupted run left.",
+    "bench_row": "{title} (from level {level})",
+    "run_domain": "Run it:  {cmd} run --level quick --domains {domain}",
+    "run_bench": "Run it:  {cmd} run --only {bench}",
+    "unknown": "no command, module or test is called \"{topic}\" (see `{cmd} help`)",
+    "unknown_near": "no command, module or test is called \"{topic}\". Did you mean: {near}? (see `{cmd} help`)",
+    "fact": {
+      "level": "included from level: {level}",
+      "platforms": "systems: {platforms}",
+      "minutes": "estimated duration: {times}",
+      "minutes_at": "{level} {minutes:.1f} min"
+    }
   }
 }

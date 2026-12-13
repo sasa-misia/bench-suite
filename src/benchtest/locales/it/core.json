@@ -146,7 +146,8 @@
     "installed": "installato {tool} {version} in {folder}",
     "tool_version": "{tool} {version}",
     "downloading": "scarico {what} da {url}",
-    "progress": "  {what}: {done:,.0f}/{total:,.0f} MB"
+    "progress": "  {what}: {done:,.0f}/{total:,.0f} MB",
+    "stage_no_space": "spazio insufficiente per copiare lo strumento ({mb:,.0f} MB) sul disco interno in {folder}"
   },
   "lock": {
     "busy": "un'altra run è in corso (PID {pid}): i benchmark in parallelo falsano le misure. Attendere la fine o, se quel processo non esiste più, cancellare {path}",
@@ -306,7 +307,12 @@
       "config": "mostra o cambia un'impostazione",
       "config_setting": "l'impostazione",
       "config_value": "il nuovo valore (it, en, auto = segue il sistema)",
-      "force": "avvia anche se il controllo macchina trova memoria insufficiente"
+      "force": "avvia anche se il controllo macchina trova memoria insufficiente",
+      "temp_dir": "cartella in cui creare i file temporanei (predefinita: dentro .bench, o sul disco interno se si esegue da un disco esterno)",
+      "clean": "elimina i file temporanei lasciati da una run interrotta (mai i risultati)",
+      "clean_downloads": "cancella anche strumenti, modelli e cache scaricati (si riscaricano quando servono)",
+      "help": "guida rapida, o aiuto su un comando, modulo o test",
+      "help_topic": "un comando, modulo o test, es. run, audio, audio.dsp_rt"
     }
   },
   "preflight": {
@@ -325,5 +331,40 @@
     },
     "confirm_critical": "Pochissima memoria libera. Avviare comunque i benchmark?",
     "stopped": "Fermato prima di iniziare: liberare memoria e rilanciare (oppure usare --force)."
+  },
+  "footprint": {
+    "external_relocated": "NOTA: bench-test è in esecuzione da un disco esterno ({home}). Per misurare questo PC e non quel disco, i file temporanei vanno sul disco interno, in {temp}, e vengono cancellati alla fine. Risultati e download restano sul disco esterno.",
+    "external_here": "NOTA: bench-test è in esecuzione da un disco esterno ({home}) e non c'è un disco interno utilizzabile per i file temporanei: i risultati che leggono o scrivono file misurano quel disco.",
+    "unknown_drive": "NOTA: il sistema non dice se {home} è su un disco interno o esterno: se è esterno, usare --temp-dir con una cartella del disco interno.",
+    "used": "Cartella usata: {home} (risultati, download, impostazioni).",
+    "temp_removed": "File temporanei: {folder} — cancellati, non resta nulla.",
+    "temp_left": "ATTENZIONE: file temporanei NON cancellati: {folder} ({error}). Eseguire `{cmd} clean`, oppure cancellare a mano quella cartella: non contiene risultati.",
+    "outside_left": "ATTENZIONE: cartella di test rimasta in {folder}. Eseguire `{cmd} clean` con quel disco collegato, oppure cancellarla a mano: non contiene risultati.",
+    "cleaned_previous": "Una run precedente non si è chiusa correttamente: elimino i suoi file temporanei.",
+    "clean_title": "Elimino i file temporanei:",
+    "cleaned": "  cancellata {folder} ({mb:,.1f} MB)",
+    "not_cleaned": "  ATTENZIONE: NON cancellata {folder}: {error}. Cancellarla a mano: non contiene risultati.",
+    "nothing": "Nessun file temporaneo da eliminare.",
+    "remove_all": "I risultati sono in {results} e non vengono mai toccati. Per rimuovere del tutto bench-test basta cancellare la cartella del progetto: tutto ciò che installa e salva è in {home}.",
+    "readme": "File temporanei di bench-test. Se non c'è una run di bench-test in corso questa cartella si può cancellare: non contiene risultati."
+  },
+  "guide": {
+    "title": "bench-test — quanto vale questo PC, e cosa si può sistemare",
+    "start": "Guida rapida\n  {cmd} scan --open                    stato del PC: hardware, programmi, spazio (2-3 min)\n  {cmd} run --level quick --open       controllo rapido di tutti i moduli (circa 12 min)\n  {cmd} run --level standard --open    il confronto tra PC (più lungo, scarica gli strumenti)\n  {cmd} compare previous latest --open cosa è cambiato tra le ultime due run\n\n  Prima di una run: chiudere i programmi pesanti, collegare l'alimentatore, non usare il PC e\n  non lasciarlo andare in sospensione. --open mostra il report nel browser alla fine.",
+    "commands": "Comandi",
+    "modules": "Moduli (per --domains e --exclude)",
+    "more": "Altro aiuto\n  {cmd} help audio            i test di un modulo\n  {cmd} help audio.dsp_rt     cosa misura un test, quanto dura, cosa scarica\n  {cmd} help run              tutte le opzioni di un comando\n  {cmd} list                  tutti i test, con i download necessari\n  --lang it | en              lingua, su qualsiasi comando",
+    "tidy": "Cosa lascia sul PC\n  Tutto resta nella cartella .bench del progetto: risultati in .bench/results, file temporanei\n  cancellati alla fine di ogni run. `{cmd} clean` elimina ciò che resta da una run interrotta.",
+    "bench_row": "{title} (dal livello {level})",
+    "run_domain": "Per eseguirlo:  {cmd} run --level quick --domains {domain}",
+    "run_bench": "Per eseguirlo:  {cmd} run --only {bench}",
+    "unknown": "nessun comando, modulo o test si chiama \"{topic}\" (vedi `{cmd} help`)",
+    "unknown_near": "nessun comando, modulo o test si chiama \"{topic}\". Forse: {near}? (vedi `{cmd} help`)",
+    "fact": {
+      "level": "incluso dal livello: {level}",
+      "platforms": "sistemi: {platforms}",
+      "minutes": "durata stimata: {times}",
+      "minutes_at": "{level} {minutes:.1f} min"
+    }
   }
 }
