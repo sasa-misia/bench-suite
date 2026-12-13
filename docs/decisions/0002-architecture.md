@@ -24,8 +24,8 @@ thresholds tuned to one machine, and kept 240 MB of binaries and results in the 
   engines (DuckDB TPC-H, polars, scikit-learn, wgpu), downloaded on demand into `.bench/tools`.
 - **Three levels**: quick (health check, minutes), standard (the comparison between PCs),
   deep (sustained loads, large downloads). Downloads above 200 MB need confirmation.
-- **Statistics**: repeated samples; median as headline, 95% CI of the mean, CV with an
-  instability flag; comparisons use a noise floor and Welch's t-test; domain indexes are
+- **Statistics**: repeated samples; median as headline, 95% CI of the median, CV with an
+  instability flag; comparisons use a noise floor and non-overlapping CIs; domain indexes are
   geometric means of per-metric ratios (SPEC-style), never invented weights or 0–1000 scores.
 - **Conditions recorded**: before each benchmark the runner waits for a quiet CPU and records
   background load, power source, available RAM.

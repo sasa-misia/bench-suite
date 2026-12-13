@@ -27,6 +27,8 @@ from benchtest.parameters.pcstate import (
 
 if sys.platform == "win32":
     import winreg
+else:
+    winreg = None  # every reader returns early outside Windows
 
 UNIX_EPOCH = datetime.fromtimestamp(0, tz=UTC)
 USERASSIST_KEY = r"Software\Microsoft\Windows\CurrentVersion\Explorer\UserAssist"

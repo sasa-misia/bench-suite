@@ -5,9 +5,9 @@ verification as of 2026-12-13:
 
 | Platform | Launcher | Tests (`check`) | Quick run | How verified |
 | --- | --- | --- | --- | --- |
-| Windows 11 x64 | `bench.ps1`, `bench.cmd` | pass | all domains ok | real laptop (i7-1260P) |
-| Linux x64 (Ubuntu 24.04) | `bench.sh` | see below | see below | clean Docker container from Windows ([how](#linux-in-a-container)) |
-| macOS (arm64, x64) | `bench.sh` | CI only | not yet | GitHub Actions `portability` workflow; real Mac pending ([checklist](#macos-checklist)) |
+| Windows 11 x64 | `bench.ps1`, `bench.cmd` | pass | 24 of 25 ok; `system.inventory` failed, fixed and re-run alone | real laptop (i7-1260P) |
+| Linux x64 (Ubuntu 24.04) | `bench.sh` | `ci` label | 17 ok, 1 failed (missing `ping`, since fixed), others skipped or unsupported | clean container, before the i18n refactor; not repeated since ([how](#linux-in-a-container)) |
+| macOS (arm64, x64) | `bench.sh` | types only | not yet | GitHub Actions `portability` workflow; real Mac pending ([checklist](#macos-checklist)) |
 | Linux arm64, Windows arm64 | same | not run | not run | assets pinned, never executed |
 
 ## What differs by platform

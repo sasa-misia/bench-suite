@@ -28,7 +28,22 @@ def main(argv: list[str]) -> int:
     steps = [
         ("format", [PY, "-m", "ruff", "format", "--check", *targets]),
         ("lint", [PY, "-m", "ruff", "check", *targets]),
-        ("types", [PY, "-m", "mypy"]),
+        # Every platform is type-checked from any platform: Linux/macOS breakage shows up locally.
+        *(
+            (
+                f"types ({platform})",
+                [
+                    PY,
+                    "-m",
+                    "mypy",
+                    "--platform",
+                    platform,
+                    "--cache-dir",
+                    f".mypy_cache/{platform}",
+                ],
+            )
+            for platform in ("win32", "linux", "darwin")
+        ),
         ("tests", [PY, "-m", "pytest", "-m", "not hardware"]),
         ("conventions", [PY, "scripts/conventions.py"]),
         ("agents", [PY, "scripts/agents.py", "check"]),

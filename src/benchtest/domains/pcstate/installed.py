@@ -13,6 +13,8 @@ from typing import Any
 
 if sys.platform == "win32":
     import winreg
+else:
+    winreg = None  # every reader returns early outside Windows
 
 UNINSTALL = r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
 UNINSTALL_WOW = r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"

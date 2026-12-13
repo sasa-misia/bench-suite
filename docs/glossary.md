@@ -97,8 +97,8 @@ Where: report tables, `run.json` `metrics`. Defined in: `src/benchtest/core/mode
 
 ### Noise floor
 
-The smallest relative difference (3%) a comparison reports as a real change, on top of Welch's
-t-test on the samples.
+The smallest relative difference (3%) a comparison reports as a real change, together
+with non-overlapping confidence intervals of the medians.
 
 Where: comparison "≈". Defined in: `src/benchtest/parameters/stats.py` (`NOISE_FLOOR_PCT`).
 

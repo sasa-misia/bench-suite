@@ -26,6 +26,11 @@ The rules of how work moves from a request to production. Rules of the code:
 - The description states the assumptions and what is not verified.
 - Finished work goes to a pull request on GitHub; the maintainer reviews and merges. Agents never merge their own work and never push to `main`. The
   branch is deleted on merge.
+- CI is on request, to spare Actions minutes (maintainer, 2026-12-13). `bench.ps1 check` runs
+  locally for every commit and type-checks for Windows, Linux and macOS. Add the `ci` label to
+  the pull request (Linux check) only for big or platform-sensitive changes: launchers, `core/`,
+  native probes, dependencies. The `portability` workflow (three systems, macOS minutes are the
+  most expensive) is started by hand, with the maintainer's consent.
 - When CI cannot run (quota, outage), the checks run locally, no pipeline is triggered just to
   fail (`[skip ci]` in the commit message), and the description lists the checks that ran.
 - A commit is gated on the check's own exit status — never `check | grep … && git commit`, whose

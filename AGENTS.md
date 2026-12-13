@@ -91,6 +91,9 @@ piped output. `agents <cmd>` means `.bench\venv\Scripts\python scripts/agents.py
 
 - Finished work goes to a pull request on GitHub; the maintainer reviews and merges. Never push
   to `main`. Steps: the `ship-change` skill.
+- Checks run **locally**; Actions minutes are limited, so CI starts only on request: add the `ci`
+  label to a pull request with big or platform-sensitive changes
+  ([process](docs/agents/process.md)).
 - Fix the class, not the instance: a reported bug that reveals a class of problems is fixed,
   and tested, for the whole class; the pull request names the class.
 - Other repositories and outward actions (issues, comments, messages, deploys elsewhere,
