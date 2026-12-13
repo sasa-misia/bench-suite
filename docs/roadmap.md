@@ -41,6 +41,8 @@ released. A fact not verified says so.
 | CPU-01 | x64 7-Zip on Windows (7za from the extra package) | idea | 7zr.exe is a 32-bit build |
 | MEM-01 | SIMD reads in MemProbe (`/r:` references in `core.native.build`) | idea | |
 | DEV-01 | Shorter quick level of `dev.*` (smaller source tree) if the clean run confirms > 3 min | idea | Defender/Bitdefender dominate |
+| OPT-01 | `bench tune`: apply documented fixes with consent, journal, undo and before/after proof | blocked | study in [0005](decisions/0005-optimisation-module.md), waits for the maintainer |
+| SYS-01 | Detect audio interface and other devices on the same USB hub, Wi-Fi power saving and roaming options, antivirus exclusions | idea | gaps found reviewing two hand-made audio guides |
 | UX-01 | Office/browser responsiveness domain | idea | |
 | I18N-01 | Translate argparse's built-in messages ("usage:", "error:") | idea | gettext domain of argparse |
 | AUD-03 | DSP load still drifts on hybrid laptop CPUs under background load (median ~40%, mean up to 53%) | partial | feedback loop in AudioRtProbe; the off-target finding reports it |
