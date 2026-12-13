@@ -285,7 +285,7 @@
       "run": "esegue i benchmark",
       "level": "quick (minuti), standard (il confronto tra PC), deep (ore, download grandi)",
       "domains": "domini da eseguire, es. cpu,audio,ai",
-      "only": "id esatti dei benchmark, es. cpu.7zip,storage.diskspd",
+      "only": "id esatti dei benchmark, es. cpu.compress,storage.diskspd",
       "exclude": "domini o id da saltare",
       "label": "etichetta della run (es. 'dopo-aggiornamento-bios')",
       "drive": "unità o cartelle per i test di archiviazione",
@@ -312,7 +312,20 @@
       "clean": "elimina i file temporanei lasciati da una run interrotta (mai i risultati)",
       "clean_downloads": "cancella anche strumenti, modelli e cache scaricati (si riscaricano quando servono)",
       "help": "guida rapida, o aiuto su un comando, modulo o test",
-      "help_topic": "un comando, modulo o test, es. run, audio, audio.dsp_rt"
+      "help_topic": "un comando, modulo o test, es. run, audio, audio.dsp_rt",
+      "epilog": "Moduli: {modules}\n\nEsempi\n  {cmd} scan --open               stato del PC\n  {cmd} run --level quick --open  controllo rapido di tutti i moduli\n  {cmd} <comando> --help          opzioni ed esempi di un comando\n  {cmd} <modulo o test> --help    cosa misura, es. {cmd} audio --help"
+    },
+    "examples": {
+      "run": "Esempi\n  {cmd} run --level quick --open\n  {cmd} run --level standard --domains audio,cpu --label studio\n  {cmd} run --only audio.dsp_rt",
+      "scan": "Esempio\n  {cmd} scan --open",
+      "list": "Esempio\n  {cmd} list --level quick",
+      "runs": "Esempio\n  {cmd} runs",
+      "compare": "Esempi\n  {cmd} compare previous latest --open\n  {cmd} compare studio portatile --open",
+      "report": "Esempi\n  {cmd} report latest --open\n  {cmd} report latest --lang en",
+      "fetch": "Esempio\n  {cmd} fetch --level standard",
+      "clean": "Esempio\n  {cmd} clean",
+      "config": "Esempio\n  {cmd} config lang it",
+      "help": "Esempi\n  {cmd} help audio\n  {cmd} help audio.dsp_rt\n  {cmd} audio --help"
     }
   },
   "preflight": {

@@ -28,9 +28,11 @@ DYNAMIC_PREFIXES = (
     "unit.",  # enums and units (report, cli, units)
     "field.",  # info field / column labels (report/blocks.py label)
     "cli.help.",  # argparse help (cli.py _h)
+    "cli.examples.",  # examples in each command's --help (cli.py _parser)
     "report.col.",
     "compare.col.",
     "compare.verdict.",  # report tables
+    "system.setting.",  # names of Windows settings (domains/system/settings.py)
     "system.finding.",  # domains/system/health.py finding()
     "preflight.status.",
     "preflight.advice.",  # core/preflight.py level and advice kind

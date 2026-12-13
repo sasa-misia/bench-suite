@@ -58,7 +58,13 @@ def _h(key: str) -> str:
 
 
 def _parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="bench", description=_h("description"))
+    modules = ", ".join(d.id for d in registry.load().domains)
+    p = argparse.ArgumentParser(
+        prog="bench",
+        description=_h("description"),
+        epilog=render(T("cli.help.epilog", modules=modules, cmd=cli_help.launcher())),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     p.add_argument("--version", action="version", version=f"bench-suite {__version__}")
     p.add_argument("--lang", choices=LANG_CHOICES, help=_h("lang"))
     # --lang is accepted before or after the command (`bench report latest --lang en`).
@@ -114,7 +120,20 @@ def _parser() -> argparse.ArgumentParser:
     cf = sub.add_parser("config", parents=[common], help=_h("config"))
     cf.add_argument("setting", choices=["lang"], help=_h("config_setting"))
     cf.add_argument("value", nargs="?", choices=LANG_CHOICES, help=_h("config_value"))
+    for name, command in sub.choices.items():
+        command.description = _h(name)
+        command.epilog = render(T(f"cli.examples.{name}", cmd=cli_help.launcher()))
+        command.formatter_class = argparse.RawDescriptionHelpFormatter
     return p
+
+
+def _module_help(argv: Sequence[str]) -> list[str]:
+    """`bench audio --help` reads as `bench help audio`, like every other name with --help."""
+    reg = registry.load()
+    names = {*(d.id for d in reg.domains), *(b.id for b in reg.benchmarks)}
+    if argv and argv[0] in names and {"-h", "--help"} & set(argv[1:]):
+        return ["help", argv[0], *(a for a in argv[1:] if a not in ("-h", "--help"))]
+    return list(argv)
 
 
 def cmd_run(args: argparse.Namespace, paths: BenchPaths) -> int:
@@ -381,6 +400,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
     paths = BenchPaths.default()
+    argv = _module_help(sys.argv[1:] if argv is None else argv)
     _pre_language(argv, paths)
     args = _parser().parse_args(argv)
     try:

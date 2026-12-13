@@ -9,6 +9,12 @@
     "system.inventory": {
       "title": "Report hardware e salute del sistema",
       "what": "Tutto l'hardware leggibile (CPU e istruzioni, RAM con tipo e slot, GPU e VRAM, monitor, dischi con SMART, rete e Wi-Fi, audio, USB, Bluetooth, batteria e cicli, scheda/BIOS, TPM/Secure Boot) più i controlli di salute (dischi, RAM, energia, VBS, antivirus, dispositivi in errore): spiega i risultati e rileva guasti."
+    },
+    "system": {
+      "settings": {
+        "title": "Impostazioni che incidono sul tempo reale",
+        "what": "Risparmio energetico, schede duplicate, servizi di un altro produttore e modifiche al registro: cosa è attivo, cosa è predefinito e cosa fa davvero. Legge soltanto."
+      }
     }
   },
   "system": {
@@ -89,7 +95,76 @@
         "message": "{count} informazioni di inventario non leggibili",
         "evidence": "{errors}",
         "recommendation": "Eseguire come amministratore per un inventario completo (TPM, Secure Boot, SMART)."
+      },
+      "power_saving_ac": {
+        "message": "Risparmio energetico attivo anche a corrente",
+        "evidence": "{items}",
+        "recommendation": "Normale e utile nell'uso comune. Solo se l'audio scatta: provare il piano Prestazioni elevate durante le sessioni e ripetere audio.dsp_rt.",
+        "source": "Ableton Help: 'Using the High performance power plan (Windows)'"
+      },
+      "two_wifi": {
+        "message": "{count} schede Wi-Fi collegate insieme",
+        "evidence": "{names}",
+        "recommendation": "Tenerne attiva una sola: due radio sulla stessa rete si contendono il percorso e moltiplicano il lavoro dei driver.",
+        "source": "Get-NetAdapter; verificare l'effetto con network.latency"
+      },
+      "two_bluetooth": {
+        "message": "{count} adattatori Bluetooth presenti",
+        "evidence": "{names}",
+        "recommendation": "Windows ne usa uno solo: disattivare da Gestione dispositivi quello in più.",
+        "source": "Microsoft: Windows supporta un solo adattatore Bluetooth attivo"
+      },
+      "other_vendor_services": {
+        "message": "{count} servizi di un produttore di CPU diverso da quello di questo PC",
+        "evidence": "{names}",
+        "recommendation": "Di solito residui di un altro hardware: disinstallare i programmi relativi da Impostazioni > App.",
+        "source": "Win32_Service e Win32_Processor; l'effetto sulla latenza non è dimostrato"
+      },
+      "tuning_harmful": {
+        "message": "{count} impostazioni di sistema modificate in modo rischioso",
+        "evidence": "{items}",
+        "recommendation": "Riportarle al valore predefinito di Windows.",
+        "source": "Microsoft Learn: 'Multimedia Class Scheduler Service'; valori predefiniti di Windows 11"
+      },
+      "tuning_no_benefit": {
+        "message": "{count} modifiche al registro senza beneficio documentato",
+        "evidence": "{items}",
+        "recommendation": "Si possono riportare al valore predefinito; non sono la soluzione a un problema di audio.",
+        "source": "Microsoft Learn: 'Multimedia Class Scheduler Service'; Windows Internals, 7a ed."
+      },
+      "settings_partial": {
+        "message": "{count} impostazioni non leggibili",
+        "evidence": "{errors}",
+        "recommendation": "I valori mancanti sono assenti dalla tabella, non predefiniti."
       }
+    },
+    "settings": {
+      "saving": "livello {level}",
+      "change": "{name} = {value}: {effect}",
+      "mmcss_off": "disattiva il servizio che dà priorità all'audio",
+      "mmcss_clamped": "nessun effetto: sotto 10 Windows usa 20, il predefinito",
+      "throttling_off": "toglie il limite che protegge l'audio dal traffico di rete; può aumentare la latenza DPC",
+      "priority_same": "nessun effetto: equivale al predefinito di Windows per PC",
+      "power_driver": "driver di gestione energetica fornito da Microsoft, spostato dall'avvio predefinito",
+      "idle_disabled": "CPU mai a riposo: più calore e possibili cali di frequenza"
+    },
+    "setting": {
+      "cpu_min_pct": "Stato minimo CPU (a corrente)",
+      "unparked_cores_pct": "Core sempre attivi (a corrente)",
+      "cpu_idle_disabled": "Riposo della CPU disattivato",
+      "usb_suspend": "Sospensione selettiva USB",
+      "pcie_saving": "Risparmio energetico PCI Express",
+      "system_responsiveness": "SystemResponsiveness",
+      "network_throttling": "NetworkThrottlingIndex",
+      "priority_separation": "Win32PrioritySeparation",
+      "intelpep": "Avvio di intelpep",
+      "IntelPMT": "Avvio di IntelPMT"
     }
+  },
+  "field": {
+    "settings_read": "Impostazioni lette",
+    "setting": "Impostazione",
+    "current": "Valore attuale",
+    "windows_default": "Predefinito di Windows"
   }
 }

@@ -23,6 +23,12 @@ def step(name: str, args: list[str]) -> bool:
 
 
 def main(argv: list[str]) -> int:
+    if {"-h", "--help"} & set(argv):
+        print(__doc__)
+        return 0
+    if unknown := set(argv) - {"--fix"}:
+        print(f"unknown option: {' '.join(sorted(unknown))} (only --fix and --help)")
+        return 2
     fix = "--fix" in argv
     targets = ["src", "tests", "scripts"]
     if fix:

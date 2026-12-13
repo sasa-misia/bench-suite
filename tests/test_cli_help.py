@@ -36,6 +36,16 @@ def test_help_of_every_module_and_benchmark(capsys: pytest.CaptureFixture[str], 
         assert all(b.id in out for b in reg.benchmarks if b.domain == domain.id)
 
 
+def test_help_flag_works_everywhere(capsys: pytest.CaptureFixture[str], lang: str) -> None:
+    for argv in (["--help"], ["-h"], *([name, "--help"] for name in cli_help.COMMAND_TEXT)):
+        with pytest.raises(SystemExit) as end:
+            cli.main(["--lang", lang, *argv])
+        assert end.value.code == 0
+        assert cli_help.launcher() in capsys.readouterr().out  # the examples
+    assert cli.main(["audio", "--help", "--lang", lang]) == 0
+    assert "audio.dsp_rt" in capsys.readouterr().out
+
+
 def test_help_of_a_command_and_of_a_typo(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["help", "run", "--lang", "en"]) == 0
     assert "--temp-dir" in capsys.readouterr().out

@@ -25,7 +25,6 @@ from benchsuite.parameters.integrity import (
     PE_SECTION_FIELDS_OFFSET,
 )
 
-
 PE_SIGNATURE = b"PE\0\0"
 
 

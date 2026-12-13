@@ -44,3 +44,35 @@ LINUX_CPU_FLAGS = {"SSE4.2": "sse4_2", "AVX": "avx", "AVX2": "avx2", "AVX-512F":
 # nothing about hardware quality (matched case-insensitively, English and Italian netsh labels).
 WIFI_PRIVATE_KEYS = ("ssid", "bssid", "guid", "profil", "address", "indirizzo", "physical",
                      "fisico", "akm")  # fmt: skip
+
+# --- system.settings ------------------------------------------------------------------------
+SETTINGS_TIMEOUT_S = 120.0
+
+# MMCSS SystemResponsiveness: default 20; "values below 10 and above 100 are clamped to 20. A
+# value of 100 disables MMCSS". Source: Microsoft Learn, "Multimedia Class Scheduler Service".
+MMCSS_MIN_RESPONSIVENESS = 10
+MMCSS_OFF = 100
+# NetworkThrottlingIndex: default 10 packets per ms while multimedia plays; 0xFFFFFFFF (read
+# as -1) turns the protection off. Source: M. Russinovich, "Vista Multimedia Playback and
+# Network Throughput" (Microsoft, 2007).
+NETWORK_THROTTLING_OFF = (-1, 0xFFFFFFFF)
+# Win32PrioritySeparation on client Windows: 0x02 (default) leaves length and variability to
+# the client defaults (short, variable); 0x26 states the same explicitly.
+# Source: Microsoft embedded blog, "Master Your Quantum"; Windows Internals 7th ed., ch. 4.
+PRIORITY_SAME_AS_DEFAULT = (0x26,)
+WINDOWS_CLIENT = 1  # Win32_OperatingSystem.ProductType: 1 = workstation
+# Start type of the power drivers that ship with Windows (file company: Microsoft), read on a
+# clean Windows 11 26300 with an Intel CPU; on AMD the same files are reported as boot drivers.
+BOOT_START = 0
+
+# Values of an untouched Windows 11 that do not depend on the power plan.
+WINDOWS_DEFAULTS = {"system_responsiveness": 20, "network_throttling": 10,
+                    "priority_separation": 2, "intelpep": BOOT_START,
+                    "IntelPMT": BOOT_START, "cpu_idle_disabled": 0}  # fmt: skip
+
+# Platform services useful only with that maker's CPU or GPU. Network and Bluetooth services
+# are left out: an Intel Wi-Fi card in an AMD PC needs them. Service names as registered.
+VENDOR_SERVICES = {
+    "Intel": ("dptftcs", "ipfsvc", "jhi_service", "WMIRegistrationService", "DSAService",
+              "DSAUpdateService", "SystemUsageReportSvc_QUEENCREEK", "Intel(R) SUR QC SAM"),
+}  # fmt: skip

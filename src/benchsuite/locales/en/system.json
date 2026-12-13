@@ -9,6 +9,12 @@
     "system.inventory": {
       "title": "Hardware report and system health",
       "what": "All the readable hardware (CPU and instruction sets, RAM with type and slots, GPU and VRAM, monitors, disks with SMART, network and Wi-Fi, audio, USB, Bluetooth, battery and cycles, board/BIOS, TPM/Secure Boot) plus health checks (disks, RAM, power, VBS, antivirus, devices in error): explains the results and detects faults."
+    },
+    "system": {
+      "settings": {
+        "title": "Settings that affect real-time work",
+        "what": "Power saving, duplicate adapters, services of another maker and registry changes: what is active, what is the default and what it really does. Reads only."
+      }
     }
   },
   "system": {
@@ -89,7 +95,76 @@
         "message": "{count} inventory items could not be read",
         "evidence": "{errors}",
         "recommendation": "Run as administrator for a complete inventory (TPM, Secure Boot, SMART)."
+      },
+      "power_saving_ac": {
+        "message": "Power saving active also when plugged in",
+        "evidence": "{items}",
+        "recommendation": "Normal and useful in everyday use. Only if audio drops out: try the High performance plan during sessions and repeat audio.dsp_rt.",
+        "source": "Ableton Help: 'Using the High performance power plan (Windows)'"
+      },
+      "two_wifi": {
+        "message": "{count} Wi-Fi adapters connected at once",
+        "evidence": "{names}",
+        "recommendation": "Keep only one active: two radios on the same network compete for the route and multiply the drivers' work.",
+        "source": "Get-NetAdapter; check the effect with network.latency"
+      },
+      "two_bluetooth": {
+        "message": "{count} Bluetooth adapters present",
+        "evidence": "{names}",
+        "recommendation": "Windows uses only one: disable the extra one in Device Manager.",
+        "source": "Microsoft: Windows supports a single active Bluetooth adapter"
+      },
+      "other_vendor_services": {
+        "message": "{count} services of a CPU maker other than this PC's",
+        "evidence": "{names}",
+        "recommendation": "Usually leftovers of other hardware: uninstall their programs in Settings > Apps.",
+        "source": "Win32_Service and Win32_Processor; an effect on latency is not proven"
+      },
+      "tuning_harmful": {
+        "message": "{count} system settings changed in a risky way",
+        "evidence": "{items}",
+        "recommendation": "Return them to the Windows default.",
+        "source": "Microsoft Learn: 'Multimedia Class Scheduler Service'; Windows 11 defaults"
+      },
+      "tuning_no_benefit": {
+        "message": "{count} registry changes without a documented benefit",
+        "evidence": "{items}",
+        "recommendation": "They can go back to the default; they do not fix an audio problem.",
+        "source": "Microsoft Learn: 'Multimedia Class Scheduler Service'; Windows Internals, 7th ed."
+      },
+      "settings_partial": {
+        "message": "{count} settings could not be read",
+        "evidence": "{errors}",
+        "recommendation": "Missing values are absent from the table, not defaults."
       }
+    },
+    "settings": {
+      "saving": "level {level}",
+      "change": "{name} = {value}: {effect}",
+      "mmcss_off": "turns off the service that gives audio its priority",
+      "mmcss_clamped": "no effect: below 10 Windows uses 20, the default",
+      "throttling_off": "removes the limit that protects audio from network traffic; can raise DPC latency",
+      "priority_same": "no effect: the same as the default of desktop Windows",
+      "power_driver": "power management driver supplied by Microsoft, moved from its default start",
+      "idle_disabled": "the CPU never rests: more heat and possible clock drops"
+    },
+    "setting": {
+      "cpu_min_pct": "Minimum CPU state (plugged in)",
+      "unparked_cores_pct": "Cores always active (plugged in)",
+      "cpu_idle_disabled": "CPU idle disabled",
+      "usb_suspend": "USB selective suspend",
+      "pcie_saving": "PCI Express power saving",
+      "system_responsiveness": "SystemResponsiveness",
+      "network_throttling": "NetworkThrottlingIndex",
+      "priority_separation": "Win32PrioritySeparation",
+      "intelpep": "Start of intelpep",
+      "IntelPMT": "Start of IntelPMT"
     }
+  },
+  "field": {
+    "settings_read": "Settings read",
+    "setting": "Setting",
+    "current": "Current value",
+    "windows_default": "Windows default"
   }
 }
