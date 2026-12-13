@@ -1,0 +1,110 @@
+{
+  "domain": {
+    "integrity": {
+      "title": "System integrity",
+      "summary": "System files, drivers and shared libraries: all present and unaltered?"
+    }
+  },
+  "bench": {
+    "integrity.components": {
+      "title": "System files and drivers",
+      "what": "Checks that the essential Windows files and the drivers exist and carry a valid digital signature (a damaged or replaced file loses it), that Windows considers the volumes healthy and that the PATH folders exist."
+    },
+    "integrity.libraries": {
+      "title": "Shared libraries and program dependencies",
+      "what": "Lists the shared libraries programs rely on (Visual C++, DirectX, Vulkan, .NET) and reads which libraries the installed programs need to start, to find those that are missing: they would not open."
+    },
+    "integrity.system_scan": {
+      "title": "Full system verification",
+      "what": "The operating system's own complete check, without repairing anything: on Windows the component store (DISM) and, at deep, every protected file (sfc), as administrator; on Linux the files of every installed package; on macOS the System Integrity Protection state."
+    }
+  },
+  "integrity": {
+    "missing": "missing",
+    "source": "Authenticode signatures, Windows component store, package databases",
+    "partial": {
+      "message": "{count} items could not be checked: they are not counted as intact",
+      "recommendation": "Run as administrator for a more complete check."
+    },
+    "repair": {
+      "windows": "In a terminal as administrator: `DISM /Online /Cleanup-Image /RestoreHealth`, then `sfc /scannow`, then restart. If the problem comes back, check the disk and the RAM: they are the usual cause of damaged files.",
+      "linux": "Reinstall the packages that own those files (Debian/Ubuntu: `dpkg -S FILE`, then `sudo apt install --reinstall PACKAGE`; Fedora: `rpm -qf FILE`, then `sudo dnf reinstall PACKAGE`).",
+      "macos": "Unless you turned it off on purpose, turn it on again: start in Recovery, open Terminal, `csrutil enable`."
+    },
+    "components": {
+      "progress": "checking {count} system files and drivers",
+      "missing_files": "{count} essential Windows files are missing",
+      "altered_files": "{count} essential Windows files are altered or no longer signed",
+      "altered_drivers": "{count} drivers have an altered or untrusted signature",
+      "unsigned_drivers": "{count} drivers are not digitally signed",
+      "missing_drivers": "{count} registered drivers have no file",
+      "driver_todo": "Reinstall the driver from the maker of the device or PC, or uninstall the program it came with. Unknown altered drivers: run a full antivirus scan.",
+      "volumes": "Windows reports problems on {count} volumes",
+      "volumes_todo": "Back up the data first. Then, in a terminal as administrator: `chkdsk X: /scan` with the drive letter.",
+      "path_entries": "{count} PATH folders no longer exist",
+      "path_todo": "Harmless leftovers: remove them from Settings > System > About > Advanced system settings > Environment Variables.",
+      "metric": {
+        "verified": "Files with a valid signature",
+        "problems": "Files missing, altered or not signed"
+      }
+    },
+    "libraries": {
+      "progress": "reading the dependencies of {count} installed programs",
+      "windows_missing": "{count} libraries that belong to Windows are missing",
+      "dotnet_old": ".NET Framework 4.8 is not installed",
+      "dotnet_todo": "Install it from Windows Update or from dotnet.microsoft.com: some programs need it.",
+      "missing": "{count} programs need libraries that were not found: they may not start",
+      "missing_todo": "If the program does not open, reinstall it. For vcruntime/msvcp/mfc libraries install the Visual C++ Redistributable from microsoft.com, for d3dx9/xinput1_3 the DirectX End-User Runtime. Never download single DLLs from other sites.",
+      "metric": {
+        "checked": "Programs checked",
+        "missing": "Programs with missing libraries"
+      }
+    },
+    "runtime": {
+      "ucrt": "C runtime (Windows)",
+      "direct3d_11": "Direct3D 11",
+      "direct3d_12": "Direct3D 12",
+      "shader_compiler": "Direct3D shader compiler",
+      "media_foundation": "Media Foundation (audio/video)",
+      "vc_runtime": "Visual C++ 2015-2022 runtime",
+      "vc_library": "Visual C++ 2015-2022 library",
+      "vulkan": "Vulkan (from the GPU driver)",
+      "opencl": "OpenCL (from the GPU driver)",
+      "directx_9": "DirectX 9 libraries (older games)",
+      "xinput_1_3": "XInput 1.3 (controllers, older games)"
+    },
+    "system_scan": {
+      "needs_admin": "needs a terminal opened as administrator",
+      "no_package_manager": "needs dpkg or rpm",
+      "progress": {
+        "image": "scanning the Windows component store (2-10 minutes)",
+        "files": "verifying every protected file (5-20 minutes)",
+        "packages": "verifying the files of the installed packages"
+      },
+      "image_damaged": "The Windows component store is damaged",
+      "files_damaged": "Windows found {count} damaged protected files",
+      "packages_changed": "{count} files of installed packages are missing or different",
+      "sip_off": "System Integrity Protection is off",
+      "metric": {
+        "damaged": "Damaged or altered components"
+      }
+    }
+  },
+  "field": {
+    "system_files": "System files",
+    "drivers": "Drivers",
+    "files_with_problems": "Files with problems",
+    "dotnet_release": ".NET Framework release",
+    "runtimes": "Shared libraries",
+    "library": "Library",
+    "x64": "64-bit",
+    "x86": "32-bit",
+    "missing_libraries": "Programs with missing libraries",
+    "missing": "Missing",
+    "component_store": "Component store",
+    "package_manager": "Package manager",
+    "changed_config_files": "Changed configuration files",
+    "changed_files": "Changed files",
+    "system_integrity_protection": "System Integrity Protection"
+  }
+}

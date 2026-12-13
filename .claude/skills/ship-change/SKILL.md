@@ -18,7 +18,7 @@ The rules behind these steps: [docs/agents/process.md](../../../docs/agents/proc
    by itself, then run it as a user would (a real `.\bench.ps1 run --level quick --only <changed benchmarks>` on this machine, its report.md read and its numbers sanity-checked against known values for the hardware) and read its logs; fix what turns
    up. Otherwise write in the description that it was not checked.
 4. Update in the same change: docs, the plan (done / changed / next), the roadmap item,
-   `CHANGELOG.md` and the version (Bump `version` in `pyproject.toml` and `src/benchtest/__init__.py` when merging: patch when users just benefit, minor when they get new benchmarks or metrics (release notes in CHANGELOG.md), major when `run.json` changes incompatibly (old runs no longer comparable).); remove code the change left unused.
+   `CHANGELOG.md` and the version (Bump `version` in `pyproject.toml` and `src/benchsuite/__init__.py` when merging: patch when users just benefit, minor when they get new benchmarks or metrics (release notes in CHANGELOG.md), major when `run.json` changes incompatibly (old runs no longer comparable).); remove code the change left unused.
 5. If agent files or docs changed: `agents sync`, then `agents check`.
 
 ## 2. Commit and pull request

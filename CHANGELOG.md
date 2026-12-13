@@ -3,9 +3,31 @@
 User-visible changes, newest first. One line per change, with its PR/MR. Internal refactors and
 changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) need no entry.
 
-## Unreleased
+## 0.2.0 — 2026-12-13
 
-- First version of bench-test: portable launcher (uv, Python and every tool downloaded into
+- New report page: overall score and score per module against a reference run (= 100), the other
+  PCs side by side, problems first. `bench config reference <run>` chooses the reference; the
+  first full run of a level is used otherwise. Comparisons use the same scores (they replace the
+  per-domain indexes).
+- Step-by-step guides for every problem found: why, what to do, how to go back, how to verify.
+- New test `system.settings`: power saving, page file, duplicate adapters, leftover services and
+  "tuning" tweaks that do nothing or make audio worse.
+- `--help` works everywhere: `bench --help`, `bench run --help`, `bench audio --help`.
+- The project is now called **bench-suite** (it was bench-test): repository, Python package and
+  texts. Runs saved before keep working.
+
+- New module `integrity`: system files, drivers, shared libraries, dependencies of the installed
+  programs, full system verification (as administrator). New test `pcstate.anomalies`: unusual
+  processes and altered Windows settings. Both only report.
+- Nothing left on the PC: temporary files in one clearly named folder, removed after every run
+  (also after errors), reported at the end; `bench clean` for interrupted runs.
+- Running from a USB stick or external drive is announced and works on the internal disk, so the
+  results measure the PC; `--temp-dir` to choose the folder.
+- `bench help [command|module|benchmark]` and a quick guide ([QUICKSTART.md](QUICKSTART.md)).
+
+## 0.1.0
+
+- First version of bench-suite: portable launcher (uv, Python and every tool downloaded into
   `.bench/`), 12 domains and 35 benchmarks and diagnostics (system and hardware report, PC state and
   cleanup, CPU, memory, storage, real-time audio, GPU/gaming, rendering/video, data, programming,
   local AI, network), repeated measurements with confidence intervals, HTML/Markdown reports,

@@ -7,7 +7,7 @@ What remains, in priority order, with enough context to pick each item up. Decis
 
 Where the work stands, to pick it up later (≤ 30 lines; history goes to `CHANGELOG.md`):
 
-- v0.1: portable Python core (uv launcher into `.bench/`), 12 domains / 35 benchmarks, reports
+- v0.1: portable Python core (uv launcher into `.bench/`), 13 domains; scores against a reference run, guides per problem, reports
   and comparisons, agentic workflow. Domains built and checked on Windows 11 (i7-1260P laptop);
   Linux/macOS paths implemented but not run.
 - Interface localised (en, it) by catalog keys; machine pre-flight check; full run logs.
@@ -30,6 +30,7 @@ released. A fact not verified says so.
 | --- | --- | --- | --- |
 | BASE-01 | Clean reference runs (quick, standard) on an idle machine, numbers checked against public references | planned | the `measurement-reviewer` agent helps |
 | RUN-01 | Keep the PC awake during a run and record Modern Standby in the conditions | planned | the 2026-12-13 quick run (16:41-16:53) ran entirely in Modern Standby (16:36-18:31, Kernel-Power 506/507): its numbers are not a reference |
+| INT-01 | `integrity.system_scan` on Windows never run: needs an administrator terminal (DISM state, sfc lines in CBS.log are tested on written samples) | planned | also dpkg/rpm and csrutil on real systems |
 | PORT-01 | Run the suite on Linux and macOS; fix what breaks (storage.sequential, ping parsers, zig/7zz tar.xz, Blender cache redirect) | planned | the check runs on Linux on request (`ci` label) |
 | PORT-02 | ffmpeg for Linux/macOS (BtbN tar.xz builds) so `render.video_encode` is portable | idea | `tar.xz` now supported by core.fetch |
 | PORT-03 | Localised Windows: English perf-counter names in `audio.dsp_rt` (PDH English API) | idea | untested on non-English Windows |
@@ -40,6 +41,8 @@ released. A fact not verified says so.
 | CPU-01 | x64 7-Zip on Windows (7za from the extra package) | idea | 7zr.exe is a 32-bit build |
 | MEM-01 | SIMD reads in MemProbe (`/r:` references in `core.native.build`) | idea | |
 | DEV-01 | Shorter quick level of `dev.*` (smaller source tree) if the clean run confirms > 3 min | idea | Defender/Bitdefender dominate |
+| OPT-01 | `bench tune`: apply documented fixes with consent, journal, undo and before/after proof | blocked | study in [0005](decisions/0005-optimisation-module.md), waits for the maintainer |
+| SYS-01 | Detect audio interface and other devices on the same USB hub, Wi-Fi power saving and roaming options, antivirus exclusions | idea | gaps found reviewing two hand-made audio guides |
 | UX-01 | Office/browser responsiveness domain | idea | |
 | I18N-01 | Translate argparse's built-in messages ("usage:", "error:") | idea | gettext domain of argparse |
 | AUD-03 | DSP load still drifts on hybrid laptop CPUs under background load (median ~40%, mean up to 53%) | partial | feedback loop in AudioRtProbe; the off-target finding reports it |
@@ -48,7 +51,7 @@ released. A fact not verified says so.
 
 Decisions waiting for the maintainer, including inferred rules not yet confirmed:
 
-- Thresholds marked "Maintainer decision 2026-12-13" in `src/benchtest/parameters/` were chosen
+- Thresholds marked "Maintainer decision 2026-12-13" in `src/benchsuite/parameters/` were chosen
   at setup: confirm or adjust them.
 - Should a committed reference result (e.g. this laptop) ship in the repository for quick
   comparisons, or stay local only? Today results are local only.

@@ -7,7 +7,7 @@ tier: strong
 
 You care that a benchmark measures what its `what` says, the same way on every PC, and that
 its numbers are right. Read `AGENTS.md` (pillars 1 and 5, product rules 1–2, 6),
-`docs/adding-a-benchmark.md`, `src/benchtest/core/stats.py` and `core/units.py` first. You
+`docs/adding-a-benchmark.md`, `src/benchsuite/core/stats.py` and `core/units.py` first. You
 report findings only. Adapted from the setup catalogue's numerical-correctness and performance
 reviewers.
 

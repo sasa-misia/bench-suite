@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Windows hardware and OS inventory for bench-test. Prints ONE JSON document on stdout.
+    Windows hardware and OS inventory for bench-suite. Prints ONE JSON document on stdout.
     Every query that fails is listed in `collection_errors` (never silently dropped);
     a value that could not be read is null, never 0.
 #>
@@ -17,7 +17,11 @@ $cpu = Try-Get "cpu" { Get-CimInstance Win32_Processor | Select-Object -First 1 
 $board = Try-Get "baseboard" { Get-CimInstance Win32_BaseBoard }
 $bios = Try-Get "bios" { Get-CimInstance Win32_BIOS }
 $dg = Try-Get "device_guard" { Get-CimInstance -ClassName Win32_DeviceGuard -Namespace root\Microsoft\Windows\DeviceGuard }
-$pf = Try-Get "pagefile" { Get-CimInstance Win32_PageFileUsage | Select-Object -First 1 }
+# No page file = no instance: that is a measured 0, different from a failed query (null).
+$pf = Try-Get "pagefile" {
+    $files = @(Get-CimInstance Win32_PageFileUsage)
+    [ordered]@{ mb = [int64]($files | Measure-Object AllocatedBaseSize -Sum).Sum }
+}
 
 $powerPlan = Try-Get "power_plan" {
     $raw = (powercfg /getactivescheme) -join " "
@@ -133,7 +137,7 @@ $result = [ordered]@{
     memory = [ordered]@{
         total_gb = if ($cs) { [math]::Round($cs.TotalPhysicalMemory / 1e9, 2) } else { $null }
         modules = $dimms
-        pagefile_mb = if ($pf) { $pf.AllocatedBaseSize } else { $null }
+        pagefile_mb = if ($pf) { $pf.mb } else { $null }
     }
     gpus = $gpus
     disks = $disks

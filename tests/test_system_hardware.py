@@ -1,4 +1,4 @@
-from benchtest.domains.system.hardware import (
+from benchsuite.domains.system.hardware import (
     battery_health_pct,
     memory_type,
     public_wifi,

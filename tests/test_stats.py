@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from benchtest.core.stats import compare, geomean, median_ci, percentile, summarize
+from benchsuite.core.stats import compare, geomean, median_ci, percentile, summarize
 
 
 def test_summarize_hand_computed() -> None:
@@ -63,6 +63,13 @@ def test_compare_noise_floor_and_intervals() -> None:
     assert diff.significant and diff.delta_pct == pytest.approx(20.0)
     overlapping = summarize([90.0, 160.0, 120.0, 125.0, 95.0])  # +20% median, wide spread
     assert not compare(a, overlapping).significant
+
+
+def test_compare_from_zero_is_a_change_without_a_percentage() -> None:
+    zero, some = summarize([0.0] * 5), summarize([10.0, 11.0, 12.0, 11.0, 10.0])
+    diff = compare(zero, some)
+    assert math.isnan(diff.delta_pct) and diff.significant
+    assert not compare(zero, zero).significant and compare(some, zero).significant
 
 
 def test_compare_series_uses_noise_floor_only() -> None:

@@ -11,6 +11,7 @@
 | Ship a change, review, clean up, deploy        | [Process](agents/process.md)                                                     |
 | Work in parallel with other sessions           | [Parallel work](agents/parallel-work.md)                                         |
 | See what agents learned, and workflow changes  | [Lessons](agents/lessons.md), [Workflow changelog](agents/workflow-changelog.md) |
+| Start in two minutes; USB sticks; what stays on the PC | [QUICKSTART](../QUICKSTART.md), `bench help`                              |
 | Run benchmarks, read and compare results          | [README](../README.md), [Results format](results-format.md)                     |
 | Add or change a benchmark                          | [Adding a benchmark](adding-a-benchmark.md)                                      |
 | See every domain and what it measures              | [Domains](domains.md)                                                            |

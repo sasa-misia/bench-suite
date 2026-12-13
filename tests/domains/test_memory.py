@@ -10,17 +10,17 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from benchtest.core.model import Level
-from benchtest.core.registry import load
-from benchtest.domains.memory import bandwidth, latency
-from benchtest.domains.memory.latency_analysis import (
+from benchsuite.core.model import Level
+from benchsuite.core.registry import load
+from benchsuite.domains.memory import bandwidth, latency
+from benchsuite.domains.memory.latency_analysis import (
     KB,
     Point,
     ProbeFormatError,
     parse,
     pick_levels,
 )
-from benchtest.domains.memory.stream import (
+from benchsuite.domains.memory.stream import (
     KERNELS,
     Arrays,
     Team,
@@ -28,7 +28,7 @@ from benchtest.domains.memory.stream import (
     run_kernel,
     slices,
 )
-from benchtest.parameters.memory import LATENCY_CACHE_FIT_PCT, LATENCY_MIDPOINT_FROM_LEVEL
+from benchsuite.parameters.memory import LATENCY_CACHE_FIT_PCT, LATENCY_MIDPOINT_FROM_LEVEL
 from tests.helpers import make_context
 
 SAMPLE = Path(__file__).parent / "samples" / "memprobe_i7-1260p.json"

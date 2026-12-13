@@ -1,0 +1,110 @@
+{
+  "domain": {
+    "integrity": {
+      "title": "Integrità del sistema",
+      "summary": "File di sistema, driver e librerie condivise: ci sono tutti e sono intatti?"
+    }
+  },
+  "bench": {
+    "integrity.components": {
+      "title": "File di sistema e driver",
+      "what": "Controlla che i file essenziali di Windows e i driver esistano e abbiano una firma digitale valida (un file danneggiato o sostituito la perde), che Windows consideri sani i volumi e che le cartelle di PATH esistano."
+    },
+    "integrity.libraries": {
+      "title": "Librerie condivise e dipendenze dei programmi",
+      "what": "Elenca le librerie condivise su cui contano i programmi (Visual C++, DirectX, Vulkan, .NET) e legge quali librerie servono ai programmi installati per avviarsi, per trovare quelle mancanti: quei programmi non si aprirebbero."
+    },
+    "integrity.system_scan": {
+      "title": "Verifica completa del sistema",
+      "what": "Il controllo completo del sistema operativo stesso, senza riparare nulla: su Windows l'archivio componenti (DISM) e, al livello deep, ogni file protetto (sfc), da amministratore; su Linux i file di tutti i pacchetti installati; su macOS lo stato della protezione dell'integrità di sistema."
+    }
+  },
+  "integrity": {
+    "missing": "mancante",
+    "source": "Firme Authenticode, archivio componenti di Windows, database dei pacchetti",
+    "partial": {
+      "message": "{count} elementi non verificabili: non sono contati come integri",
+      "recommendation": "Eseguire come amministratore per un controllo più completo."
+    },
+    "repair": {
+      "windows": "In un terminale come amministratore: `DISM /Online /Cleanup-Image /RestoreHealth`, poi `sfc /scannow`, poi riavviare. Se il problema torna, controllare disco e RAM: sono la causa più comune di file danneggiati.",
+      "linux": "Reinstallare i pacchetti proprietari di quei file (Debian/Ubuntu: `dpkg -S FILE`, poi `sudo apt install --reinstall PACCHETTO`; Fedora: `rpm -qf FILE`, poi `sudo dnf reinstall PACCHETTO`).",
+      "macos": "Se non è stata disattivata apposta, riattivarla: avviare in Recovery, aprire Terminale, `csrutil enable`."
+    },
+    "components": {
+      "progress": "controllo {count} file di sistema e driver",
+      "missing_files": "Mancano {count} file essenziali di Windows",
+      "altered_files": "{count} file essenziali di Windows sono alterati o non più firmati",
+      "altered_drivers": "{count} driver hanno una firma alterata o non attendibile",
+      "unsigned_drivers": "{count} driver non sono firmati digitalmente",
+      "missing_drivers": "{count} driver registrati non hanno il file",
+      "driver_todo": "Reinstallare il driver dal produttore del dispositivo o del PC, oppure disinstallare il programma con cui è arrivato. Driver alterati sconosciuti: fare una scansione antivirus completa.",
+      "volumes": "Windows segnala problemi su {count} volumi",
+      "volumes_todo": "Prima fare un backup dei dati. Poi, in un terminale come amministratore: `chkdsk X: /scan` con la lettera dell'unità.",
+      "path_entries": "{count} cartelle di PATH non esistono più",
+      "path_todo": "Residui innocui: toglierli da Impostazioni > Sistema > Informazioni > Impostazioni di sistema avanzate > Variabili d'ambiente.",
+      "metric": {
+        "verified": "File con firma valida",
+        "problems": "File mancanti, alterati o non firmati"
+      }
+    },
+    "libraries": {
+      "progress": "leggo le dipendenze di {count} programmi installati",
+      "windows_missing": "Mancano {count} librerie che fanno parte di Windows",
+      "dotnet_old": ".NET Framework 4.8 non è installato",
+      "dotnet_todo": "Installarlo da Windows Update o da dotnet.microsoft.com: serve ad alcuni programmi.",
+      "missing": "{count} programmi richiedono librerie non trovate: potrebbero non avviarsi",
+      "missing_todo": "Se il programma non si apre, reinstallarlo. Per le librerie vcruntime/msvcp/mfc installare Visual C++ Redistributable da microsoft.com, per d3dx9/xinput1_3 il DirectX End-User Runtime. Mai scaricare singole DLL da altri siti.",
+      "metric": {
+        "checked": "Programmi controllati",
+        "missing": "Programmi con librerie mancanti"
+      }
+    },
+    "runtime": {
+      "ucrt": "Runtime C (Windows)",
+      "direct3d_11": "Direct3D 11",
+      "direct3d_12": "Direct3D 12",
+      "shader_compiler": "Compilatore shader Direct3D",
+      "media_foundation": "Media Foundation (audio/video)",
+      "vc_runtime": "Runtime Visual C++ 2015-2022",
+      "vc_library": "Libreria Visual C++ 2015-2022",
+      "vulkan": "Vulkan (dal driver della GPU)",
+      "opencl": "OpenCL (dal driver della GPU)",
+      "directx_9": "Librerie DirectX 9 (giochi meno recenti)",
+      "xinput_1_3": "XInput 1.3 (controller, giochi meno recenti)"
+    },
+    "system_scan": {
+      "needs_admin": "richiede un terminale aperto come amministratore",
+      "no_package_manager": "richiede dpkg o rpm",
+      "progress": {
+        "image": "analizzo l'archivio componenti di Windows (2-10 minuti)",
+        "files": "verifico ogni file protetto (5-20 minuti)",
+        "packages": "verifico i file dei pacchetti installati"
+      },
+      "image_damaged": "L'archivio componenti di Windows è danneggiato",
+      "files_damaged": "Windows ha trovato {count} file protetti danneggiati",
+      "packages_changed": "{count} file dei pacchetti installati mancano o sono diversi",
+      "sip_off": "La protezione dell'integrità di sistema è disattivata",
+      "metric": {
+        "damaged": "Componenti danneggiati o alterati"
+      }
+    }
+  },
+  "field": {
+    "system_files": "File di sistema",
+    "drivers": "Driver",
+    "files_with_problems": "File con problemi",
+    "dotnet_release": "Release .NET Framework",
+    "runtimes": "Librerie condivise",
+    "library": "Libreria",
+    "x64": "64 bit",
+    "x86": "32 bit",
+    "missing_libraries": "Programmi con librerie mancanti",
+    "missing": "Mancanti",
+    "component_store": "Archivio componenti",
+    "package_manager": "Gestore pacchetti",
+    "changed_config_files": "File di configurazione modificati",
+    "changed_files": "File modificati",
+    "system_integrity_protection": "Protezione integrità di sistema"
+  }
+}

@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from benchtest.core.fetch import FetchError, ToolStore, extract_tar, extract_zip
-from benchtest.core.model import Asset, ToolSpec
-from benchtest.core.paths import BenchPaths
+from benchsuite.core.fetch import FetchError, ToolStore, extract_tar, extract_zip
+from benchsuite.core.model import Asset, ToolSpec
+from benchsuite.core.paths import BenchPaths
 
 pytestmark = pytest.mark.usefixtures("demo_catalog")
 

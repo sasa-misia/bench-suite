@@ -1,8 +1,8 @@
 # Results format
 
 Where results go and what `run.json` contains. The writer and reader are
-`src/benchtest/core/results.py`; the schema version is `RESULT_SCHEMA` in
-`src/benchtest/parameters/core.py`.
+`src/benchsuite/core/results.py`; the schema version is `RESULT_SCHEMA` in
+`src/benchsuite/parameters/core.py`.
 
 ## Folders (all under the git-ignored `.bench/`, or `$BENCH_HOME`)
 
@@ -18,6 +18,10 @@ Where results go and what `run.json` contains. The writer and reader are
       raw/<benchmark-id>/                      tool outputs and curves (evidence)
   _comparisons/<date>_<time>_<A>_vs_<B>/       comparison.html / comparison.md
 ```
+
+`.bench/config.json` holds the saved settings: `lang`, and `reference` (one run per level, as
+`<host>/<run>`), written by `bench config`. Scores are computed when a report is written, never
+stored in `run.json`.
 
 ## run.json
 

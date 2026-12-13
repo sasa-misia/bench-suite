@@ -1,6 +1,6 @@
-from benchtest.core.model import Severity
-from benchtest.core.proc import as_list
-from benchtest.domains.system.health import findings_for
+from benchsuite.core.model import Severity
+from benchsuite.core.proc import as_list
+from benchsuite.domains.system.health import findings_for
 
 
 def _ids(info: dict[str, object]) -> set[str]:

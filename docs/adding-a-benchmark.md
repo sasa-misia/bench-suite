@@ -8,9 +8,9 @@ numbers**, and explains problems it finds with **findings** that say what to do.
 
 | What | Where |
 | --- | --- |
-| Domain package (one per area of use) | `src/benchtest/domains/<domain>/__init__.py` exposing `DOMAIN`, `BENCHMARKS`, `TOOLS` |
-| One benchmark's logic | `src/benchtest/domains/<domain>/<name>.py`, a `run(ctx) -> Outcome` function |
-| Tunable values (sizes, durations, repetitions, thresholds) | `src/benchtest/parameters/<domain>.py`, per level, each with its source |
+| Domain package (one per area of use) | `src/benchsuite/domains/<domain>/__init__.py` exposing `DOMAIN`, `BENCHMARKS`, `TOOLS` |
+| One benchmark's logic | `src/benchsuite/domains/<domain>/<name>.py`, a `run(ctx) -> Outcome` function |
+| Tunable values (sizes, durations, repetitions, thresholds) | `src/benchsuite/parameters/<domain>.py`, per level, each with its source |
 | External tools and models | `ToolSpec` in the domain's `TOOLS` (pinned version, URL, SHA-256, size) |
 | Native Windows probes | `native/windows/<Name>.cs` (built by `core.native.build`) or `<name>.ps1` (`core.proc.powershell_json`) |
 | Tests | `tests/domains/test_<domain>.py` (pure logic, parsers on recorded samples); hardware smoke tests marked `@pytest.mark.hardware` |
@@ -60,6 +60,8 @@ def run(ctx: Context) -> Outcome:
   values rounded) is shown as a collapsible table; scalars as a short details line.
 - **Evidence**: save tool outputs under `ctx.raw_dir` (pass `log_to=` to `core.proc.run`).
   Scratch files go in `ctx.work_dir` (deleted afterwards). The runner creates both folders.
+  Never write anywhere else; a test that must write on another drive uses
+  `core/footprint.py: outside_folder`, which names, records and removes the folder.
 - **Parameters**: no numeric literal in logic except 0, 1, 2, indexes and percent `* 100`
   (`scripts/conventions.py` counts them). Values per level are dicts
   `{"quick": …, "standard": …, "deep": …}`.

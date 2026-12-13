@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from benchtest.core import i18n, registry
-from benchtest.core.i18n import T, catalog, placeholders, render
-from benchtest.core.model import Level, Severity, Status
-from benchtest.core.units import unit_ids
+from benchsuite.core import i18n, registry
+from benchsuite.core.i18n import T, catalog, placeholders, render
+from benchsuite.core.model import Level, Severity, Status
+from benchsuite.core.units import unit_ids
 
-SRC = Path(__file__).resolve().parents[1] / "src" / "benchtest"
+SRC = Path(__file__).resolve().parents[1] / "src" / "benchsuite"
 
 # Keys built at run time from a prefix (an id, an enum value): the prefix is enough to count
 # their catalog entries as used. Each entry says where the dynamic key is built.
@@ -28,9 +28,13 @@ DYNAMIC_PREFIXES = (
     "unit.",  # enums and units (report, cli, units)
     "field.",  # info field / column labels (report/blocks.py label)
     "cli.help.",  # argparse help (cli.py _h)
+    "cli.examples.",  # examples in each command's --help (cli.py _parser)
     "report.col.",
     "compare.col.",
-    "compare.verdict.",  # report tables
+    "compare.verdict.",
+    "compare.from_zero.",  # report tables
+    "fix.",  # resolution guides (report/guides.py)
+    "system.setting.",  # names of Windows settings (domains/system/settings.py)
     "system.finding.",  # domains/system/health.py finding()
     "preflight.status.",
     "preflight.advice.",  # core/preflight.py level and advice kind
@@ -71,7 +75,7 @@ def _constant_strings(node: ast.expr) -> list[str]:
 
 
 def _literal_keys() -> dict[str, str]:
-    """Every string literal passed as the first argument of T(...) in src/, with its file."""
+    """Every string literal passed as the first argument of T(...) or t(...) in src/, with its file."""
     found: dict[str, str] = {}
     for path in SRC.rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -79,7 +83,7 @@ def _literal_keys() -> dict[str, str]:
             if (
                 isinstance(node, ast.Call)
                 and isinstance(node.func, ast.Name)
-                and node.func.id == "T"
+                and node.func.id in ("T", "t")  # t(): the escaped form (report/dashboard.py)
                 and node.args
             ):
                 for key in _constant_strings(node.args[0]):

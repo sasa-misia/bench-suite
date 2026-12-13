@@ -1,0 +1,156 @@
+"""Audio device selection through sounddevice (PortAudio), shared by the portable benchmarks.
+
+Host API preference follows what a DAW would use: ASIO when the PortAudio build has it, then
+WASAPI (exclusive mode first: it bypasses the Windows mixer like a pro driver), then the
+native API of each OS. The chosen API, mode and any rejected mode are recorded in `info`.
+"""
+
+from __future__ import annotations
+
+import importlib
+import sys
+from dataclasses import dataclass
+from types import ModuleType
+from typing import Any
+
+from benchsuite.core.i18n import T, UserText
+from benchsuite.core.model import BenchSkipped, BenchUnsupported
+from benchsuite.parameters.audio import SAMPLE_RATE
+
+HOSTAPI_PREFERENCE = (
+    "ASIO",
+    "Windows WASAPI",
+    "Core Audio",
+    "JACK Audio Connection Kit",
+    "ALSA",
+    "Windows WDM-KS",
+    "Windows DirectSound",
+    "MME",
+)
+WASAPI = "Windows WASAPI"
+KIND_TEXT = {"output": T("audio.kind.output"), "input": T("audio.kind.input")}
+
+
+@dataclass(frozen=True)
+class Endpoint:
+    index: int
+    name: str
+    host_api: str
+    channels: int
+    default_rate: float
+
+
+@dataclass(frozen=True)
+class Mode:
+    label: UserText  # e.g. T("audio.mode.wasapi_exclusive"), or the host API name
+    rate: int
+    extra: Any  # sounddevice extra_settings object or None
+    exclusive: bool
+
+
+def load_sounddevice() -> ModuleType:
+    """The sounddevice module; BenchUnsupported with the fix when it or PortAudio is missing.
+    The Windows and macOS wheels bundle PortAudio; on Linux it is a system library."""
+    try:
+        return importlib.import_module("sounddevice")
+    except OSError as exc:  # sounddevice raises OSError when the PortAudio library is missing
+        reason = (
+            T("audio.devices.unsupported.no_portaudio_linux", error=str(exc))
+            if sys.platform.startswith("linux")
+            else T("audio.devices.unsupported.no_portaudio", error=str(exc))
+        )
+        raise BenchUnsupported(reason) from exc
+    except ImportError as exc:
+        raise BenchUnsupported(
+            T("audio.devices.unsupported.no_sounddevice", error=str(exc))
+        ) from exc
+
+
+def _rank(host_api: str) -> int:
+    return (
+        HOSTAPI_PREFERENCE.index(host_api)
+        if host_api in HOSTAPI_PREFERENCE
+        else len(HOSTAPI_PREFERENCE)
+    )
+
+
+def _endpoint(sd: ModuleType, index: int, kind: str) -> Endpoint:
+    dev = sd.query_devices(index)
+    api = sd.query_hostapis(dev["hostapi"])["name"]
+    return Endpoint(
+        index, dev["name"], api, int(dev[f"max_{kind}_channels"]), float(dev["default_samplerate"])
+    )
+
+
+def find(sd: ModuleType, choice: str, kind: str, host_api: str = "") -> Endpoint:
+    """`kind` is "output" or "input". `choice` is "" (default device), an index or a name part.
+    With `host_api`, only devices of that API are considered."""
+    devices = list(sd.query_devices())
+    apis = [a["name"] for a in sd.query_hostapis()]
+    with_kind = [
+        i
+        for i, d in enumerate(devices)
+        if d[f"max_{kind}_channels"] > 0 and (not host_api or apis[d["hostapi"]] == host_api)
+    ]
+    if choice.strip().isdigit():
+        index = int(choice)
+        if index not in with_kind:
+            raise BenchSkipped(
+                T("audio.devices.skip.no_channels", index=index, kind=KIND_TEXT[kind])
+            )
+        return _endpoint(sd, index, kind)
+    if choice:
+        matches = [i for i in with_kind if choice.lower() in devices[i]["name"].lower()]
+    else:  # the default device of each host API
+        defaults = [a[f"default_{kind}_device"] for a in sd.query_hostapis()]
+        matches = [i for i in with_kind if i in defaults]
+    if not matches:
+        kind_text = KIND_TEXT[kind]
+        raise BenchSkipped(
+            T("audio.devices.skip.not_found", kind=kind_text, choice=choice)
+            if choice
+            else T("audio.devices.skip.no_default", kind=kind_text)
+        )
+    best = min(matches, key=lambda i: (_rank(apis[devices[i]["hostapi"]]), i))
+    return _endpoint(sd, best, kind)
+
+
+def candidate_modes(sd: ModuleType, ep: Endpoint) -> list[Mode]:
+    rates = [SAMPLE_RATE]
+    if round(ep.default_rate) != SAMPLE_RATE:
+        rates.append(round(ep.default_rate))
+    modes: list[Mode] = []
+    if ep.host_api == WASAPI:
+        modes += [
+            Mode(T("audio.mode.wasapi_exclusive"), r, sd.WasapiSettings(exclusive=True), True)
+            for r in rates
+        ]
+        modes.append(Mode(T("audio.mode.wasapi_shared"), round(ep.default_rate), None, False))
+    else:
+        modes += [Mode(ep.host_api, r, None, False) for r in rates]
+    return modes
+
+
+def pick_mode(
+    sd: ModuleType, endpoints: list[tuple[Endpoint, str]], channels: int
+) -> tuple[Mode, list[UserText]]:
+    """First mode all `(endpoint, kind)` accept; returns it and the reasons of the rejected."""
+    rejected: list[UserText] = []
+    for mode in candidate_modes(sd, endpoints[0][0]):
+        try:
+            for ep, kind in endpoints:
+                check = sd.check_output_settings if kind == "output" else sd.check_input_settings
+                check(
+                    device=ep.index,
+                    samplerate=mode.rate,
+                    channels=min(channels, ep.channels),
+                    dtype="float32",
+                    extra_settings=mode.extra,
+                )
+        except sd.PortAudioError as exc:
+            rejected.append(
+                T("audio.devices.rejected_mode", mode=mode.label, rate=mode.rate, error=str(exc))
+            )
+            continue
+        return mode, rejected
+    raise BenchSkipped(T("audio.devices.skip.no_mode", rejected=rejected))

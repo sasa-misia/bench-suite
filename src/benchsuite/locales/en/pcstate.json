@@ -1,0 +1,547 @@
+{
+  "domain": {
+    "pcstate": {
+      "title": "PC state and cleanup",
+      "summary": "What uses resources in the background, what starts at boot, how much space junk files, caches and leftovers take, which programs are no longer used and what the event logs say: with quantified advice. Changes nothing."
+    }
+  },
+  "bench": {
+    "pcstate.processes": {
+      "title": "Background programs (CPU, RAM, disk, GPU)",
+      "what": "Watches every process for a few seconds and adds up, per application, CPU (average and peak, % of the whole machine), private memory, disk I/O and GPU. Assumption: 'system' is what runs from C:\\Windows (or the Defender components) and the kernel pseudo-processes; the rest are apps. The benchmark's own process is excluded."
+    },
+    "pcstate.startup": {
+      "title": "Startup programs and boot duration",
+      "what": "Lists what starts at logon or boot (Run keys, Startup folders, scheduled tasks, non-Microsoft services) with the Task Manager state, the publisher and whether the file still exists (orphan entries = leftovers), and the duration of the last boots with the programs that slowed them down (requires administrator)."
+    },
+    "pcstate.disk_usage": {
+      "title": "Space used: junk files, caches and leftovers",
+      "what": "Measures (read-only, with time limits) temporary files, the Windows Update cache, dumps, the recycle bin, browser and developer-tool caches, and looks for possible leftovers of uninstalled programs (heuristic on folder names). A partial value is shown as a minimum, never as a total."
+    },
+    "pcstate.events": {
+      "title": "Health signals from the event logs",
+      "what": "WHEA hardware errors, blue screens, disk errors, unexpected shutdowns, app and service crashes over the last days, plus the time since the last restart, pending restarts and the date of the last Windows update."
+    },
+    "pcstate.programs": {
+      "title": "Installed programs and last use",
+      "what": "Inventory of the installed programs (Microsoft Store included) with their size and last use estimated from UserAssist, Prefetch (administrator only) and running processes. Heuristic: a program started only by other programs may leave no trace; plugins and libraries without executables cannot be judged. Runtimes and drivers are marked as dependencies not to remove."
+    },
+    "pcstate.anomalies": {
+      "title": "Unusual processes and settings",
+      "what": "Looks for signs of unwanted software: Windows process names used from the wrong folder, altered or untrusted signatures, programs running from temporary folders, coin-miner or hidden-download commands, and settings that malware often changes (logon shell, hosts file, injected libraries, WMI). It lists facts to check and their usual innocent explanations: it is not an antivirus, it stops nothing and sends nothing anywhere."
+    }
+  },
+  "field": {
+    "categories": "Categories",
+    "category": "Category",
+    "kind": "Kind",
+    "advice": "Advice",
+    "sizes": "Sizes",
+    "possible_leftovers": "Possible leftovers",
+    "leftover_rule": "Leftover rule",
+    "leftovers_not_measured": "Leftovers not measured",
+    "leftovers_unreadable": "Unreadable leftover folders",
+    "profile_folders": "User profile folders",
+    "profile_subfolders": "User profile subfolders",
+    "profile_scan": "User profile scan",
+    "window_days": "Window (days)",
+    "last_boot": "Last boot",
+    "days_since_boot": "Days since boot",
+    "pending_reboot": "Pending restart",
+    "last_windows_update": "Last Windows update",
+    "crashing_apps": "Crashing apps",
+    "crashes": "Crashes",
+    "last_seen": "Last seen",
+    "modules": "Modules",
+    "failing_services": "Services with errors",
+    "failures": "Errors",
+    "event_ids": "Event ids",
+    "disk_error_events": "Disk error events",
+    "partial_rankings": "Partial rankings",
+    "cpu_convention": "CPU convention",
+    "system_rule": "System rule",
+    "excluded_processes": "Excluded",
+    "top_apps": "Top apps",
+    "top_system_apps": "Top system processes",
+    "running_third_party_services": "Running third-party services",
+    "app_class": "Class",
+    "processes": "Processes",
+    "cpu_avg_pct": "CPU avg (%)",
+    "cpu_peak_pct": "CPU peak (%)",
+    "ram_gb": "RAM (GB)",
+    "io_mb_s": "Disk I/O (MB/s)",
+    "gpu_pct": "GPU (%)",
+    "start_type": "Start type",
+    "ram_mb": "RAM (MB)",
+    "startup_entries": "Startup entries",
+    "startup_services": "Startup services",
+    "microsoft_entries": "Microsoft entries",
+    "state_rule": "State rule",
+    "microsoft_rule": "Microsoft rule",
+    "boot_main_path_s": "Boot main phase (s)",
+    "boot_post_boot_s": "Boot post-boot phase (s)",
+    "boot_median_s": "Boot median (s)",
+    "boot_slowdowns": "Boot slowdowns",
+    "origin": "Origin",
+    "file_exists": "File exists",
+    "delay_ms": "Delay (ms)",
+    "times": "Times",
+    "programs": "Programs",
+    "heuristic": "Heuristic",
+    "dependencies": "Dependencies",
+    "userassist_entries": "UserAssist entries",
+    "prefetch_entries": "Prefetch entries",
+    "last_used": "Last used",
+    "usage_source": "Usage source",
+    "signals": "Signals",
+    "installed": "Installed",
+    "to_check": "Programs to check",
+    "reasons": "Why",
+    "signer": "Signed by",
+    "parent": "Started by",
+    "pid": "PID",
+    "sha256": "SHA-256",
+    "processes_checked": "Processes checked",
+    "command_not_readable": "Processes with an unreadable command",
+    "unsigned_paths": "Programs without signature"
+  },
+  "pcstate": {
+    "common": {
+      "join": "{first}; {second}",
+      "not_available": "n/a",
+      "not_readable": "not readable",
+      "unknown": "unknown",
+      "at_least_gb": "≥ {gb}",
+      "finding": {
+        "partial": {
+          "message": "{count} items could not be read: the related values are missing, not zero",
+          "recommendation_admin": "Run as administrator for a complete scan.",
+          "recommendation_permissions": "Check the permissions of the folders or registry keys listed.",
+          "source": "Read errors collected during the scan"
+        }
+      }
+    },
+    "scan": {
+      "cap": {
+        "entries": "entries",
+        "time": "time"
+      },
+      "partial": "partial scan ({cap} limit): minimum value",
+      "root_unreadable": "folder not readable: minimum value",
+      "unreadable": "{count} folders/files not readable",
+      "cloud_only": "{count} online-only files excluded"
+    },
+    "processes": {
+      "memory": {
+        "windows": "private memory (commit) per process, like the 'Memory' column of Task Manager",
+        "rss": "RSS (resident memory, includes shared libraries)"
+      },
+      "class": {
+        "system": "system",
+        "app": "app",
+        "unclassified": "not classifiable"
+      },
+      "progress": {
+        "observing": "watching the processes for {seconds:.0f} s"
+      },
+      "metric": {
+        "background_apps": "Non-system apps running",
+        "background_cpu_pct": "CPU used by non-system apps",
+        "background_ram_gb": "RAM used by non-system apps",
+        "cpu_note": "{snapshots} snapshots over {seconds:.0f} s; % of the whole CPU (all cores = 100%)"
+      },
+      "info": {
+        "cpu_convention": "% of the whole machine: all logical cores = 100% (like Task Manager)",
+        "system_rule": "assumption: an executable under {roots} or a kernel pseudo-process = operating system",
+        "excluded": "the benchmark process and its children ({pids} pids); other processes of the suite (python, 7z, ffmpeg…) started by other sessions stay visible",
+        "gpu_read": "read (GPU Engine counters)",
+        "gpu_unavailable": "not available"
+      },
+      "finding": {
+        "heavy_app": {
+          "message": "{app} ({processes} processes, non-system) uses resources in the background",
+          "message_unclassified": "{app} ({processes} processes, not classifiable: path not readable) uses resources in the background",
+          "evidence": "average CPU {cpu}% (peak {cpu_peak}%) of the whole machine, private RAM {ram_gb} GB, disk I/O {io} MB/s; publisher: {publisher}; path: {path}",
+          "advice_cpu": "Close it when not needed or turn off its background mode",
+          "advice_ram": "Close it or reduce its open tabs/windows (the RAM it holds is missing for other programs)",
+          "advice_io": "Check whether it is syncing, indexing or scanning files",
+          "advice_unknown_publisher": "Unknown publisher: check what it is (path) and run an anti-malware scan",
+          "advice_startup": "If it starts at logon, disable it in Task Manager > Startup apps.",
+          "source": "parameters/pcstate.py: APP_CPU_WARN_PCT/APP_RAM_WARN_GB/APP_IO_WARN_MBPS (maintainer decision 2026-12-13)"
+        },
+        "not_evaluated": {
+          "message": "{count} non-system apps not evaluated: CPU, RAM and disk I/O all unreadable (access denied)",
+          "recommendation": "Run as administrator to measure them; until then they are neither heavy nor light.",
+          "source": "psutil: AccessDenied on cpu_times, memory_info and io_counters"
+        },
+        "unclassified": {
+          "message": "{count} programs with an unreadable path: not classified as system or app",
+          "recommendation": "Run as administrator to read their path.",
+          "source": "psutil Process.exe(): AccessDenied"
+        },
+        "background_load": {
+          "message": "High background load: {apps} non-system apps use {cpu:.1f}% of the CPU and {ram_gb:.1f} GB of RAM ({ram_pct:.0f}%)",
+          "evidence": "Thresholds: CPU {cpu}%, RAM {ram}% of the installed memory",
+          "recommendation": "Close the listed apps before benchmarks, real-time audio sessions or games: they steal cycles and memory and cause stutters and dropouts. Turn off the automatic start of those not always needed.",
+          "source": "parameters/pcstate.py: BACKGROUND_CPU_WARN_PCT/BACKGROUND_RAM_WARN_PCT"
+        }
+      }
+    },
+    "startup": {
+      "unsupported": "system {os} not supported",
+      "advice": {
+        "where_to_disable": "Task Manager > Startup apps (or Settings > Apps > Startup): disable what is not needed right at logon; services from services.msc only if you know what they are for."
+      },
+      "source": {
+        "service": "automatic service",
+        "task": "scheduled task ({triggers})",
+        "folder_user": "Startup folder (user)",
+        "folder_all_users": "Startup folder (all users)",
+        "autostart_user": "user autostart",
+        "autostart_system": "system autostart"
+      },
+      "state": {
+        "enabled": "enabled",
+        "disabled": "disabled",
+        "unknown": "unknown"
+      },
+      "exists": {
+        "yes": "yes",
+        "no": "NO (leftover)",
+        "unknown": "n/a"
+      },
+      "metric": {
+        "boot_last_s": "Duration of the last Windows boot",
+        "boot_last_note": "event 100 BootTime, single sample",
+        "boot_recent_s": "Boot duration (recent boots)",
+        "boot_recent_note": "{boots} recent boots, median",
+        "startup_items": "Non-Microsoft programs at startup (enabled)",
+        "startup_broken": "Startup entries pointing to missing files",
+        "startup_services": "Non-Microsoft services with automatic start"
+      },
+      "info": {
+        "state_rule": "state as in Task Manager (StartupApproved key: even first byte = enabled, absent = enabled; documented assumption); scheduled tasks without a state are 'unknown'",
+        "microsoft_rule": "publisher (file CompanyName) containing 'Microsoft'; services: executable outside Windows and not Microsoft"
+      },
+      "finding": {
+        "many_items": {
+          "message": "{count} non-Microsoft programs start at logon or boot",
+          "source": "parameters/pcstate.py: STARTUP_MANY_ITEMS = {threshold}"
+        },
+        "broken_items": {
+          "message": "{count} startup entries point to missing files (leftovers of uninstalled programs)",
+          "recommendation": "Disable them in Task Manager > Startup apps; with Autoruns (Sysinternals) they can be deleted after checking.",
+          "source": "Target file missing on disk"
+        },
+        "slow_boot": {
+          "message": "Slow last boot: {seconds:.0f} s",
+          "evidence": "main phase {main} s, post-boot {post} s; median of the last {boots} boots {median:.0f} s",
+          "source": "Event 100 Diagnostics-Performance; threshold BOOT_SLOW_S = {threshold}"
+        },
+        "boot_slowed_by": {
+          "message": "{count} programs/drivers/services slowed down the boot",
+          "recommendation": "Update the listed items or remove them from startup; update drivers from the PC maker's website.",
+          "source": "Events 101-110 Diagnostics-Performance (DegradationTime); threshold BOOT_ITEM_DELAY_WARN_MS = {threshold}"
+        }
+      }
+    },
+    "disk_usage": {
+      "progress": {
+        "category": "measuring {category}",
+        "leftovers": "looking for possible leftovers of uninstalled programs",
+        "profile": "measuring the user profile folders"
+      },
+      "kind": {
+        "junk": "reclaimable",
+        "info": "informative"
+      },
+      "note": {
+        "partial": "≥ (partial scan or unreadable folders: minimum value)",
+        "junk_only": "sum of the reclaimable categories only",
+        "absent": "not present",
+        "leftovers": "heuristic; only folders ≥ {min_mb:.0f} MB or of partially measured size",
+        "leftovers_partial": "heuristic; only folders ≥ {min_mb:.0f} MB or of partially measured size; some folders capped, unreadable or not measured in time: minimum value"
+      },
+      "item": "{name}: {size} GB",
+      "leftover_rule": "possible leftovers: folder whose name (lowercase, letters and digits only) does not equal, contain or appear in the name, publisher, first word or install folders of any installed program (substrings only from {min_len} characters); Windows/shared folders and those with programs in use, at startup or services are excluded. Heuristic: check before deleting.",
+      "metric": {
+        "reclaimable_gb": "Reclaimable space (temporary files, caches, recycle bin…)",
+        "leftovers_gb": "Possible leftovers of uninstalled programs (heuristic)",
+        "system_free_gb": "Free space on the system disk"
+      },
+      "info": {
+        "sizes": "logical file size (like 'Size' in File Explorer); links and junctions not followed; OneDrive online-only files excluded",
+        "leftovers_not_measured": "{count} folders beyond the maximum scan time",
+        "profile_scan": "{notes}; total {size} GB",
+        "scan_complete": "complete scan"
+      },
+      "category": {
+        "temp_user": "User temporary files (%TEMP%)",
+        "temp_windows": "Windows temporary files",
+        "windows_update": "Windows Update downloads",
+        "delivery_optimization": "Delivery Optimization cache",
+        "crash_dumps": "Crash dumps",
+        "error_reports": "Windows Error Reporting (WER)",
+        "thumbnails": "Thumbnail and icon cache",
+        "browser_cache": "Browser caches",
+        "dev_npm": "npm cache",
+        "dev_pip": "pip cache",
+        "dev_uv": "uv cache",
+        "dev_yarn": "Yarn cache",
+        "dev_pnpm": "pnpm store",
+        "dev_nuget": "NuGet packages",
+        "dev_gradle": "Gradle cache",
+        "dev_maven": "Local Maven repository",
+        "dev_cargo": "Cargo registry",
+        "windows_old": "Previous Windows installation (Windows.old)",
+        "downloads": "Downloads folder",
+        "hibernation": "Hibernation file (hiberfil.sys)",
+        "pagefile": "Paging and swap files",
+        "virtual_disks": "Docker/WSL virtual disks",
+        "trash": "Trash",
+        "user_cache_linux": "User cache (~/.cache: browsers, pip, uv, thumbnails…)",
+        "user_cache_darwin": "User cache (~/Library/Caches)",
+        "temp_system": "/tmp folder (shared)",
+        "recycle_bin": "Recycle Bin"
+      },
+      "advice": {
+        "temp_files": "Settings > System > Storage > Temporary files; turn on Storage Sense for automatic cleanup.",
+        "browser": "From the browser settings: Clear browsing data > only 'Cached images and files' (not history, cookies or passwords). It builds up again with use.",
+        "downloads": "Review and move or delete what is not needed.",
+        "downloads_windows": "Review and move or delete what is not needed: it is not junk to clear automatically.",
+        "user_cache": "Can be cleared with programs closed; for pip/uv use `pip cache purge` / `uv cache clean`.",
+        "clear_with": "Clear with `{command}` (packages are downloaded again when needed).",
+        "windows_update": "Disk Cleanup (cleanmgr) as administrator > Clean up system files, item 'Windows Update Cleanup'; or Settings > System > Storage > Temporary files.",
+        "delivery_optimization": "Settings > System > Storage > Temporary files > 'Delivery Optimization Files'.",
+        "crash_dumps": "Disk Cleanup (cleanmgr) as administrator > Clean up system files, items 'System error memory dump files'; or Settings > System > Storage > Temporary files. If there are recent minidumps, see pcstate.events (blue screens) first.",
+        "error_reports": "Disk Cleanup (cleanmgr) as administrator > Clean up system files, item 'Windows error reports'; or Settings > System > Storage > Temporary files.",
+        "thumbnails": "Disk Cleanup > 'Thumbnails'. Windows rebuilds it when it opens folders.",
+        "gradle_windows": "Run `gradle --stop`, then delete ~/.gradle/caches (packages are downloaded again when needed).",
+        "gradle_portable": "Delete ~/.gradle/caches (packages are downloaded again when needed).",
+        "windows_old": "Settings > System > Storage > Temporary files > 'Previous Windows installation(s)' (afterwards you can no longer go back to the previous version).",
+        "hibernation": "Needed by hibernation and fast startup; `powercfg /h off` (as administrator) removes it but turns both off.",
+        "pagefile": "Managed by Windows: leave it automatic.",
+        "virtual_disks": "They grow and do not shrink by themselves: `docker system prune`, then compact the vhdx (Optimize-VHD or diskpart) with WSL shut down.",
+        "trash_linux": "Empty the trash from the file manager.",
+        "trash_darwin": "Empty the Trash from the Finder.",
+        "temp_system": "Cleared at restart on most distributions.",
+        "recycle_bin": "Empty the Recycle Bin (right click on its icon > Empty Recycle Bin) after checking it."
+      },
+      "finding": {
+        "reclaimable_space": {
+          "message": "{size} GB reclaimable in temporary files, caches and recycle bin",
+          "recommendation": "Follow the advice per category below, starting from the largest.",
+          "source": "parameters/pcstate.py: RECLAIMABLE_WARN_GB = {threshold}"
+        },
+        "junk": {
+          "evidence": "{files} files in {path}",
+          "evidence_notes": "{files} files in {path}; {notes}",
+          "source": "Folder measurement; threshold JUNK_FINDING_MIN_GB = {threshold}"
+        },
+        "possible_leftovers": {
+          "message": "Possible leftovers of uninstalled programs: {count} folders, {size} GB",
+          "recommendation": "Check them one by one: if the program is no longer installed (Settings > Apps > Installed apps) and the folder holds no data of its own (projects, saves, licences), it can be deleted by hand. When in doubt, leave it."
+        },
+        "low_free_space": {
+          "message": "System disk almost full: {free_gb:.1f} GB free ({pct:.0f}%)",
+          "evidence": "{gb:.1f} GB reclaimable found by the scan",
+          "recommendation": "Free space starting from the largest categories: below 10% Windows Update and SSDs slow down.",
+          "source": "parameters/system.py: SYSTEM_FREE_WARN_PCT (same threshold as system.inventory)"
+        }
+      }
+    },
+    "events": {
+      "unsupported": "reading the event logs is available only on Windows",
+      "progress": {
+        "reading": "reading the event logs of the last {days} days"
+      },
+      "at_least": "at least {count}",
+      "source": "Windows event logs (System/Application), last {days} days; {detail}",
+      "source_capped": "Windows event logs (System/Application), last {days} days; {detail}; reading limit of {cap} events per query reached: counts are minimums",
+      "metric": {
+        "whea_errors": "WHEA hardware errors",
+        "bsod_count": "Blue screens (BugCheck)",
+        "disk_errors": "Disk/storage errors",
+        "unexpected_shutdowns": "Unexpected shutdowns (Kernel-Power 41)",
+        "app_crashes": "Application crashes",
+        "service_failures": "Service errors"
+      },
+      "note": {
+        "window": "last {days} days",
+        "window_capped": "last {days} days (reading limit of {cap} events reached: minimum value)"
+      },
+      "reboot_reason": {
+        "cbs": "Windows components (CBS RebootPending)",
+        "windows_update": "Windows Update (RebootRequired)",
+        "file_rename": "files to replace at restart (PendingFileRenameOperations)"
+      },
+      "info": {
+        "no_pending_reboot": "no",
+        "not_readable": "not readable",
+        "partial_rankings": "the rankings of {categories} come from a list truncated at {cap} events: partial"
+      },
+      "finding": {
+        "whea_errors": {
+          "message": "{count} WHEA hardware errors ({uncorrected} uncorrected)",
+          "recommendation": "They point to faults or instability of CPU, RAM or PCIe: run the memory test (mdsched), update the BIOS and chipset drivers, remove overclock/XMP if any and check the temperatures.",
+          "source": "WHEA-Logger (Windows Hardware Error Architecture)"
+        },
+        "bsod": {
+          "message": "{count} blue screens (BugCheck) in the last {days} days",
+          "recommendation": "Update drivers (graphics, network, chipset) and BIOS; run mdsched and `sfc /scannow`; the minidumps in C:\\Windows\\Minidump name the faulty driver.",
+          "source": "WER-SystemErrorReporting 1001"
+        },
+        "disk_errors": {
+          "message": "{count} disk/storage errors logged",
+          "recommendation": "Harddisk0 is usually the system disk; other numbers are often external disks or card readers (an error there concerns that device). Make a backup right away; check the SMART status (system.inventory or the maker's tool), run `chkdsk C: /scan`, update the SSD firmware and the controller drivers.",
+          "source": "parameters/pcstate.py: DISK_ERROR_EVENTS (sources cited there)"
+        },
+        "unexpected_shutdowns": {
+          "message": "{count} unexpected shutdowns (Kernel-Power 41)",
+          "recommendation": "If they are not shutdowns forced with the power button: check the power supply/battery, temperatures and stability (drivers, RAM).",
+          "source": "threshold KERNEL_POWER_WARN_COUNT = {threshold}"
+        },
+        "app_crashes": {
+          "message": "{count} apps crash repeatedly",
+          "message_partial": "{count} apps crash repeatedly (ranking from a truncated event list: partial)",
+          "recommendation": "Update or reinstall the listed apps; if the module is a driver or a plugin, update that.",
+          "source": "Application Error 1000; threshold APP_CRASH_WARN_COUNT = {threshold}"
+        },
+        "service_failures": {
+          "message": "{count} services with start errors or unexpected stops",
+          "message_partial": "{count} services with start errors or unexpected stops (from a truncated event list: partial)",
+          "recommendation": "A service that cannot find its file is often a leftover of an uninstalled program (see pcstate.startup); for the others, update the related program.",
+          "source": "Service Control Manager (parameters/pcstate.py: SCM_FAILURE_IDS)"
+        },
+        "pending_reboot": {
+          "message": "Restart pending",
+          "recommendation": "Restart (Start > Power > Restart, not 'Shut down': with fast startup it does not complete the updates).",
+          "source": "Registry keys of Component Based Servicing, Windows Update and Session Manager"
+        },
+        "long_uptime": {
+          "message": "PC on (without restart) for {days:.0f} days",
+          "evidence": "threshold {threshold} days",
+          "recommendation": "Restart periodically: it frees memory and applies updates and drivers.",
+          "source": "psutil.boot_time(); parameters/pcstate.py: UPTIME_WARN_DAYS"
+        },
+        "stale_updates": {
+          "message": "Last Windows update installed {days} days ago",
+          "recommendation": "Settings > Windows Update > Check for updates.",
+          "source": "Get-HotFix (Win32_QuickFixEngineering); threshold UPDATE_STALE_DAYS = {threshold}"
+        }
+      }
+    },
+    "programs": {
+      "unsupported": "inventory of programs and usage traces available only on Windows",
+      "progress": {
+        "examining": "examining {count} installed programs"
+      },
+      "heuristic": "Heuristic: last use = the newest of UserAssist (starts from Start/taskbar/File Explorer), Prefetch (every start, administrator only) and 'running now'; the modification date of the executables is weak evidence (updates write them too). A program started only by other programs, from the terminal or by services may leave no trace; plugins and libraries without executables are 'not verifiable'. Check before uninstalling.",
+      "verdict": {
+        "dependency": "dependency/driver: do not remove",
+        "used": "used",
+        "background": "active at startup/in background",
+        "unused": "candidate: not used for {days} days",
+        "never": "candidate: no use detected",
+        "recent_install": "uncertain: recently installed",
+        "recent_files": "uncertain: files recently modified",
+        "unknown_folder": "not verifiable: unknown folder",
+        "no_exe": "not verifiable: no executable (plugin, library or content)",
+        "not_scanned": "not verifiable: folder missing, unreadable or not examined in time"
+      },
+      "usage": {
+        "running": "running now",
+        "shortcut": "{source} (shortcut)"
+      },
+      "signal": {
+        "startup": "startup",
+        "running": "running now"
+      },
+      "size_source": {
+        "registry": "registry (EstimatedSize)",
+        "measured": "measured",
+        "measured_partial": "measured (minimum value: partial scan)",
+        "not_scanned": "folder not examined (time limit reached)"
+      },
+      "metric": {
+        "programs_count": "Installed programs",
+        "programs_size_gb": "Space of the installed programs",
+        "size_note": "{count} programs without a known size: minimum value",
+        "unused_programs": "Programs without use for {days} days",
+        "unused_programs_gb": "Space of the programs without use for {days} days",
+        "heuristic_note": "heuristic"
+      },
+      "info": {
+        "dependencies": "'{label}': name or publisher recognised as a runtime, driver or shared component (list in parameters/pcstate.py)",
+        "prefetch_unreadable": "not readable (administrator required)",
+        "sizes": "EstimatedSize declared by the installer, otherwise measured on the folder"
+      },
+      "finding": {
+        "unused": {
+          "message": "{count} programs without signs of use in the last {days} days ({size_gb:.1f} GB)",
+          "item": "{name} ({size_gb:.2f} GB, {state})",
+          "recommendation": "Consider uninstalling them from Settings > Apps > Installed apps. First check that it is not a driver, a runtime or a component required by other programs (the recognised ones are marked 'dependency/driver').",
+          "source": "{heuristic} Threshold UNUSED_DAYS = {days} (maintainer decision 2026-12-13)."
+        },
+        "prefetch_denied": {
+          "message": "Prefetch not readable: the use of programs started without File Explorer is not visible",
+          "recommendation": "Run as administrator for more complete usage dates.",
+          "source": "C:\\Windows\\Prefetch is readable by administrators only"
+        }
+      }
+    },
+    "anomalies": {
+      "progress": {
+        "processes": "looking at the running programs",
+        "signatures": "checking their digital signatures and the sensitive settings"
+      },
+      "no_signer": "none",
+      "metric": {
+        "to_check": "Programs to check",
+        "to_check_note": "0 does not prove that the PC is clean",
+        "unsigned": "Running programs without a digital signature"
+      },
+      "process": {
+        "message": "{name} deserves a check: {reasons}",
+        "evidence": "PID {pid}, started by {parent}, signature: {signer}, file: {path}",
+        "recommendation": "If you do not recognise the program, scan the file with your antivirus before doing anything else. Its SHA-256 is in the table: you can look it up on virustotal.com without uploading the file. Do not delete files in the Windows folder by hand.",
+        "source": "Signals from MITRE ATT&CK (T1036, T1059, T1204, T1496)"
+      },
+      "signal": {
+        "masquerade": "uses the Windows name {name} but runs from another folder",
+        "lookalike": "its name is almost identical to {real}, a Windows process",
+        "altered": "the file was changed after it was signed",
+        "not_trusted": "the signature is not trusted by Windows",
+        "unsigned": "no digital signature",
+        "unsigned_busy": "not signed and uses {cpu:.0f}% of the CPU",
+        "unsigned_listening": "not signed and reachable from the network (ports {ports})",
+        "unsigned_autostart": "not signed and starts with the PC",
+        "unusual_folder": "runs from a temporary or download folder (installers do it too)",
+        "double_extension": "its name hides the real extension (like document.pdf.exe)",
+        "file_gone": "its file no longer exists (also normal after an update)",
+        "hidden": "its file is hidden",
+        "from_document": "a command started by {parent}: documents do not normally do this",
+        "coin_miner": "its command looks like a cryptocurrency miner",
+        "script_from_web": "runs a script directly from the Internet",
+        "download_and_run": "downloads code and runs it",
+        "encoded_command": "its command is encoded (some legitimate tools do it too)"
+      },
+      "setting": {
+        "shell": "Windows does not start the normal desktop at logon",
+        "userinit": "An additional program runs at every logon (Userinit)",
+        "appinit": "A library is injected into every program (AppInit_DLLs)",
+        "debugger": "Starting some programs launches another one in their place",
+        "hosts": "The hosts file redirects update or antivirus sites",
+        "wmi": "A command runs by itself on system events (permanent WMI subscription)",
+        "proxy": "Internet traffic goes through a proxy",
+        "proxy_recommendation": "Normal on company networks or with some VPNs. If you did not set it: Settings > Network & Internet > Proxy.",
+        "recommendation": "Some administration, privacy or development tools do this on purpose. If you do not know why it is there, run a full antivirus scan (Microsoft Defender: also the offline scan).",
+        "source": "Normal Windows values; MITRE ATT&CK T1546, T1547, T1565"
+      },
+      "detections": {
+        "message": "Microsoft Defender recorded {count} threat detections",
+        "recommendation": "Check that they were removed: Windows Security > Protection history."
+      }
+    }
+  }
+}

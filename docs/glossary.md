@@ -26,8 +26,17 @@ A running program that is not part of the operating system: on Windows an execut
 `C:\Windows` (and Defender's folders), not a kernel pseudo-process. A heuristic stated in the
 report; what it cannot classify is shown as "non classificabile".
 
-Where: `pcstate.processes`. Defined in: `src/benchtest/domains/pcstate/common.py`,
+Where: `pcstate.processes`. Defined in: `src/benchsuite/domains/pcstate/common.py`,
 `process_logic.py`; folder lists in `parameters/pcstate.py`.
+
+### Anomaly signal
+
+A fact about a running program that has an innocent explanation but is also typical of unwanted
+software, with a weight (strong, medium, weak). Only strong signals, or two medium ones, become
+a warning. Never called malware; command lines are matched but never stored or shown.
+
+Where: `pcstate.anomalies`. Defined in: `src/benchsuite/domains/pcstate/anomalies_logic.py`,
+weights in `parameters/anomalies.py`.
 
 ## B
 
@@ -37,7 +46,7 @@ One measured question about real use, with id `<domain>.<name>` (e.g. `audio.dsp
 metrics, info and findings, or a status saying why it did not.
 
 Where: `bench list`, reports, `run.json` `results[].bench_id`.
-Defined in: `src/benchtest/core/model.py` (`Benchmark`) · See: [adding a benchmark](adding-a-benchmark.md).
+Defined in: `src/benchsuite/core/model.py` (`Benchmark`) · See: [adding a benchmark](adding-a-benchmark.md).
 
 ## C
 
@@ -47,7 +56,7 @@ The state of the machine measured right before a benchmark: background CPU load,
 runner had to wait for a quiet machine, power source, battery, available RAM.
 
 Where: report ("Condizioni"), `run.json` `results[].conditions`.
-Defined in: `src/benchtest/core/conditions.py`.
+Defined in: `src/benchsuite/core/conditions.py`.
 
 ## D
 
@@ -56,15 +65,8 @@ Defined in: `src/benchtest/core/conditions.py`.
 An area of real use grouping benchmarks (system, cpu, memory, storage, audio, gpu, render,
 data, dev, ai, network). Each is a package discovered automatically.
 
-Where: `--domains`, report sections. Defined in: `src/benchtest/core/registry.py` (`DomainInfo`) ·
+Where: `--domains`, report sections. Defined in: `src/benchsuite/core/registry.py` (`DomainInfo`) ·
 See: [domains](domains.md).
-
-### Domain index
-
-In a comparison, the geometric mean of the per-metric goodness ratios of one domain versus the
-reference run (> 1 = better). Not a score of absolute quality.
-
-Where: comparison report. Defined in: `src/benchtest/report/compare.py`.
 
 ## F
 
@@ -73,7 +75,25 @@ Where: comparison report. Defined in: `src/benchtest/report/compare.py`.
 An objective observation that flags a problem or explains a result, with severity
 (`info`, `warning`, `critical`), evidence, recommendation and the source of its threshold.
 
-Where: report "Problemi e osservazioni", `run.json` `findings`. Defined in: `src/benchtest/core/model.py`.
+Where: report "Problemi e osservazioni", `run.json` `findings`. Defined in: `src/benchsuite/core/model.py`.
+
+### Footprint
+
+The folders a run touches: `.bench` and its temporary folder (`temp-safe-to-delete`), which moves
+to the internal disk when `.bench` is on an external drive (USB, SD, network).
+
+Where: terminal at start and end of a run, `run.json` `meta.preflight.storage`, `bench clean`.
+Defined in: `src/benchsuite/core/footprint.py`, `core/drives.py`.
+
+## G
+
+### Guide (guida)
+
+How to solve one kind of problem: why it happens, steps, how to go back, which benchmarks verify
+the fix. One guide answers several findings; other findings of the run appear as possible causes.
+
+Where: report "Cosa sistemare". Defined in: `src/benchsuite/report/guides.py`, texts in
+`locales/<lang>/guides.json`.
 
 ## L
 
@@ -82,7 +102,7 @@ Where: report "Problemi e osservazioni", `run.json` `findings`. Defined in: `src
 Depth of a run: `quick` (health check, minutes, no large downloads), `standard` (the reference
 comparison between PCs), `deep` (sustained loads, large downloads). Each includes the lower ones.
 
-Where: `--level`, run folder name. Defined in: `src/benchtest/core/model.py` (`Level`).
+Where: `--level`, run folder name. Defined in: `src/benchsuite/core/model.py` (`Level`).
 
 ## M
 
@@ -91,7 +111,7 @@ Where: `--level`, run folder name. Defined in: `src/benchtest/core/model.py` (`L
 One measured quantity of a benchmark: stable `key`, unit from the units registry, direction
 (`higher`/`lower` is better, or `info`), samples and their summary.
 
-Where: report tables, `run.json` `metrics`. Defined in: `src/benchtest/core/model.py` · units in `core/units.py`.
+Where: report tables, `run.json` `metrics`. Defined in: `src/benchsuite/core/model.py` · units in `core/units.py`.
 
 ## N
 
@@ -100,7 +120,7 @@ Where: report tables, `run.json` `metrics`. Defined in: `src/benchtest/core/mode
 The smallest relative difference (3%) a comparison reports as a real change, together
 with non-overlapping confidence intervals of the medians.
 
-Where: comparison "≈". Defined in: `src/benchtest/parameters/stats.py` (`NOISE_FLOOR_PCT`).
+Where: comparison "≈". Defined in: `src/benchsuite/parameters/stats.py` (`NOISE_FLOOR_PCT`).
 
 ## P
 
@@ -110,7 +130,7 @@ Folders in AppData, ProgramData or Program Files whose name matches no installed
 publisher, install folder) and that hold no running program or service. A heuristic: listed to
 check by hand, never counted as reclaimable space.
 
-Where: `pcstate.disk_usage`. Defined in: `src/benchtest/domains/pcstate/leftovers.py`.
+Where: `pcstate.disk_usage`. Defined in: `src/benchsuite/domains/pcstate/leftovers.py`.
 
 ### Last use (ultimo utilizzo)
 
@@ -118,33 +138,49 @@ When a program was last started, from evidence labelled by source: UserAssist (S
 Explorer launches), Prefetch (admin only), running now; the newest change of its .exe files is
 weak evidence only. A program without evidence is a removal *candidate*, never a certainty.
 
-Where: `pcstate.programs`. Defined in: `src/benchtest/domains/pcstate/programs_logic.py`, `userassist.py`.
+Where: `pcstate.programs`. Defined in: `src/benchsuite/domains/pcstate/programs_logic.py`, `userassist.py`.
 
 ## R
+
+### Reference run (run di riferimento)
+
+The run that counts as 100 in the scores, one per level, saved in `.bench/config.json`. The first
+full run of a level becomes it by itself and says so; `bench config reference <run>` changes it.
+
+Where: reports. Defined in: `src/benchsuite/report/peers.py`.
 
 ### Run
 
 One execution of `bench run`: a folder `.bench/results/<host>/<date>_<time>_<level>[_label]/`
 with `run.json`, reports, logs and raw evidence.
 
-Where: `bench runs`, `compare latest previous`. Defined in: `src/benchtest/core/results.py` ·
+Where: `bench runs`, `compare latest previous`. Defined in: `src/benchsuite/core/results.py` ·
 See: [results format](results-format.md).
 
 ## S
+
+### Score (punteggio)
+
+100 × the geometric mean of the goodness ratios to the reference run: per benchmark, then per
+domain, then overall (120 = 20% better). Never absolute. Domains about the state of the PC have
+no score; the network has one but stays out of the overall score.
+
+Where: report and comparison. Defined in: `src/benchsuite/report/score.py` ·
+See: [decision 0004](decisions/0004-relative-scores.md).
 
 ### Status
 
 Outcome of a benchmark: `ok`, `skipped` (precondition missing: download declined, no device),
 `unsupported` (impossible on this platform/hardware), `failed` (it broke; error attached).
 
-Where: report, `run.json`. Defined in: `src/benchtest/core/model.py` (`Status`).
+Where: report, `run.json`. Defined in: `src/benchsuite/core/model.py` (`Status`).
 
 ### Summary (median, CI, CV, unstable)
 
-Statistics of a metric's samples: median (headline value), 95% confidence interval of the mean
-(Student t), coefficient of variation; "unstable" when CV > 5%.
+Statistics of a metric's samples: median (headline value), 95% confidence interval of the
+median, coefficient of variation; "unstable" when CV > 5%.
 
-Where: report "Dispersione". Defined in: `src/benchtest/core/stats.py`, thresholds in `parameters/stats.py`.
+Where: report "Dispersione". Defined in: `src/benchsuite/core/stats.py`, thresholds in `parameters/stats.py`.
 
 ## T
 
@@ -153,6 +189,6 @@ Where: report "Dispersione". Defined in: `src/benchtest/core/stats.py`, threshol
 An external program or data file (7-Zip, DiskSpd, a GGUF model…) pinned by version and SHA-256,
 downloaded into `.bench/tools/<id>/<version>/`.
 
-Where: `bench list`, `bench fetch`, download prompt. Defined in: `src/benchtest/core/model.py`
+Where: `bench list`, `bench fetch`, download prompt. Defined in: `src/benchsuite/core/model.py`
 (`ToolSpec`, `Asset`), `core/fetch.py`.
 

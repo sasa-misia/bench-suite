@@ -24,7 +24,7 @@ history every session re-learns the same things.
 
 Project choices taken at setup:
 
-- Harness: Claude Code (adapter `CLAUDE.md`); forge: GitHub, private repository `bench-test`,
+- Harness: Claude Code (adapter `CLAUDE.md`); forge: GitHub, private repository `bench-suite`,
   default branch `main`, the maintainer merges.
 - Project tool: `scripts/agents.py` (Python, like the project), run with the venv's Python.
 - Check command: `bench.ps1 check` / `bench.sh check` → `scripts/check.py` (ruff format, ruff,

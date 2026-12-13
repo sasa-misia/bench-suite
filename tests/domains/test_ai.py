@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from benchtest.core.model import Better, Metric
-from benchtest.core.registry import load
-from benchtest.domains.ai import llm
-from benchtest.domains.ai.llama_parse import parse_bench, parse_devices
-from benchtest.parameters.ai import MODEL_MEMORY_FACTOR, MODEL_MEMORY_MARGIN_MB
+from benchsuite.core.model import Better, Metric
+from benchsuite.core.registry import load
+from benchsuite.domains.ai import llm
+from benchsuite.domains.ai.llama_parse import parse_bench, parse_devices
+from benchsuite.parameters.ai import MODEL_MEMORY_FACTOR, MODEL_MEMORY_MARGIN_MB
 
 SAMPLES = Path(__file__).parent / "samples"
 

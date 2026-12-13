@@ -18,12 +18,21 @@ Add a row whenever a shared building block appears.
 | Compile and run a C# probe on Windows | `core/native.py` (`build`, `run_json`) |
 | Download a pinned tool or model | `ToolSpec`/`Asset` in the domain + `ctx.tools.path(id)`; downloads the bench does itself: `Benchmark.self_download_mb` + `ctx.downloads_approved` |
 | Delete a scratch tree (read-only files included) | `core/files.py` (`remove_tree`) |
+| Temporary space; a folder outside `.bench` | `ctx.work_dir`; `core/footprint.py` (`outside_folder`), never `tempfile` on another path |
+| Is a folder on an internal or external disk | `core/drives.py` (`drive_kind`) |
+| Terminal help | `cli_help.py`, texts in `guide.*` |
 | Units and their display | `core/units.py` (`check_unit`, `format_value`) |
-| Report building blocks (tables, page, formatting, info tables) | `report/blocks.py`, `report/render.py` (`info_tables`) |
+| Report building blocks (tables, page, severity icon, info tables); look of the pages | `report/blocks.py`, `report/render.py` (`info_tables`); `report/style.py` |
+| Compare runs, scores | `report/score.py` (`deltas`, `scores`), chart in `report/dashboard.py` |
+| Reference run, one complete run of each other PC | `report/peers.py` |
+| Advice for a finding | `report/guides.py` + `fix.*` in `guides.json` (a test asks for one per finding id) |
+| Saved settings (`.bench/config.json`) | `core/config.py` |
 | Storage targets and scratch folders on a drive | `domains/storage/targets.py` |
 | Hardware facts already collected | `RunRecord.machine` (output of `system.inventory`) |
 | Bounded folder size scan (caps, partial = lower bound) | `domains/pcstate/scan.py` (`walk_size`, `measure_paths`) |
 | Installed programs, file publishers (Windows) | `domains/pcstate/installed.py` (`read_uninstall`), `common.file_publishers` |
+| Digital signature of files (Windows) | `core/signatures.py` (`read`) |
+| Arrays and module path of Windows PowerShell | `core/proc.py` (`as_list`, `windows_powershell_env`) |
 | Compile a portable C probe | `core/native.py` (`build_c`, zig as an `os_tools` entry of the benchmark) |
 
 ## Hot spots (touched by most changes)
@@ -35,8 +44,8 @@ paragraph, rebase early ([parallel work](agents/parallel-work.md)).
 | -------------------------- | ------------------------------------- |
 | `CHANGELOG.md`             | every user-visible change adds a line |
 | `docs/roadmap.md` (Status) | every finished step updates it        |
-| `src/benchtest/core/units.py` | every new unit is appended here |
-| `src/benchtest/core/model.py`, `core/runner.py` | shared contract of every benchmark |
+| `src/benchsuite/core/units.py` | every new unit is appended here |
+| `src/benchsuite/core/model.py`, `core/runner.py` | shared contract of every benchmark |
 | `docs/domains.md` | every new or changed benchmark |
 
 ## Large files

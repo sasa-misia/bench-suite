@@ -1,0 +1,305 @@
+{
+  "fix": {
+    "audio_dropouts": {
+      "title": "Audio that crackles or drops out",
+      "why": "Sound must be computed within the length of the buffer. Dropouts have three different causes: the project asks too much of one core, the CPU slows down to save power, or a driver holds it at the wrong moment.",
+      "steps": [
+        "Change one thing at a time and repeat the test: only then is it clear what worked.",
+        "In the audio program use 256-512 samples for mixing and mastering, 64-128 only for recording. Effects in series on a track use one core: freeze heavy tracks or lower the oversampling.",
+        "Use the ASIO driver of the audio interface's maker, not MME or DirectX, and connect it directly to the PC, without a hub.",
+        "During sessions try the High performance plan: `powercfg /setactive SCHEME_MIN`",
+        "Turn Wi-Fi and Bluetooth off for five minutes and try again. If the dropouts stop, update those drivers or use a network cable.",
+        "If the problem remains, LatencyMon (resplendence.com) names the driver that holds the CPU: update that one, or go back to its previous version.",
+        "If the antivirus scans the project files, exclude only the projects folder, not programs or plug-in folders."
+      ],
+      "undo": "Default power plan: `powercfg /setactive SCHEME_BALANCED`"
+    },
+    "windows_defaults": {
+      "title": "Return Windows to its defaults",
+      "why": "Many registry “optimisations” have no effect or remove useful protections. With Windows' own values the PC is predictable again and comparisons are valid.",
+      "steps": [
+        "Create a restore point: search “Create a restore point” in the Start menu.",
+        "Open Terminal as administrator and run only the commands of the reported items.",
+        "SystemResponsiveness: `reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\" /v SystemResponsiveness /t REG_DWORD /d 20 /f`",
+        "NetworkThrottlingIndex: `reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\" /v NetworkThrottlingIndex /t REG_DWORD /d 10 /f`",
+        "Win32PrioritySeparation: `reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl\" /v Win32PrioritySeparation /t REG_DWORD /d 2 /f`",
+        "Drivers intelpep or IntelPMT moved: `sc.exe config intelpep start= boot` or `sc.exe config IntelPMT start= boot`",
+        "CPU idle disabled: `powercfg /setacvalueindex SCHEME_CURRENT SUB_PROCESSOR IDLEDISABLE 0` and then `powercfg /setactive SCHEME_CURRENT`",
+        "If audio priority (MMCSS) is missing: in `services.msc` the Multimedia Class Scheduler service must be running.",
+        "Restart the PC."
+      ],
+      "undo": "Write down the current values before changing them, or use the restore point."
+    },
+    "power_saving": {
+      "title": "Power saving and real-time work",
+      "why": "Windows lowers the clock and rests cores and ports when the load is low. In normal use that is an advantage. In low-latency audio, waking up can cost a few dropouts.",
+      "steps": [
+        "If audio does not drop out, change nothing.",
+        "Otherwise, only during sessions: `powercfg /setactive SCHEME_MIN` (High performance). If the plan does not exist, choose Best performance in Settings > System > Power.",
+        "Repeat the test. If the missed deadlines do not change, go back to the previous plan: the cause is another.",
+        "On a laptop do this only when plugged in: heat, noise and consumption go up."
+      ],
+      "undo": "`powercfg /setactive SCHEME_BALANCED`"
+    },
+    "pagefile": {
+      "title": "Turn the page file back on",
+      "why": "Without a page file the memory programs can reserve equals the RAM. When it runs out, programs fail or close, even if part of the RAM looks free.",
+      "steps": [
+        "Press Win+R and run `SystemPropertiesPerformance`",
+        "Advanced > Virtual memory > Change.",
+        "Select automatic size management for all drives and confirm.",
+        "Restart the PC."
+      ],
+      "undo": "In the same window choose “No paging file” (not recommended)."
+    },
+    "local_network": {
+      "title": "Slow or unstable local network",
+      "why": "The stretch involved is between this PC and the router, so the Internet is not the cause: signal, interference and the network driver are.",
+      "steps": [
+        "Keep only one Wi-Fi adapter connected: disable the other in Settings > Network & internet > Advanced network settings.",
+        "Try a network cable. If the problem goes away, it is the radio link.",
+        "Use the 5 or 6 GHz network near the router.",
+        "Keep a USB Wi-Fi adapter away from USB 3 ports and disks, which disturb 2.4 GHz: use a short extension or a USB 2 port.",
+        "Update the network driver from the PC maker's site."
+      ],
+      "undo": "Enable the adapter again on the same settings page."
+    },
+    "internet": {
+      "title": "Slow or unstable Internet connection",
+      "why": "The test compares the path to the Internet with the path to the router. If the router answers well, the limit is the line, the router under load or the provider.",
+      "steps": [
+        "Stop downloads, backups and syncing on every device and repeat the test.",
+        "Restart the router and repeat the test with a network cable.",
+        "If delays grow only while the line is busy, enable queue management (SQM or QoS) in the router with a limit slightly below the real speed.",
+        "If the problem remains with the cable, send the provider results taken at different times."
+      ],
+      "undo": ""
+    },
+    "dns": {
+      "title": "Slow name resolution",
+      "why": "Before opening a site the PC asks a DNS server for its address. If that server is slow, browsing feels slow even on a fast line.",
+      "steps": [
+        "Restart the router, which is often the DNS server, and repeat the test.",
+        "If it stays slow, set a public DNS in Settings > Network & internet > connection properties > DNS server assignment.",
+        "The chosen operator sees the names of the sites visited: decide also on its privacy policy."
+      ],
+      "undo": "On the same page choose “Automatic (DHCP)”."
+    },
+    "two_bluetooth": {
+      "title": "More than one Bluetooth adapter",
+      "why": "Windows uses only one. The second, usually inside a USB Wi-Fi adapter, stays in error or competes for devices.",
+      "steps": [
+        "Open Device Manager and the Bluetooth entry.",
+        "Choose which one to keep, normally the built-in one, and disable the other with a right click.",
+        "If a mouse, keyboard or headphones were paired with the disabled one, pair them again. Keep a wired mouse at hand."
+      ],
+      "undo": "Device Manager > right click > Enable device."
+    },
+    "other_vendor_services": {
+      "title": "Services of another maker",
+      "why": "They remain when Windows was moved from another PC or when an unsuitable tool was installed. They use some memory. That they cause delays is possible, but must be measured.",
+      "steps": [
+        "In Settings > Apps > Installed apps search the maker's name and uninstall the tools that do not suit this PC.",
+        "Do not uninstall the drivers of a Wi-Fi, Bluetooth or graphics card of that maker if the PC has one.",
+        "Leave the drivers that ship with Windows alone (`intelpep`, `IntelPMT`): they are Microsoft's, not leftovers.",
+        "Repeat the test."
+      ],
+      "undo": "Install the tool again from its maker's site."
+    },
+    "overheating": {
+      "title": "Performance that drops with heat",
+      "why": "After some load the component lowers its clock to stay within temperature or power limits. In thin laptops some drop is normal.",
+      "steps": [
+        "Connect the original power supply and keep the vents free, on a hard surface.",
+        "Choose the performance profile in the maker's program.",
+        "Clean dust from fans and filters, with the PC off.",
+        "Close programs that use the CPU and repeat the test.",
+        "If the drop stays large on a desktop, check the cooler's mounting and thermal paste. For an SSD, add a heatsink."
+      ],
+      "undo": ""
+    },
+    "failing_disk": {
+      "title": "Disk to check",
+      "why": "Errors, high wear or a state that is not healthy can come before data loss. On an external disk the cause can also be the cable or unplugging it without safe removal.",
+      "steps": [
+        "Copy important data to another disk now.",
+        "Check the state with the disk maker's tool.",
+        "Check the file system from Terminal as administrator, writing the letter of the reported disk instead of X: `chkdsk X: /scan`",
+        "If the disk is connected with a cable, turn the PC off and check the connections.",
+        "If errors grow or the state is not healthy, replace the disk."
+      ],
+      "undo": ""
+    },
+    "slow_disk": {
+      "title": "Disk slower than expected",
+      "why": "The most common causes are a nearly full disk, the fast cache used up by long writes, a reduced PCIe link and the antivirus checking every file.",
+      "steps": [
+        "Keep at least 10-15% of the disk free.",
+        "Repeat the test with the PC idle: updates and indexing distort the numbers.",
+        "For an NVMe, check in the motherboard manual that the slot has four lanes of the right generation.",
+        "Update the disk's firmware after copying the data.",
+        "If only small files are slow, the antivirus weighs: for trusted work folders an exclusion can be considered, knowing that it lowers the protection of that folder."
+      ],
+      "undo": ""
+    },
+    "free_space": {
+      "title": "Free up space",
+      "why": "A nearly full disk slows SSDs down and blocks updates. Start from what can be created again.",
+      "steps": [
+        "Settings > System > Storage > Temporary files: check the list and remove. Look at the Downloads folder first: it holds personal files.",
+        "Empty the Recycle Bin after checking what is in it.",
+        "Uninstall programs you do not need from the report's list. “Not used recently” is a hint, not a certainty.",
+        "For a program's cache use its own cleaning option. Open leftover folders before deleting them.",
+        "Never delete by hand anything inside C:\\Windows or C:\\Program Files."
+      ],
+      "undo": ""
+    },
+    "slow_startup": {
+      "title": "Slow startup",
+      "why": "Every program that starts by itself makes startup longer and then stays in memory.",
+      "steps": [
+        "Task Manager (Ctrl+Shift+Esc) > Startup apps: disable what is not needed right after startup.",
+        "Keep the antivirus, audio drivers, touchpad and the maker's tools you use.",
+        "Entries that point to a missing file are leftovers: disable them or uninstall their program.",
+        "Restart and repeat the test."
+      ],
+      "undo": "Enable the entry again in the same tab."
+    },
+    "background_load": {
+      "title": "Programs working in the background",
+      "why": "A program that uses the CPU while the PC is idle takes resources from everything else and distorts tests.",
+      "steps": [
+        "Find the program in the report's table of processes.",
+        "Close it from its icon near the clock and see whether the load drops.",
+        "If it is an update, a backup or an antivirus scan, let it finish and repeat.",
+        "If the use stays high, update it. If it continues and is not needed, remove it from startup or uninstall it."
+      ],
+      "undo": ""
+    },
+    "unwanted_software": {
+      "title": "Suspicious programs or settings",
+      "why": "These are signals, not a verdict: legitimate software can show them too. Verify before deleting anything.",
+      "steps": [
+        "Do not delete or close anything yet: read the name, path and reason in the report.",
+        "If you recognise the program or the change, for example a company proxy, nothing else is needed.",
+        "Otherwise update the antivirus and start a full scan.",
+        "For a check from outside Windows: Windows Security > Virus & threat protection > Scan options > Microsoft Defender Offline. The PC restarts.",
+        "If the antivirus confirms it, follow its instructions and then change important passwords from another device."
+      ],
+      "undo": ""
+    },
+    "repair_windows": {
+      "title": "Repair Windows files",
+      "why": "System files are missing or do not match the originals. Windows has two official tools: one repairs the component store, the other restores files from that store.",
+      "steps": [
+        "Save your work and open Terminal as administrator.",
+        "The store first (it may look stuck for several minutes): `DISM.exe /Online /Cleanup-Image /RestoreHealth`",
+        "Then the files: `sfc /scannow`",
+        "Restart and repeat the test.",
+        "If errors remain, copy your data and then run an in-place upgrade with the official Windows media, which keeps files and programs."
+      ],
+      "undo": ""
+    },
+    "repair_linux": {
+      "title": "Changed package files",
+      "why": "The files do not match those distributed. It can be a wanted change, an interrupted installation or a disk problem.",
+      "steps": [
+        "Check whether the changes are wanted.",
+        "Find the file's package: `dpkg -S FILE` or `rpm -qf FILE`",
+        "Install it again: `sudo apt install --reinstall PACKAGE` or `sudo dnf reinstall PACKAGE`",
+        "If the files change again, check the disk."
+      ],
+      "undo": ""
+    },
+    "drivers": {
+      "title": "Drivers to fix",
+      "why": "A missing, altered or old driver causes idle devices, freezes and missing video acceleration.",
+      "steps": [
+        "Open Windows Update > Advanced options > Optional updates > Driver updates.",
+        "For graphics, audio and network get the driver from the site of the PC's or the component's maker. Avoid programs that “update every driver”.",
+        "If the problem started after an update: Device Manager > device > Driver > Roll back driver.",
+        "If the device is not used, disable it in Device Manager.",
+        "Restart and repeat the test."
+      ],
+      "undo": "Device Manager > Driver > Roll back driver."
+    },
+    "program_errors": {
+      "title": "Programs that close or do not start",
+      "why": "Usually a shared library is missing, the program is damaged or one of its add-ons is not compatible.",
+      "steps": [
+        "Update the program or install it again from its official site.",
+        "If `vcruntime` or `msvcp` files are missing, install the Visual C++ Redistributable from microsoft.com, both x64 and x86.",
+        "If `d3dx9` or `xinput1_3` are missing, install the DirectX End-User Runtime from microsoft.com.",
+        "Never download single DLLs from other sites.",
+        "If the program uses plug-ins, start it without them and enable a few at a time."
+      ],
+      "undo": ""
+    },
+    "hardware_errors": {
+      "title": "Hardware errors or sudden shutdowns",
+      "why": "Windows recorded errors reported by the hardware or unexpected shutdowns. Typical causes: overclocking, the memory profile, power, heat.",
+      "steps": [
+        "Copy important data.",
+        "Remove any overclock or undervolt and load the BIOS defaults, memory profile included.",
+        "Check the memory (the PC restarts): Win+R, then `mdsched.exe`",
+        "Update the BIOS only from the maker's site, with power connected.",
+        "If errors return at default values, have the power supply, memory and processor checked."
+      ],
+      "undo": ""
+    },
+    "update_restart": {
+      "title": "Restart and update",
+      "why": "Pending updates and very long uptimes keep old components running and memory in use.",
+      "steps": [
+        "Save your work and choose Restart. “Shut down” with fast startup does not reload the whole system.",
+        "Check Windows Update and install the updates.",
+        "If an update keeps failing, write down its code and run the troubleshooter in Settings > System."
+      ],
+      "undo": ""
+    },
+    "memory_setup": {
+      "title": "Memory configuration",
+      "why": "RAM can run below its rated speed or on one channel only. It shows mostly in games and with integrated graphics.",
+      "steps": [
+        "If the memory is soldered, as in many laptops, its speed is set by the maker: there is nothing to do.",
+        "On a desktop check that the modules are in the slots the manual names, usually the second and fourth.",
+        "With a single module, adding an identical one enables dual channel.",
+        "The XMP or EXPO profile in the BIOS reaches the rated speed. It is an overclock: if errors appear, turn it off."
+      ],
+      "undo": "Load the BIOS defaults."
+    },
+    "vbs": {
+      "title": "Kernel protection and performance",
+      "why": "VBS and Memory integrity isolate the critical parts of Windows. They cost less on recent processors, which have dedicated support. Turning them off exposes the PC to harmful drivers.",
+      "steps": [
+        "If the PC has no measured problem, leave them on.",
+        "To try it on a dedicated PC, measure first with audio.dsp_rt or with your own game.",
+        "Windows Security > Device security > Core isolation details > Memory integrity: turn off and restart.",
+        "Repeat the measurement. If the difference is within the margin of error, turn the protection back on."
+      ],
+      "undo": "Turn Memory integrity on again on the same page and restart."
+    },
+    "local_ai": {
+      "title": "Local AI slower than possible",
+      "why": "A model is fast when it fits entirely in the graphics card's memory. Otherwise part of it runs on the CPU.",
+      "steps": [
+        "Close browsers, games and programs that use the graphics card.",
+        "Choose a smaller or more compressed model, for example Q4, or shorten the context.",
+        "Update the graphics driver.",
+        "With integrated graphics the CPU can be faster: use the method that does better in the report."
+      ],
+      "undo": ""
+    },
+    "battery": {
+      "title": "Worn battery",
+      "why": "The remaining capacity is below the typical end-of-life mark. Battery life is shorter and the power available under load can drop.",
+      "steps": [
+        "See its history (it creates an HTML file and tells its path): `powercfg /batteryreport`",
+        "If the maker offers an 80% charge limit, enable it when the PC stays plugged in.",
+        "If the battery is swollen, turn the PC off and do not use it.",
+        "Replace it with an original part."
+      ],
+      "undo": ""
+    }
+  }
+}

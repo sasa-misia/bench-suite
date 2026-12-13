@@ -13,11 +13,11 @@ from typing import Any
 import numpy as np
 import pytest
 
-from benchtest.core.i18n import Text, render
-from benchtest.core.model import BenchSkipped, BenchUnsupported, Level, Severity
-from benchtest.domains.audio import devices, dsp_rt, rt_report, signals
-from benchtest.domains.audio.device_stream import interval_jitter_us
-from benchtest.parameters.audio import DROPOUT_TONE_HZ, LOOPBACK_MIN_PEAK_RATIO
+from benchsuite.core.i18n import Text, render
+from benchsuite.core.model import BenchSkipped, BenchUnsupported, Level, Severity
+from benchsuite.domains.audio import devices, dsp_rt, rt_report, signals
+from benchsuite.domains.audio.device_stream import interval_jitter_us
+from benchsuite.parameters.audio import DROPOUT_TONE_HZ, LOOPBACK_MIN_PEAK_RATIO
 from tests.helpers import make_context
 
 SAMPLES = Path(__file__).parent / "samples"

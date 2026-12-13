@@ -1,0 +1,148 @@
+{
+  "domain": {
+    "storage": {
+      "title": "Storage",
+      "summary": "Real drive speed: CrystalDiskMark profiles, the SLC cache under sustained writes, the cost of small files (source trees, sample libraries, antivirus)."
+    }
+  },
+  "tool": {
+    "diskspd": "Microsoft DiskSpd"
+  },
+  "bench": {
+    "storage.diskspd": {
+      "title": "CrystalDiskMark profiles (DiskSpd)",
+      "what": "SEQ1M Q8T1/Q1T1 and RND4K Q32T1/Q1T1 reads and writes with Microsoft DiskSpd, without the Windows cache, random data: large file copies (SEQ), launching programs and games (RND4K Q1T1, with p99/p99.9 latencies)."
+    },
+    "storage.small_files": {
+      "title": "Small files: create, stat, open, delete",
+      "what": "Thousands of 4-64 KB files in a folder tree: stands for cloning source trees, npm install, sample libraries and mods; measures the cost of the file system and of antivirus/indexer more than the drive."
+    },
+    "storage.sequential": {
+      "title": "Sequential read and write (portable)",
+      "what": "A large file written with fsync and read back bypassing the cache where possible (O_DIRECT on Linux, F_NOCACHE on macOS): large file copies. Where the cache cannot be bypassed the read value is marked as optimistic."
+    },
+    "storage.sustained_write": {
+      "title": "Sustained write (SLC cache)",
+      "what": "A long sequential write without cache and with write-through: finds after how many GB the SSD's SLC cache runs out and how far the speed drops (copies of projects, libraries and videos of tens of GB). Per-chunk curve saved as CSV."
+    }
+  },
+  "storage": {
+    "target": {
+      "progress": {
+        "missing": "Ignoring targets that do not exist: {targets}",
+        "skipped": "{target}: skipped ({reason})",
+        "scratch_left": "WARNING: test folder not removed, delete it manually: {folder}",
+        "scratch": "test files in {folder} (deleted at the end)"
+      },
+      "skip": {
+        "none_valid": "No valid target among {targets}",
+        "no_space": "{target}: not enough free space ({free_gb:.1f} GB free, {needed_gb:.1f} GB needed plus the safety margin)",
+        "all": "Every target was skipped: {reasons}"
+      }
+    },
+    "diskspd": {
+      "mode": {
+        "read": "read",
+        "write": "write"
+      },
+      "metric": {
+        "throughput": "{profile} {mode}",
+        "iops": "{profile} {mode} (IOPS)",
+        "lat_avg": "{profile} {mode}: average latency",
+        "lat_pct": "{profile} {mode}: p{pct:g} latency"
+      },
+      "progress": {
+        "prepare": "{target}: preparing a {size_mib} MiB test file",
+        "profile": "{target}: {profile} {mode} ×{runs}"
+      },
+      "info": {
+        "flags": "-Sh (no OS cache, write-through), -L (latency), -Z (random data)"
+      },
+      "finding": {
+        "nvme_slow_seq_read": {
+          "message": "{target}: NVMe SSD reading sequentially at only {speed:.0f} MB/s",
+          "evidence": "SEQ1M Q8T1 read {speed:.0f} MB/s, model {model}",
+          "recommendation": "Check the M.2 slot (shared PCIe lanes or a lower PCIe generation), the drive temperature and its firmware; a healthy NVMe drive is well above the SATA limit.",
+          "source": "Practical SATA III limit ~550 MB/s; even PCIe 3.0 x2 NVMe drives exceed 1500 MB/s; threshold {limit:.0f} MB/s"
+        }
+      }
+    },
+    "sequential": {
+      "metric": {
+        "write": "Sequential write (with fsync)",
+        "read": "Sequential read"
+      },
+      "note": {
+        "no_bypass": "OS cache not bypassed: the value may include RAM (optimistic)"
+      }
+    },
+    "small_files": {
+      "metric": {
+        "create": "Small files: create and write",
+        "stat": "Small files: read attributes (stat)",
+        "read": "Small files: open and read",
+        "delete": "Small files: delete"
+      },
+      "progress": {
+        "run": "{target}: {files} files × {runs} repetitions"
+      },
+      "info": {
+        "fsync": "none per file (like git, npm, unzip)"
+      },
+      "evidence": {
+        "rate": "{phase}: {rate:.0f} files/s"
+      },
+      "finding": {
+        "slow_create": {
+          "message": "{target}: creating small files is very slow ({rate:.0f} files/s)",
+          "evidence": "Rate per phase: {rates}",
+          "recommendation": "It is almost always a file-system filter: real-time antivirus, a sync client (OneDrive/Dropbox) or encryption. Add an exclusion for project folders, sample libraries and node_modules (and for .bench).",
+          "source": "NTFS on an SSD without filters creates thousands of files/s; threshold {limit:.0f} files/s"
+        }
+      }
+    },
+    "sustained_write": {
+      "metric": {
+        "first_chunk": "First chunk speed (in cache)",
+        "average": "Average speed over the whole write",
+        "post_cache": "Sustained speed after the cache",
+        "cache_gb": "GB written before the drop (SLC cache)"
+      },
+      "note": {
+        "post_cache": "series: one value per {chunk_mib} MiB chunk written after the drop"
+      },
+      "finding": {
+        "slow": {
+          "message_after_cache": "{target}: sustained write of only {speed:.0f} MB/s after {cache_gb:.1f} GB",
+          "message_whole": "{target}: sustained write of only {speed:.0f} MB/s over all {written_gb:.1f} GB written",
+          "evidence": "first chunk {first:.0f} MB/s, average {average:.0f} MB/s",
+          "recommendation": "Large copies and installs will slow down below hard-disk speed: leave more free space (the dynamic SLC cache grows with free space), check the temperature, or use a TLC SSD with DRAM for work with large files.",
+          "source": "Threshold {limit:.0f} MB/s ≈ sequential write of a 7200 rpm hard disk"
+        }
+      },
+      "skip": {
+        "no_space": "{target}: not enough free space for the sustained write ({free_gb:.1f} GB free, at least {min_gb} GB needed beyond the safety margin)"
+      },
+      "progress": {
+        "write": "{target}: writing up to {total_gb:.0f} GB without cache (max {max_s:.0f} s)"
+      },
+      "info": {
+        "no_cliff": "no drop found within {written_gb:.1f} GB: the SLC cache is larger than the test write, or the drive has none",
+        "method": "FILE_FLAG_NO_BUFFERING | WRITE_THROUGH, sequential at queue depth 1, random data"
+      }
+    }
+  },
+  "field": {
+    "disk_model": "Disk model",
+    "bus_type": "Bus",
+    "file_system": "File system",
+    "disk_info_error": "Disk information error",
+    "write_cache_bypass": "Write cache bypass",
+    "read_cache_bypass": "Read cache bypass",
+    "skipped_targets": "Skipped targets",
+    "cache_cliff_found": "Cache drop found",
+    "stop_reason": "Stop reason",
+    "written_gb": "GB written",
+    "fsync": "fsync"
+  }
+}

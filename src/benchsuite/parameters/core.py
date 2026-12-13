@@ -1,0 +1,62 @@
+"""Parameters of the runner, the download manager and the result store."""
+
+# Downloads up to this size (MB, all pending assets together) start without asking; larger ones
+# are listed with their size and need a "yes" (or --yes). Maintainer decision 2026-12-13.
+AUTO_DOWNLOAD_MAX_MB = 200.0
+
+# Network timeout for one download request, seconds. Maintainer decision 2026-12-13.
+DOWNLOAD_TIMEOUT_S = 60.0
+DOWNLOAD_CHUNK_BYTES = 1 << 20
+
+# Safety caps when extracting archives (zip bombs, path traversal): 20 GB and 200k entries,
+# above the largest tool we ship (Blender ~1.2 GB unpacked). Maintainer decision 2026-12-13.
+EXTRACT_MAX_BYTES = 20 * 1024**3
+EXTRACT_MAX_ENTRIES = 200_000
+
+# Before each benchmark the runner waits until the machine is quiet: system-wide CPU usage
+# below QUIET_CPU_PCT, sampled every QUIET_SAMPLE_S, for at most QUIET_MAX_WAIT_S (by level).
+# Then it records the measured background load in the result's conditions.
+# Maintainer decision 2026-12-13: 10% is roughly one busy core on an 8-12 core machine.
+QUIET_CPU_PCT = 10.0
+QUIET_SAMPLE_S = 1.0
+QUIET_MAX_WAIT_S = {"quick": 5.0, "standard": 20.0, "deep": 60.0}
+
+# Default timeout of an external process started by a benchmark, seconds.
+PROCESS_TIMEOUT_S = 1800.0
+
+# Schema version of run.json; bump the major on a breaking change of its shape.
+RESULT_SCHEMA = "2.0"  # 2.0: translatable texts, CI of the median, series metrics
+
+# Pre-flight check before a run (core/preflight.py). Below WARN the run starts with advice on
+# what to close; below CRITICAL it asks for confirmation (non-interactive: stops unless --force).
+# Maintainer decision 2026-12-13: on a 16 GB laptop with an IDE, Docker and a browser open the
+# machine became sluggish at ~3 GB available; benchmarks allocate up to several GB themselves.
+PREFLIGHT_RAM_WARN_GB = 4.0
+PREFLIGHT_RAM_CRITICAL_GB = 2.0
+PREFLIGHT_CPU_SAMPLE_S = 2.0
+PREFLIGHT_TOP_N = 5
+# Processes reported only as "system" (their memory is the OS's, not an app to close).
+PREFLIGHT_OS_PROCESSES = ("System Idle Process", "System", "Registry", "Memory Compression",
+                          "Secure System", "smss.exe", "csrss.exe", "wininit.exe")  # fmt: skip
+# Well-known heavy background processes and how to stop them cleanly (shown as advice).
+PREFLIGHT_KNOWN_HOGS = {
+    "vmmemWSL": "wsl",  # the WSL 2 / Docker Desktop virtual machine
+    "vmmem": "wsl",
+    "com.docker.backend.exe": "docker",
+}
+
+# Windows drive queries (core/drives.py). Source: winioctl.h / fileapi.h, Microsoft Learn.
+WINDOWS_IOCTL_STORAGE_QUERY_PROPERTY = 0x2D1400
+WINDOWS_OPEN_EXISTING = 3  # CreateFile: OPEN_EXISTING
+WINDOWS_DESCRIPTOR_BYTES = 1024  # STORAGE_DEVICE_DESCRIPTOR plus its strings
+WINDOWS_BUS_TYPE_OFFSET = 28  # of BusType in STORAGE_DEVICE_DESCRIPTOR
+WINDOWS_DRIVE_TYPES_EXTERNAL = (2, 4)  # DRIVE_REMOVABLE, DRIVE_REMOTE
+WINDOWS_EXTERNAL_BUS_TYPES = (4, 7, 9, 12)  # 1394, USB, iSCSI, SD (eMMC, 13, is internal)
+DRIVE_QUERY_TIMEOUT_S = 20.0
+
+# Free space that staging a tool on the internal disk must leave. Maintainer decision
+# 2026-12-13: enough for Windows to keep working (updates, page file growth).
+STAGE_FREE_MARGIN_BYTES = 5 * 1024**3
+
+# Signature check of a few hundred files (about 20 ms each, measured 2026-12-13).
+SIGNATURES_TIMEOUT_S = 300.0

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Detailed Windows hardware report for bench-test (complements inventory.ps1, no overlap).
+    Detailed Windows hardware report for bench-suite (complements inventory.ps1, no overlap).
     Prints ONE JSON document. Failed queries go to `collection_errors`; unreadable values are null.
 #>
 $ErrorActionPreference = "Stop"

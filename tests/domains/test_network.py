@@ -15,11 +15,11 @@ from pathlib import Path
 
 import pytest
 
-from benchtest.core.i18n import Text, render
-from benchtest.core.model import Severity
-from benchtest.domains.network import latency, probes, throughput_report
-from benchtest.domains.network.loaded_probe import LoadedProbe
-from benchtest.domains.network.meter import Meter, RunResult, Transfer, window_rate
+from benchsuite.core.i18n import Text, render
+from benchsuite.core.model import Severity
+from benchsuite.domains.network import latency, probes, throughput_report
+from benchsuite.domains.network.loaded_probe import LoadedProbe
+from benchsuite.domains.network.meter import Meter, RunResult, Transfer, window_rate
 from tests.helpers import make_context
 
 SAMPLES = Path(__file__).parent / "samples"
