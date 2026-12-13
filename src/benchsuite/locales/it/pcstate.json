@@ -25,6 +25,10 @@
     "pcstate.programs": {
       "title": "Programmi installati e ultimo utilizzo",
       "what": "Inventario dei programmi installati (anche Microsoft Store) con dimensione e ultimo uso stimato da UserAssist, Prefetch (solo amministratore) e processi attivi. Euristica: un programma avviato solo da altri programmi può non lasciare tracce; plugin e librerie senza eseguibili non sono valutabili. Runtime e driver sono marcati come dipendenze da non rimuovere."
+    },
+    "pcstate.anomalies": {
+      "title": "Processi e impostazioni anomali",
+      "what": "Cerca segni di software indesiderato: nomi di processi Windows usati dalla cartella sbagliata, firme alterate o non attendibili, programmi eseguiti da cartelle temporanee, comandi da miner o che scaricano codice di nascosto, e impostazioni spesso modificate dal malware (shell di accesso, file hosts, librerie iniettate, WMI). Elenca fatti da verificare con le spiegazioni innocue più comuni: non è un antivirus, non ferma nulla e non invia nulla."
     }
   },
   "field": {
@@ -90,7 +94,16 @@
     "last_used": "Ultimo uso",
     "usage_source": "Fonte dell'uso",
     "signals": "Segnali",
-    "installed": "Installato"
+    "installed": "Installato",
+    "to_check": "Programmi da verificare",
+    "reasons": "Perché",
+    "signer": "Firmato da",
+    "parent": "Avviato da",
+    "pid": "PID",
+    "sha256": "SHA-256",
+    "processes_checked": "Processi controllati",
+    "command_not_readable": "Processi con comando non leggibile",
+    "unsigned_paths": "Programmi senza firma"
   },
   "pcstate": {
     "common": {
@@ -475,6 +488,59 @@
           "recommendation": "Eseguire come amministratore per date d'uso più complete.",
           "source": "C:\\Windows\\Prefetch è leggibile solo dagli amministratori"
         }
+      }
+    },
+    "anomalies": {
+      "progress": {
+        "processes": "esamino i programmi in esecuzione",
+        "signatures": "controllo le firme digitali e le impostazioni sensibili"
+      },
+      "no_signer": "nessuna",
+      "metric": {
+        "to_check": "Programmi da verificare",
+        "to_check_note": "0 non dimostra che il PC sia pulito",
+        "unsigned": "Programmi in esecuzione senza firma digitale"
+      },
+      "process": {
+        "message": "{name} merita una verifica: {reasons}",
+        "evidence": "PID {pid}, avviato da {parent}, firma: {signer}, file: {path}",
+        "recommendation": "Se non si riconosce il programma, analizzare il file con l'antivirus prima di ogni altra cosa. L'impronta SHA-256 è nella tabella: si può cercare su virustotal.com senza caricare il file. Non cancellare a mano file nella cartella di Windows.",
+        "source": "Segnali da MITRE ATT&CK (T1036, T1059, T1204, T1496)"
+      },
+      "signal": {
+        "masquerade": "usa il nome di Windows {name} ma gira da un'altra cartella",
+        "lookalike": "il nome è quasi identico a {real}, un processo di Windows",
+        "altered": "il file è stato modificato dopo la firma",
+        "not_trusted": "la firma non è ritenuta attendibile da Windows",
+        "unsigned": "senza firma digitale",
+        "unsigned_busy": "non firmato e usa il {cpu:.0f}% della CPU",
+        "unsigned_listening": "non firmato e raggiungibile dalla rete (porte {ports})",
+        "unsigned_autostart": "non firmato e si avvia con il PC",
+        "unusual_folder": "gira da una cartella temporanea o di download (lo fanno anche gli installer)",
+        "double_extension": "il nome nasconde l'estensione reale (come documento.pdf.exe)",
+        "file_gone": "il suo file non esiste più (normale anche dopo un aggiornamento)",
+        "hidden": "il suo file è nascosto",
+        "from_document": "un comando avviato da {parent}: i documenti normalmente non lo fanno",
+        "coin_miner": "il comando somiglia a quello di un miner di criptovalute",
+        "script_from_web": "esegue uno script direttamente da Internet",
+        "download_and_run": "scarica codice e lo esegue",
+        "encoded_command": "il comando è codificato (lo fanno anche alcuni strumenti legittimi)"
+      },
+      "setting": {
+        "shell": "All'accesso Windows non avvia il desktop normale",
+        "userinit": "Un programma aggiuntivo parte a ogni accesso (Userinit)",
+        "appinit": "Una libreria viene iniettata in ogni programma (AppInit_DLLs)",
+        "debugger": "L'avvio di alcuni programmi ne lancia un altro al loro posto",
+        "hosts": "Il file hosts devia siti di aggiornamento o di antivirus",
+        "wmi": "Un comando parte da solo su eventi di sistema (sottoscrizione WMI permanente)",
+        "proxy": "Il traffico Internet passa da un proxy",
+        "proxy_recommendation": "Normale nelle reti aziendali o con alcune VPN. Se non lo si è impostato: Impostazioni > Rete e Internet > Proxy.",
+        "recommendation": "Alcuni strumenti di amministrazione, privacy o sviluppo lo fanno apposta. Se non se ne conosce il motivo, fare una scansione antivirus completa (Microsoft Defender: anche quella offline).",
+        "source": "Valori normali di Windows; MITRE ATT&CK T1546, T1547, T1565"
+      },
+      "detections": {
+        "message": "Microsoft Defender ha registrato {count} rilevamenti di minacce",
+        "recommendation": "Controllare che siano state rimosse: Sicurezza di Windows > Cronologia protezione."
       }
     }
   }

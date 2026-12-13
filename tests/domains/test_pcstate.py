@@ -449,6 +449,7 @@ def test_domain_is_registered() -> None:
     ids = [b.id for b in reg.benchmarks if b.domain == "pcstate"]
     assert ids == [
         "pcstate.processes",
+        "pcstate.anomalies",
         "pcstate.startup",
         "pcstate.disk_usage",
         "pcstate.events",

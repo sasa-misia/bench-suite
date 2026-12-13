@@ -4,7 +4,7 @@ recommends, the user decides and acts."""
 
 from benchsuite.core.model import Benchmark, Level, ToolSpec
 from benchsuite.core.registry import DomainInfo
-from benchsuite.domains.pcstate import disk_usage, events, processes, programs, startup
+from benchsuite.domains.pcstate import anomalies, disk_usage, events, processes, programs, startup
 
 DOMAIN = DomainInfo(id="pcstate", order=5)
 
@@ -17,6 +17,13 @@ BENCHMARKS = [
         min_level=Level.QUICK,
         run=processes.run,
         est_minutes={"quick": 0.4, "standard": 0.8, "deep": 1.5},
+    ),
+    Benchmark(
+        id="pcstate.anomalies",
+        domain="pcstate",
+        min_level=Level.QUICK,
+        run=anomalies.run,
+        est_minutes={"quick": 0.7, "standard": 0.8, "deep": 1.2},
     ),
     Benchmark(
         id="pcstate.startup",

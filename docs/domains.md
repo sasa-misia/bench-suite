@@ -9,6 +9,10 @@ M = macOS; "all" = portable.
 | --- | --- | --- | --- | --- |
 | `system.inventory` | Q | all (full on W) | knowing exactly what the machine is | hardware tables, health findings (SMART, RAM speed, VBS, AV, battery, devices in error) |
 | `pcstate.*` | Q | W (partly L/M) | what is eating CPU, RAM and disk right now; what to clean or uninstall | background apps, startup items and boot time, reclaimable GB, health events, installed programs and last use |
+| `pcstate.anomalies` | Q | all (signatures and settings: W) | is something unwanted running? | programs to check with the reasons, altered Windows settings; facts, not an antivirus verdict |
+| `integrity.components` | Q | W | crashes, devices that stop working | essential files and drivers present and validly signed, volumes, PATH |
+| `integrity.libraries` | Q | W | programs that do not open | shared libraries, programs whose required libraries are missing |
+| `integrity.system_scan` | S | all (admin on W) | damaged operating system | component store, protected files (D), package files on Linux, SIP on macOS |
 | `cpu.compress` | Q | all | archives, package installs, asset pipelines | zlib/xz MB/s on 1 and all cores, scaling |
 | `cpu.7zip` | Q | all | standard CPU rating comparable with public results | compress/decompress MIPS 1T and nT |
 | `cpu.blas` | Q | all | scientific, DSP and ML math | FP64/FP32 matmul GFLOPS 1T and nT |

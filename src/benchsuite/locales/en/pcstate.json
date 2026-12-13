@@ -25,6 +25,10 @@
     "pcstate.programs": {
       "title": "Installed programs and last use",
       "what": "Inventory of the installed programs (Microsoft Store included) with their size and last use estimated from UserAssist, Prefetch (administrator only) and running processes. Heuristic: a program started only by other programs may leave no trace; plugins and libraries without executables cannot be judged. Runtimes and drivers are marked as dependencies not to remove."
+    },
+    "pcstate.anomalies": {
+      "title": "Unusual processes and settings",
+      "what": "Looks for signs of unwanted software: Windows process names used from the wrong folder, altered or untrusted signatures, programs running from temporary folders, coin-miner or hidden-download commands, and settings that malware often changes (logon shell, hosts file, injected libraries, WMI). It lists facts to check and their usual innocent explanations: it is not an antivirus, it stops nothing and sends nothing anywhere."
     }
   },
   "field": {
@@ -90,7 +94,16 @@
     "last_used": "Last used",
     "usage_source": "Usage source",
     "signals": "Signals",
-    "installed": "Installed"
+    "installed": "Installed",
+    "to_check": "Programs to check",
+    "reasons": "Why",
+    "signer": "Signed by",
+    "parent": "Started by",
+    "pid": "PID",
+    "sha256": "SHA-256",
+    "processes_checked": "Processes checked",
+    "command_not_readable": "Processes with an unreadable command",
+    "unsigned_paths": "Programs without signature"
   },
   "pcstate": {
     "common": {
@@ -475,6 +488,59 @@
           "recommendation": "Run as administrator for more complete usage dates.",
           "source": "C:\\Windows\\Prefetch is readable by administrators only"
         }
+      }
+    },
+    "anomalies": {
+      "progress": {
+        "processes": "looking at the running programs",
+        "signatures": "checking their digital signatures and the sensitive settings"
+      },
+      "no_signer": "none",
+      "metric": {
+        "to_check": "Programs to check",
+        "to_check_note": "0 does not prove that the PC is clean",
+        "unsigned": "Running programs without a digital signature"
+      },
+      "process": {
+        "message": "{name} deserves a check: {reasons}",
+        "evidence": "PID {pid}, started by {parent}, signature: {signer}, file: {path}",
+        "recommendation": "If you do not recognise the program, scan the file with your antivirus before doing anything else. Its SHA-256 is in the table: you can look it up on virustotal.com without uploading the file. Do not delete files in the Windows folder by hand.",
+        "source": "Signals from MITRE ATT&CK (T1036, T1059, T1204, T1496)"
+      },
+      "signal": {
+        "masquerade": "uses the Windows name {name} but runs from another folder",
+        "lookalike": "its name is almost identical to {real}, a Windows process",
+        "altered": "the file was changed after it was signed",
+        "not_trusted": "the signature is not trusted by Windows",
+        "unsigned": "no digital signature",
+        "unsigned_busy": "not signed and uses {cpu:.0f}% of the CPU",
+        "unsigned_listening": "not signed and reachable from the network (ports {ports})",
+        "unsigned_autostart": "not signed and starts with the PC",
+        "unusual_folder": "runs from a temporary or download folder (installers do it too)",
+        "double_extension": "its name hides the real extension (like document.pdf.exe)",
+        "file_gone": "its file no longer exists (also normal after an update)",
+        "hidden": "its file is hidden",
+        "from_document": "a command started by {parent}: documents do not normally do this",
+        "coin_miner": "its command looks like a cryptocurrency miner",
+        "script_from_web": "runs a script directly from the Internet",
+        "download_and_run": "downloads code and runs it",
+        "encoded_command": "its command is encoded (some legitimate tools do it too)"
+      },
+      "setting": {
+        "shell": "Windows does not start the normal desktop at logon",
+        "userinit": "An additional program runs at every logon (Userinit)",
+        "appinit": "A library is injected into every program (AppInit_DLLs)",
+        "debugger": "Starting some programs launches another one in their place",
+        "hosts": "The hosts file redirects update or antivirus sites",
+        "wmi": "A command runs by itself on system events (permanent WMI subscription)",
+        "proxy": "Internet traffic goes through a proxy",
+        "proxy_recommendation": "Normal on company networks or with some VPNs. If you did not set it: Settings > Network & Internet > Proxy.",
+        "recommendation": "Some administration, privacy or development tools do this on purpose. If you do not know why it is there, run a full antivirus scan (Microsoft Defender: also the offline scan).",
+        "source": "Normal Windows values; MITRE ATT&CK T1546, T1547, T1565"
+      },
+      "detections": {
+        "message": "Microsoft Defender recorded {count} threat detections",
+        "recommendation": "Check that they were removed: Windows Security > Protection history."
       }
     }
   }

@@ -29,6 +29,15 @@ report; what it cannot classify is shown as "non classificabile".
 Where: `pcstate.processes`. Defined in: `src/benchsuite/domains/pcstate/common.py`,
 `process_logic.py`; folder lists in `parameters/pcstate.py`.
 
+### Anomaly signal
+
+A fact about a running program that has an innocent explanation but is also typical of unwanted
+software, with a weight (strong, medium, weak). Only strong signals, or two medium ones, become
+a warning. Never called malware; command lines are matched but never stored or shown.
+
+Where: `pcstate.anomalies`. Defined in: `src/benchsuite/domains/pcstate/anomalies_logic.py`,
+weights in `parameters/anomalies.py`.
+
 ## B
 
 ### Benchmark

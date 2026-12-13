@@ -28,7 +28,11 @@ from benchsuite.core.runner import Runner, plan
 from benchsuite.report import compare as compare_mod
 from benchsuite.report import render as report_render
 
-SCAN_DOMAINS = ("system", "pcstate")  # `bench scan`: the state of the PC, no benchmarks
+SCAN_DOMAINS = (
+    "system",
+    "pcstate",
+    "integrity",
+)  # `bench scan`: the state of the PC, no benchmarks
 LANG_CHOICES = (*i18n.SUPPORTED, i18n.AUTO)
 
 

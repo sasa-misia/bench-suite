@@ -30,6 +30,7 @@ released. A fact not verified says so.
 | --- | --- | --- | --- |
 | BASE-01 | Clean reference runs (quick, standard) on an idle machine, numbers checked against public references | planned | the `measurement-reviewer` agent helps |
 | RUN-01 | Keep the PC awake during a run and record Modern Standby in the conditions | planned | the 2026-12-13 quick run (16:41-16:53) ran entirely in Modern Standby (16:36-18:31, Kernel-Power 506/507): its numbers are not a reference |
+| INT-01 | `integrity.system_scan` on Windows never run: needs an administrator terminal (DISM state, sfc lines in CBS.log are tested on written samples) | planned | also dpkg/rpm and csrutil on real systems |
 | PORT-01 | Run the suite on Linux and macOS; fix what breaks (storage.sequential, ping parsers, zig/7zz tar.xz, Blender cache redirect) | planned | the check runs on Linux on request (`ci` label) |
 | PORT-02 | ffmpeg for Linux/macOS (BtbN tar.xz builds) so `render.video_encode` is portable | idea | `tar.xz` now supported by core.fetch |
 | PORT-03 | Localised Windows: English perf-counter names in `audio.dsp_rt` (PDH English API) | idea | untested on non-English Windows |

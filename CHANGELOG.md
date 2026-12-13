@@ -8,6 +8,9 @@ changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) ne
 - The project is now called **bench-suite** (it was bench-test): repository, Python package and
   texts. Runs saved before keep working.
 
+- New module `integrity`: system files, drivers, shared libraries, dependencies of the installed
+  programs, full system verification (as administrator). New test `pcstate.anomalies`: unusual
+  processes and altered Windows settings. Both only report.
 - Nothing left on the PC: temporary files in one clearly named folder, removed after every run
   (also after errors), reported at the end; `bench clean` for interrupted runs.
 - Running from a USB stick or external drive is announced and works on the internal disk, so the

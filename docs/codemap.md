@@ -27,6 +27,8 @@ Add a row whenever a shared building block appears.
 | Hardware facts already collected | `RunRecord.machine` (output of `system.inventory`) |
 | Bounded folder size scan (caps, partial = lower bound) | `domains/pcstate/scan.py` (`walk_size`, `measure_paths`) |
 | Installed programs, file publishers (Windows) | `domains/pcstate/installed.py` (`read_uninstall`), `common.file_publishers` |
+| Digital signature of files (Windows) | `core/signatures.py` (`read`) |
+| Arrays and module path of Windows PowerShell | `core/proc.py` (`as_list`, `windows_powershell_env`) |
 | Compile a portable C probe | `core/native.py` (`build_c`, zig as an `os_tools` entry of the benchmark) |
 
 ## Hot spots (touched by most changes)

@@ -57,3 +57,6 @@ DRIVE_QUERY_TIMEOUT_S = 20.0
 # Free space that staging a tool on the internal disk must leave. Maintainer decision
 # 2026-12-13: enough for Windows to keep working (updates, page file growth).
 STAGE_FREE_MARGIN_BYTES = 5 * 1024**3
+
+# Signature check of a few hundred files (about 20 ms each, measured 2026-12-13).
+SIGNATURES_TIMEOUT_S = 300.0

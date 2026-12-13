@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import subprocess
 import time
 from collections.abc import Mapping, Sequence
@@ -74,6 +75,12 @@ def run(
     return result
 
 
+def windows_powershell_env() -> dict[str, str]:
+    """The environment without PSModulePath: started from PowerShell 7, Windows PowerShell would
+    inherit its module folders and fail to load its own modules."""
+    return {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
+
+
 def powershell_json(
     script: Path,
     script_args: Sequence[str] = (),
@@ -95,6 +102,7 @@ def powershell_json(
         ],
         timeout_s=timeout_s,
         log_to=log_to,
+        env=windows_powershell_env(),
     )
     text = result.stdout.strip()
     try:

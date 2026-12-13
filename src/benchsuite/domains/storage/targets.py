@@ -179,6 +179,7 @@ def _windows_disk(letter: str) -> dict[str, Any]:
         result = proc.run(
             ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
             timeout_s=VOLUME_INFO_TIMEOUT_S,
+            env=proc.windows_powershell_env(),
         )
     except proc.ProcessError as exc:
         return {"disk_info_error": str(exc)}
