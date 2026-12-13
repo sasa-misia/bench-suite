@@ -4,7 +4,7 @@ FILETIME conversion, program ↔ evidence matching, removal candidates, leftover
 from __future__ import annotations
 
 import codecs
-import os
+import ntpath
 import struct
 from datetime import UTC, datetime, timedelta
 
@@ -148,7 +148,7 @@ def test_decode_entries_resolves_known_folders(monkeypatch: pytest.MonkeyPatch) 
     }
     out = decode_entries(values)
     assert out == [
-        Evidence(os.path.join("C:\\Program Files", "Tool\\tool.exe"), NOW, 3, "UserAssist")
+        Evidence(ntpath.join("C:\\Program Files", "Tool\\tool.exe"), NOW, 3, "UserAssist")
     ]
     assert resolve_known_folder("{UNKNOWN}\\x.exe") == "{UNKNOWN}\\x.exe"
 
@@ -169,10 +169,9 @@ def test_parse_prefetch_name(name: str, exe: str | None) -> None:
 # --- program ↔ evidence ---------------------------------------------------------------------
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Windows path rules")
 def test_program_folder_rejects_broad_and_os_folders() -> None:
-    broad = frozenset({os.path.normcase("c:\\program files")})
-    roots = (os.path.normcase("c:\\windows"),)
+    broad = frozenset({ntpath.normcase("c:\\program files")})
+    roots = (ntpath.normcase("c:\\windows"),)
     assert program_folder(_program(location="C:\\Program Files"), roots, broad) is None
     icon = _program(location=None, icon="C:\\Program Files\\Tool\\tool.exe")
     assert program_folder(icon, roots, broad) == "C:\\Program Files\\Tool"
@@ -180,7 +179,6 @@ def test_program_folder_rejects_broad_and_os_folders() -> None:
     assert program_folder(installer, roots, broad) is None
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Windows path rules")
 def test_usage_for_takes_the_newest_strong_evidence() -> None:
     view = _view(_program())
     ua = [
@@ -274,7 +272,6 @@ def test_leftover_matching_rule() -> None:
     assert matches("NI", tokens) is False  # too short for substrings, no exact token
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Windows path rules")
 def test_leftover_candidates_exclude_system_and_in_use() -> None:
     tokens = program_tokens([_program("Tool")])
     folders = [

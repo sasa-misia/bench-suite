@@ -9,14 +9,13 @@ a program "used", it only makes the verdict uncertain.
 
 from __future__ import annotations
 
-import os
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
 from benchtest.core.i18n import T, Text, UserText
-from benchtest.domains.pcstate.common import expand, is_under, norm
+from benchtest.domains.pcstate.common import expand, is_under, norm, path_rules
 from benchtest.domains.pcstate.installed import InstalledProgram
 from benchtest.domains.pcstate.leftovers import normalize
 from benchtest.domains.pcstate.userassist import Evidence
@@ -89,8 +88,8 @@ def program_folder(
     p: InstalledProgram, os_roots: Sequence[str], too_broad: frozenset[str]
 ) -> str | None:
     """InstallLocation, else the folder of DisplayIcon; never an OS or too broad folder."""
-    for candidate in (p.location, os.path.dirname(p.icon) if p.icon else None):
-        if not candidate or not os.path.isabs(candidate):
+    for candidate in (p.location, path_rules(p.icon).dirname(p.icon) if p.icon else None):
+        if not candidate or not path_rules(candidate).isabs(candidate):
             continue
         if norm(candidate) in too_broad or is_under(candidate, os_roots):
             continue
@@ -105,7 +104,11 @@ def is_dependency(p: InstalledProgram) -> bool:
 def _owns(view: ProgramView, target: str) -> bool:
     if view.store_family and target.lower().startswith(view.store_family.lower() + "!"):
         return True
-    return bool(view.folder) and os.path.isabs(target) and is_under(target, [view.folder or ""])
+    return (
+        bool(view.folder)
+        and path_rules(target).isabs(target)
+        and is_under(target, [view.folder or ""])
+    )
 
 
 def _shortcut_matches(view: ProgramView, target: str) -> bool:
@@ -113,7 +116,7 @@ def _shortcut_matches(view: ProgramView, target: str) -> bool:
     program's display name: weaker than a path match, labelled as such."""
     if not target.lower().endswith(".lnk"):
         return False
-    name = normalize(os.path.basename(target)[: -len(".lnk")])
+    name = normalize(path_rules(target).basename(target)[: -len(".lnk")])
     program = normalize(view.program.name)
     return len(name) >= LEFTOVER_MIN_TOKEN_LEN and (name == program or name in program)
 

@@ -4,7 +4,6 @@ third-party services and the findings. No I/O: unit-tested on synthetic snapshot
 from __future__ import annotations
 
 import itertools
-import os
 import statistics
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
@@ -19,6 +18,7 @@ from benchtest.domains.pcstate.common import (
     is_under,
     joined,
     norm,
+    path_rules,
 )
 from benchtest.parameters.pcstate import (
     APP_CPU_WARN_PCT,
@@ -77,7 +77,11 @@ def classify(name: str, exe: str | None, os_name: str, os_roots: Sequence[str]) 
 
 
 def app_key(sample: ProcSample) -> str:
-    return os.path.basename(sample.exe).lower() if sample.exe else sample.name.lower()
+    return (
+        str(path_rules(sample.exe).basename(sample.exe)).lower()
+        if sample.exe
+        else sample.name.lower()
+    )
 
 
 def _rate(

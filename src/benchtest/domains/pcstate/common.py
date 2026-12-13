@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import ntpath
 import os
 import re
 import sys
 from collections.abc import Iterable, Sequence
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 from benchtest.core import proc
@@ -28,22 +30,33 @@ _EXE_QUOTED = re.compile(r'^\s*"([^"]+)"')
 _EXE_BARE = re.compile(r"^\s*(\S.*?\.(?:exe|com|bat|cmd|ps1|vbs|lnk))(?=\s|$|,)", re.IGNORECASE)
 
 
+_WINDOWS_PATH = re.compile(r"^[A-Za-z]:[\\/]|^\\\\|^\{[0-9A-Fa-f-]+\}\\|%[^%\\/]+%")
+
+
+def path_rules(path: str) -> ModuleType:
+    """The path module for this text: Windows rules for Windows paths on any host (recorded
+    registry and event data), the host's rules otherwise."""
+    return ntpath if _WINDOWS_PATH.search(path) else os.path
+
+
 def expand(path: str) -> str | None:
     """Expand %VARS% and ~; None when a variable is not defined on this machine."""
-    text = os.path.expanduser(os.path.expandvars(path))
+    rules = path_rules(path)
+    text = str(rules.expanduser(rules.expandvars(path)))
     return None if _UNRESOLVED_VAR.search(text) else text
 
 
 def norm(path: str) -> str:
     """Comparable form of a path (case and separators, as the OS compares them)."""
-    return os.path.normcase(os.path.normpath(path))
+    rules = path_rules(path)
+    return str(rules.normcase(rules.normpath(path)))
 
 
 def is_under(path: str, roots: Iterable[str]) -> bool:
     p = norm(path)
     for root in roots:
         r = norm(root).rstrip(r"\/")
-        if p == r or p.startswith(r + os.sep):
+        if p == r or p.startswith(r + path_rules(root).sep):
             return True
     return False
 

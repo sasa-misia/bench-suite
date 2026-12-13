@@ -4,7 +4,6 @@ categories and event-log grouping (pure logic, synthetic and recorded samples)."
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 
 import pytest
@@ -82,7 +81,6 @@ def _sample(name: str) -> dict:
 # --- processes ------------------------------------------------------------------------------
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Windows path rules")
 @pytest.mark.parametrize(
     ("name", "exe", "expected"),
     [
@@ -152,7 +150,6 @@ def test_aggregate_needs_two_snapshots() -> None:
         aggregate([_snap(0.0)], 4, "windows", WIN_ROOTS)
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Windows path rules")
 def test_third_party_services_filters_os_and_microsoft() -> None:
     svcs = [
         ServiceInfo(

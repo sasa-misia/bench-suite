@@ -8,6 +8,7 @@ program started only by another program, a service or a scheduled task leaves no
 from __future__ import annotations
 
 import codecs
+import ntpath
 import os
 import struct
 import sys
@@ -80,7 +81,7 @@ def resolve_known_folder(name: str, folders: Mapping[str, str] = KNOWN_FOLDER_EN
     if not sep or env is None:
         return name
     base = expand(env)
-    return os.path.join(base, rest) if base else name
+    return ntpath.join(base, rest) if base else name
 
 
 def decode_entries(values: Mapping[str, bytes]) -> list[Evidence]:

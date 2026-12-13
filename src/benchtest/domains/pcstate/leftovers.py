@@ -12,12 +12,11 @@ shared trees. The result is a list of candidates to check by hand, never a certa
 
 from __future__ import annotations
 
-import os
 import re
 from collections.abc import Iterable, Sequence
 
 from benchtest.core.i18n import T
-from benchtest.domains.pcstate.common import is_under, norm
+from benchtest.domains.pcstate.common import is_under, norm, path_rules
 from benchtest.domains.pcstate.installed import InstalledProgram
 from benchtest.parameters.pcstate import LEFTOVER_EXCLUDED, LEFTOVER_MIN_TOKEN_LEN
 
@@ -47,7 +46,7 @@ def program_tokens(
         for text in (p.name, p.publisher or ""):
             tokens.add(normalize(text))
             tokens.add(_first_word(text))
-        for path in (p.location, os.path.dirname(p.icon) if p.icon else None):
+        for path in (p.location, path_rules(p.icon).dirname(p.icon) if p.icon else None):
             if path:
                 parts = path.replace("/", "\\").split("\\")[1:]  # skip the drive
                 tokens.update(normalize(part) for part in parts)
@@ -71,7 +70,7 @@ def candidates(
     in_use = [norm(p) for p in in_use_paths if p]
     out = []
     for folder in folders:
-        name = os.path.basename(folder.rstrip("\\/"))
+        name = path_rules(folder).basename(folder.rstrip("\\/"))
         if name.lower() in LEFTOVER_EXCLUDED or matches(name, tokens):
             continue
         if any(is_under(p, [folder]) for p in in_use):

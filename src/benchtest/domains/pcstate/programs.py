@@ -15,7 +15,15 @@ from benchtest.core.context import Context
 from benchtest.core.i18n import T, Text, UserText
 from benchtest.core.model import BenchUnsupported, Better, Finding, Metric, Outcome, Severity
 from benchtest.core.proc import as_list
-from benchtest.domains.pcstate.common import AREA, NATIVE, collection_finding, gb, joined, os_dirs
+from benchtest.domains.pcstate.common import (
+    AREA,
+    NATIVE,
+    collection_finding,
+    gb,
+    joined,
+    os_dirs,
+    path_rules,
+)
 from benchtest.domains.pcstate.installed import InstalledProgram, read_uninstall
 from benchtest.domains.pcstate.programs_logic import (
     DEPENDENCY,
@@ -86,7 +94,7 @@ def _view(
     def visit(path: str, st: os.stat_result) -> None:
         nonlocal newest
         if path.lower().endswith(".exe"):
-            exes.add(os.path.basename(path).lower())
+            exes.add(path_rules(path).basename(path).lower())
             newest = max(newest, st.st_mtime)
 
     size_bytes = p.size_kb * KB if p.size_kb else None
