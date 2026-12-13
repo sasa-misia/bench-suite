@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from benchsuite.core.conditions import standby_unknown, was_in_standby
 from benchsuite.core.i18n import T, render
 from benchsuite.core.model import BenchResult, Metric, Status
 from benchsuite.core.registry import Registry
@@ -36,6 +37,7 @@ from benchsuite.report.dashboard import (
     performance_section,
     problems,
     score_markdown,
+    standby_markdown,
 )
 from benchsuite.report.peers import Peers
 from benchsuite.report.score import REFERENCE_SCORE, MetricDelta, deltas
@@ -77,6 +79,10 @@ def condition_notes(result: BenchResult) -> str:
     notes = []
     if c.get("quiet") is False:
         notes.append(tr(T("report.busy", cpu=c.get("background_cpu_pct") or 0)))
+    if was_in_standby(c):
+        notes.append(tr(T("report.standby", seconds=c["standby_s"])))
+    if standby_unknown(c):
+        notes.append(tr(T("report.standby_unknown")))
     if c.get("on_battery"):
         notes.append(tr(T("report.on_battery")))
     return "; ".join(notes)
@@ -270,7 +276,7 @@ def to_markdown(
     items = entries(record, peers, reg)
     if any(r.metrics for r in record.results):
         out[1:1] = score_markdown(record, peers, items)
-    guides = guides_markdown(record, cmd)
+    guides = [*standby_markdown(record, cmd), *guides_markdown(record, cmd)]
     if guides:
         out += ["", f"## {tr(T('dashboard.guides'))}", *guides]
     for dom in reg.domains:

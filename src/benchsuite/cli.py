@@ -15,7 +15,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from benchsuite import __version__, cli_help
-from benchsuite.core import footprint, i18n, preflight, registry, results
+from benchsuite.core import conditions, footprint, i18n, preflight, registry, results
 from benchsuite.core import platform as platform_mod
 from benchsuite.core.context import Options
 from benchsuite.core.fetch import ToolStore, asset_for
@@ -373,6 +373,10 @@ def first_reference(record: results.RunRecord, paths: BenchPaths, reg: registry.
     if peers.saved(paths, level) or not record.meta.complete:
         return
     if peers.measures_performance(record, reg):
+        states = [r.conditions for r in record.results]
+        if any(conditions.was_in_standby(c) or conditions.standby_unknown(c) for c in states):
+            say(T("cli.config.reference_standby"))
+            return
         peers.save(paths, level, record)
         say(T("cli.config.reference_first", run=record.meta.run_id, cmd=cli_help.launcher()))
 

@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from benchsuite.core import config, results
+from benchsuite.core.conditions import was_in_standby
 from benchsuite.core.i18n import Text, render
 from benchsuite.core.model import UsageError
 from benchsuite.core.paths import BenchPaths
@@ -81,7 +82,11 @@ def _others(
             continue
         if not other.meta.complete or not measures_performance(other, reg):
             continue
-        common = sum(1 for r in other.results if r.metrics and r.bench_id in wanted)
+        common = sum(
+            1
+            for r in other.results
+            if r.metrics and r.bench_id in wanted and not was_in_standby(r.conditions)
+        )
         if host not in best or common > best[host][0]:
             best[host] = (common, other)
     chosen = sorted((r for _, r in best.values()), key=lambda r: r.path.name, reverse=True)

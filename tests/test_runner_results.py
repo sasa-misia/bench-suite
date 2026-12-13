@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from benchsuite import cli
 from benchsuite.core import i18n, results
 from benchsuite.core.context import Context, Options
 from benchsuite.core.model import (
@@ -22,7 +23,7 @@ from benchsuite.core.platform import current
 from benchsuite.core.registry import DomainInfo, Registry
 from benchsuite.core.runner import Runner, plan
 from benchsuite.report import compare as compare_mod
-from benchsuite.report import render
+from benchsuite.report import peers, render
 from benchsuite.report.render import info_tables
 from benchsuite.report.score import deltas, score
 
@@ -146,3 +147,35 @@ def test_info_tables_render_lists_of_records() -> None:
     assert name == "top" and total == 2
     assert headers == ["zz_a", "zz_b", "extra"]  # no catalog label: the field name
     assert rows[0] == ["x", "1.23", "—"] and rows[1] == ["y", "—", "—"]
+
+
+def test_a_test_in_standby_is_marked_and_not_compared(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("benchsuite.core.conditions.wait_quiet", lambda _s: (1.0, 0.0))
+    monkeypatch.setattr("benchsuite.core.awake.standby_since", lambda _m: 0.0)
+    awake_run = _run(tmp_path, 1.0, "a")
+    monkeypatch.setattr("benchsuite.core.awake.standby_since", lambda _m: 42.04)
+    asleep = _run(tmp_path / "b", 1.5, "b")
+    result = asleep.result("demo.ok")
+    assert result is not None and result.conditions["standby_s"] == 42.0
+    other = asleep.result("demo.other_os")
+    assert other is not None and "standby_s" not in other.conditions  # never started
+    for pair in ((awake_run, asleep), (asleep, awake_run)):
+        items, skipped = deltas(*pair)
+        assert not items and [s.bench_id for s in skipped] == ["demo.ok"]
+    assert "standby for 42 s" in render.to_markdown(asleep, _registry(1.0))
+    page = render.to_html(asleep, _registry(1.0))
+    assert page.count("--level quick --only demo.ok") == 1  # what to repeat, above the problems
+    assert "in standby" not in render.to_markdown(awake_run, _registry(1.0))
+    monkeypatch.setattr("benchsuite.core.awake.standby_since", lambda _m: None)
+    unknown = _run(tmp_path / "c", 1.0, "c")
+    assert "not known whether" in render.to_markdown(unknown, _registry(1.0))
+    paths = BenchPaths(tmp_path / ".bench")
+    monkeypatch.setattr("benchsuite.report.peers.measures_performance", lambda *_a: True)
+    cli.first_reference(asleep, paths, _registry(1.0))
+    cli.first_reference(unknown, BenchPaths(tmp_path / "c" / ".bench"), _registry(1.0))
+    assert peers.saved(BenchPaths(tmp_path / "c" / ".bench"), "quick") is None
+    assert peers.saved(paths, "quick") is None
+    cli.first_reference(awake_run, paths, _registry(1.0))
+    assert peers.saved(paths, "quick")

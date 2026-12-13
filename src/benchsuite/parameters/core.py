@@ -60,3 +60,24 @@ STAGE_FREE_MARGIN_BYTES = 5 * 1024**3
 
 # Signature check of a few hundred files (about 20 ms each, measured 2026-12-13).
 SIGNATURES_TIMEOUT_S = 300.0
+
+# Keeping the PC awake (core/awake.py). SetThreadExecutionState flags. Source: winbase.h,
+# Microsoft Learn, "SetThreadExecutionState function".
+WINDOWS_EXECUTION_CONTINUOUS = 0x80000000
+WINDOWS_EXECUTION_SYSTEM_REQUIRED = 0x00000001
+WINDOWS_EXECUTION_DISPLAY_REQUIRED = 0x00000002
+# (enter, exit) Modern Standby: events of Kernel-Power in the System log. Source: texts of the
+# events on Windows 11 and Microsoft Learn, "Modern standby". The clocks do not show it: after
+# hours of Modern Standby their difference was 0 (measured 2026-12-13).
+WINDOWS_MODERN_STANDBY_EVENTS = (506, 507)
+WINDOWS_INTERRUPT_TICKS_PER_S = 10_000_000  # QueryInterruptTime counts units of 100 ns
+# Latest events read after each test: enough for the standbys of one test. Reading them takes
+# about 0.06 s (measured 2026-12-13).
+STANDBY_EVENTS_READ = 50
+STANDBY_QUERY_TIMEOUT_S = 20.0
+# Shorter than this is reading noise between two clocks, not a standby. Maintainer decision
+# 2026-12-13.
+STANDBY_MIN_S = 0.5
+# Linux and macOS: a helper that cannot hold the request exits at once. Maintainer decision
+# 2026-12-13.
+INHIBITOR_START_S = 0.5
