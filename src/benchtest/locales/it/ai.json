@@ -1,0 +1,72 @@
+{
+  "domain": {
+    "ai": {
+      "title": "AI locale",
+      "summary": "Modelli linguistici in locale (llama.cpp): velocità di lettura del prompt e di generazione del testo su CPU e GPU."
+    }
+  },
+  "bench": {
+    "ai.llm": {
+      "title": "LLM locale (llama-bench)",
+      "what": "Token al secondo di llama.cpp llama-bench: lettura di un prompt di 512 token (pp512) e generazione di 128 token (tg128) con Llama 3.2 1B Q4_K_M (e Llama 3.1 8B Q4_K_M al livello deep), su CPU e su GPU (Vulkan/Metal): i numeri delle tabelle di confronto della comunità llama.cpp. Quanto è reattivo un assistente AI in locale."
+    }
+  },
+  "tool": {
+    "llamacpp-cpu": "llama.cpp (CPU)",
+    "llamacpp-gpu": "llama.cpp (GPU: Vulkan, Metal su macOS)",
+    "llama-3.2-1b-q4km": "Llama 3.2 1B Instruct Q4_K_M (GGUF)",
+    "llama-3.1-8b-q4km": "Llama 3.1 8B Instruct Q4_K_M (GGUF)"
+  },
+  "field": {
+    "ggml_backends": "backend ggml",
+    "cpu_info": "CPU",
+    "gpu_info": "GPU",
+    "n_threads": "thread",
+    "n_gpu_layers": "layer su GPU",
+    "llama_build": "build llama.cpp",
+    "vram_total_mib": "VRAM (MiB)",
+    "vram_free_mib": "VRAM libera (MiB)",
+    "gpu_devices": "Dispositivi GPU",
+    "repetitions": "Ripetizioni",
+    "not_run": "Non eseguiti",
+    "llm_runs": "Esecuzioni di llama-bench"
+  },
+  "ai": {
+    "llm": {
+      "note": {
+        "not_installed": "{model}: non installato",
+        "ram_short": "{model}: RAM libera {free_mb:,.0f} MB < {need_mb:,.0f} MB"
+      },
+      "progress": {
+        "cpu": "{model}: CPU, {threads} thread",
+        "gpu": "{model}: GPU {gpu}"
+      },
+      "skip": {
+        "not_run": "nessun modello eseguito: {reason}",
+        "not_run_more": "nessun modello eseguito: {reason} (e altri {more})",
+        "no_model": "nessun modello eseguibile"
+      },
+      "info": {
+        "no_gpu": "nessuna GPU Vulkan/Metal rilevata da llama.cpp: solo CPU"
+      },
+      "metric": {
+        "prompt": "{model}, elaborazione prompt {test} ({device})",
+        "generation": "{model}, generazione {test} ({device})"
+      },
+      "finding": {
+        "gpu_slower": {
+          "message": "{model}: su GPU {test} è più lento che su CPU ({delta:+.0f}%).",
+          "evidence": "CPU {cpu:.1f} tok/s, GPU {gpu:.1f} tok/s",
+          "recommendation": "Su GPU integrate la generazione è limitata dalla banda della RAM condivisa: usare la CPU per questo carico, o aggiornare il driver grafico.",
+          "source": "soglia {threshold:.0f}% oltre il rumore tra esecuzioni"
+        },
+        "model_does_not_fit": {
+          "message": "{model}: {memory} libera insufficiente, test non eseguito.",
+          "evidence": "liberi {free_mb:,.0f} MB, servono ~{need_mb:,.0f} MB",
+          "recommendation": "Chiudere altre applicazioni o usare un modello più piccolo.",
+          "source": "dimensione del file del modello × fattore in parameters/ai.py"
+        }
+      }
+    }
+  }
+}

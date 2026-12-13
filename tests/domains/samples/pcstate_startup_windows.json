@@ -1,0 +1,71 @@
+{
+ "run": [
+  {
+   "location": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+   "name": "OneDrive",
+   "command": "\"C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe\" /background",
+   "approved_byte": 2
+  },
+  {
+   "location": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+   "name": "electron.app.Notion",
+   "command": "C:\\Users\\user\\AppData\\Local\\Programs\\Notion\\Notion.exe --open-at-login",
+   "approved_byte": 1
+  },
+  {
+   "location": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+   "name": "pCloud",
+   "command": "C:\\Program Files\\pCloud Drive\\pCloud.exe",
+   "approved_byte": null
+  },
+  {
+   "location": "HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Run",
+   "name": "TeamsMachineInstaller",
+   "command": "%ProgramFiles%\\Teams Installer\\Teams.exe --checkInstall --source=default",
+   "approved_byte": 3
+  }
+ ],
+ "folders": [
+  {
+   "location": "Startup",
+   "name": "Send to OneNote.lnk",
+   "target": "C:\\Program Files\\Microsoft Office\\root\\Office16\\ONENOTEM.EXE",
+   "arguments": "/tsr",
+   "approved_byte": 3
+  },
+  {
+   "location": "CommonStartup",
+   "name": "AudientAppLauncher Autostart.lnk",
+   "target": "C:\\Program Files\\Audient\\USBAudioDriver\\x64\\AudientAppLauncher.exe",
+   "arguments": "-hide",
+   "approved_byte": 6
+  }
+ ],
+ "tasks": [
+  {
+   "path": "\\HP\\HP Print Scan Doctor\\Printer Health Monitor Logon",
+   "state": "Ready",
+   "triggers": [
+    "logon"
+   ],
+   "execute": "C:\\Program Files\\HPPrintScanDoctor\\HPPrinterHealthMonitor.exe",
+   "arguments": null,
+   "author": "HP Inc."
+  },
+  {
+   "path": "\\Vendor\\Updater",
+   "state": "Disabled",
+   "triggers": [
+    "boot",
+    "logon"
+   ],
+   "execute": "\"C:\\Program Files\\Vendor\\upd.exe\"",
+   "arguments": "/silent",
+   "author": "Vendor"
+  }
+ ],
+ "boot_events": null,
+ "collection_errors": [
+  "boot_events: Attempted to perform an unauthorized operation."
+ ]
+}

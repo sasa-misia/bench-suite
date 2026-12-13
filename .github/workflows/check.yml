@@ -1,0 +1,25 @@
+# Runs the project's check command on Linux, only on request, to spare Actions minutes: add the
+# `ci` label to a pull request (big or platform-sensitive changes) or start it by hand.
+# Windows is checked locally before every commit; all three systems: portability.yml.
+name: check
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./bench.sh check

@@ -1,0 +1,72 @@
+{
+  "domain": {
+    "memory": {
+      "title": "Memory",
+      "summary": "RAM bandwidth and cache and RAM latency: they weigh on data processing, builds, CPU-bound games and scientific computing."
+    }
+  },
+  "bench": {
+    "memory.bandwidth": {
+      "title": "RAM bandwidth (STREAM)",
+      "what": "STREAM copy, scale, add and triad on arrays far larger than the cache, with 1 core and with all physical cores: the bandwidth seen by data processing, simulations and integrated graphics (which uses the same RAM)."
+    },
+    "memory.latency": {
+      "title": "Cache and RAM latency",
+      "what": "Access time of L1, L2, L3 and RAM with dependent accesses in random order (pointer chase), plus sequential read bandwidth from the same native probe: matters for games, databases, compilers and any code that follows pointers."
+    }
+  },
+  "memory": {
+    "bandwidth": {
+      "kernel": {
+        "copy": "Copy (c = a)",
+        "scale": "Scale (b = q·c)",
+        "add": "Add (c = a + b)",
+        "triad": "Triad (a = b + q·c)"
+      },
+      "mode": {
+        "single": "1 core",
+        "multi": "all cores"
+      },
+      "metric": {
+        "kernel": "{kernel}, {mode}"
+      },
+      "note": {
+        "processes": "{count} processes",
+        "one_process": "1 process"
+      },
+      "progress": {
+        "kernel": "memory.bandwidth: {kernel}, {mode}"
+      },
+      "skip": {
+        "low_ram": "{need_gb:.1f} GB of free RAM needed, {available_gb:.1f} GB available",
+        "low_shm": "not enough shared memory: {path} has {free_mb:,.0f} MB free, {need_mb:,.0f} MB needed (in a container: docker run --shm-size=2g)"
+      },
+      "info": {
+        "byte_counting": "STREAM rules: copy/scale 16 B, add/triad 24 B per element, without write-allocate traffic",
+        "implementation": "numpy in shared memory, one process per physical core, each pass timed inside the processes from the first start to the last end; triad computed in cache-sized blocks (numpy has no fused multiply-add)"
+      }
+    },
+    "latency": {
+      "metric": {
+        "l1": "L1 cache latency",
+        "l2": "L2 cache latency",
+        "l3": "L3 cache latency",
+        "dram": "RAM (DRAM) latency",
+        "read_1t": "Read bandwidth, 1 thread",
+        "read_nt": "Read bandwidth, all threads"
+      },
+      "note": {
+        "working_set": "working set {kb:,} KB",
+        "threads": "{count} threads"
+      },
+      "progress": {
+        "ladder": "memory.latency: latency ladder {min_kb} KB → RAM and read bandwidth"
+      },
+      "info": {
+        "method": "pointer chase over {node_bytes} B nodes in a single random cycle (Sattolo), 4 KB pages: RAM latency includes TLB misses",
+        "read_method_csharp": "scalar 64-bit reads with 8 accumulators, sequential buffer (C#, .NET Framework JIT, no SIMD); 1-thread pass on a pinned P-core",
+        "read_method_c": "scalar 64-bit reads with 8 accumulators, sequential buffer (C, clang -O2 with vectorisation disabled); threads not pinned"
+      }
+    }
+  }
+}

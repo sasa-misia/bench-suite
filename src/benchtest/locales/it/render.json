@@ -1,0 +1,93 @@
+{
+  "domain": {
+    "render": {
+      "title": "Rendering e video",
+      "summary": "Export video (encoder software e hardware) e rendering 3D Cycles: i carichi di montaggio, streaming e grafica 3D."
+    }
+  },
+  "bench": {
+    "render.video_encode": {
+      "title": "Codifica video ffmpeg (CPU e hardware)",
+      "what": "Fotogrammi al secondo di ffmpeg con x264 e x265 preset medium e SVT-AV1 preset 8 a 1080p (CPU), e con gli encoder hardware NVENC/AMF/Quick Sync/VideoToolbox a 4K (H.264, HEVC, AV1 dove supportati). Sorgente sintetica con grana temporale, simile a un filmato di fotocamera: il caso dell'export di un montaggio o di una registrazione."
+    },
+    "render.blender": {
+      "title": "Blender benchmark (Cycles)",
+      "what": "Il benchmark ufficiale Blender Open Data: campioni al minuto per scena (monster, junkshop, classroom) su CPU e sulla migliore GPU supportata da Cycles, direttamente confrontabili con opendata.blender.org. Il launcher scarica Blender 4.5 (~400 MB) e le scene (~500 MB) in .bench/cache/bod."
+    }
+  },
+  "tool": {
+    "ffmpeg": "FFmpeg (build GPL di BtbN)",
+    "blender-benchmark-launcher": "Launcher del benchmark Blender Open Data"
+  },
+  "render": {
+    "video_encode": {
+      "info": {
+        "source": "testsrc2 + rumore temporale (alls={noise}), {fps} fps, ciclo di {loop} fotogrammi in RAM",
+        "rate": "fps a regime: esclusi i primi {skip:.0f}% dei fotogrammi",
+        "bitrate": "impostazioni predefinite degli encoder (CRF/CQP di default)",
+        "hw_none": "nessuno ({candidates} non disponibili)"
+      },
+      "progress": {
+        "encoding": "{encoder} {width}x{height}, {frames} fotogrammi"
+      },
+      "metric": {
+        "cpu": "{encoder} {preset} {height}p (CPU)",
+        "hw": "{codec} hardware {height}p ({encoder})"
+      },
+      "skip": {
+        "no_encoder": "nessun encoder disponibile in questa build di ffmpeg"
+      },
+      "finding": {
+        "no_hw_encoder": {
+          "message": "Nessun encoder video hardware (NVENC, AMF, Quick Sync, VideoToolbox) utilizzabile.",
+          "evidence": "encoder che non si sono aperti: {candidates}",
+          "recommendation": "Aggiornare il driver grafico; senza encoder hardware l'export e lo streaming pesano interamente sulla CPU.",
+          "source": "ffmpeg: apertura dell'encoder fallita (log probe_*.log)"
+        },
+        "hw_below_realtime": {
+          "message": "{metric}: {fps:.0f} fps, sotto il tempo reale {height}p{rate}.",
+          "evidence": "mediana {fps:.1f} fps",
+          "recommendation": "Per registrare o trasmettere in 4K60 usare una risoluzione o un codec più leggeri, o una GPU con encoder più veloce.",
+          "source": "sorgente a {rate} fps: sotto questa velocità l'encoder accumula ritardo"
+        }
+      }
+    },
+    "blender": {
+      "skip": {
+        "path_too_long": "percorso di .bench troppo lungo per Blender ({length} caratteri ≥ {limit}): spostare il progetto in una cartella più corta",
+        "download_not_approved": "il launcher deve scaricare {mb:,.0f} MB ({items}) in {folder}: download non approvato (usare --yes)"
+      },
+      "progress": {
+        "download_blender": "scarico Blender {version} (~{mb:.0f} MB)",
+        "download_scenes": "scarico le scene {scenes}",
+        "scene": "Blender {version}, scena {scene} su {device}"
+      },
+      "info": {
+        "compare": "confrontabile con opendata.blender.org, stessa versione di Blender e scena",
+        "no_gpu": "nessuna GPU supportata da Cycles (OptiX/CUDA/HIP/oneAPI/Metal)"
+      },
+      "metric": {
+        "scene": "{scene} ({device})",
+        "note": "Blender {version}",
+        "note_time": "Blender {version}, tempo di rendering {seconds:.0f} s"
+      },
+      "finding": {
+        "gpu_failed": {
+          "message": "Il rendering GPU ({type}, {name}) è fallito.",
+          "recommendation": "Aggiornare il driver grafico e riprovare; vedere i log in raw/.",
+          "source": "Blender Open Data launcher"
+        }
+      }
+    }
+  },
+  "field": {
+    "blender_version": "Versione di Blender",
+    "download_mb": "Download (MB)",
+    "cpu_device": "Dispositivo CPU",
+    "gpu_device": "Dispositivo GPU",
+    "hw_encoders": "Encoder hardware",
+    "bitrate": "Bitrate",
+    "compare": "Confrontabilità",
+    "blender_scenes": "Scene"
+  }
+}

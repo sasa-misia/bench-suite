@@ -1,0 +1,91 @@
+# bench-test
+
+Benchmark modulari e ripetibili per capire **quanto vale davvero un PC negli usi reali** —
+audio real-time e produzione, gaming e GPU, rendering e video, elaborazione dati,
+programmazione, AI locale, oltre a CPU, memoria, archiviazione e rete — e **cosa non funziona e
+come sistemarlo**.
+
+- **Gira su qualsiasi PC**: il launcher scarica tutto ciò che serve (uv, Python, librerie,
+  strumenti, modelli) nella cartella locale `.bench/`, non tracciata. Niente installazioni di
+  sistema, niente privilegi di amministratore (con l'amministratore si abilitano alcuni controlli
+  in più).
+- **Numeri oggettivi e affidabili**: ogni misura è ripetuta; il report mostra mediana,
+  intervallo di confidenza al 95% e segnala le misure instabili. Prima di ogni test il runner
+  aspetta che la macchina sia a riposo e registra le condizioni (carico di fondo, batteria, RAM).
+- **Carichi reali**: strumenti standard del settore con versioni e checksum fissati
+  (7-Zip, DiskSpd, ffmpeg, Blender Open Data, llama.cpp, PresentMon, DuckDB TPC-H…), risultati
+  confrontabili anche con i database pubblici.
+- **Diagnosi**: ogni problema rilevato riporta evidenza, cosa fare e la fonte della soglia.
+  Il programma non modifica mai le impostazioni del sistema.
+
+## Uso rapido
+
+Windows (PowerShell):
+
+```powershell
+.\bench.ps1 run --level quick --open
+```
+
+Linux / macOS:
+
+```sh
+./bench.sh run --level quick --open
+```
+
+Oppure doppio clic su `bench.cmd` (esegue il livello standard e apre il report).
+
+| Comando | Cosa fa |
+| --- | --- |
+| `run --level quick` | controllo di salute in pochi minuti, senza download grandi |
+| `run --level standard` | il confronto di riferimento tra PC (20–40 minuti) |
+| `run --level deep` | carichi sostenuti e download grandi (Blender, LLM 8B): un'ora o più |
+| `run --domains audio,cpu` | solo alcuni domini; `--only id1,id2` singoli benchmark; `--exclude` |
+| `run --label "dopo-bios"` | etichetta nel nome della cartella dei risultati |
+| `run --drive D` | unità su cui fare i test di archiviazione |
+| `run --audio-loopback` | latenza reale della scheda audio (cavo da un'uscita a un ingresso) |
+| `run --game-process gioco.exe` | frame time di un gioco in esecuzione (PresentMon) |
+| `list` | domini, benchmark, download necessari |
+| `runs` | run salvate |
+| `compare previous latest --open` | confronto A/B (anche più di due run; la prima è il riferimento) |
+| `report latest` | rigenera il report |
+| `fetch --level deep --yes` | scarica in anticipo tutto, per usare poi un PC offline (`--offline`) |
+| `scan --open` | fotografia dello stato del PC: hardware, app in background, avvio, spazio, eventi, programmi installati |
+| `--lang it` / `--lang en` | lingua di terminale e report per un comando (vale per tutti i comandi) |
+| `config lang it` / `config lang auto` | salva la lingua (`auto` = quella di sistema, predefinita) |
+
+## Dove finiscono i risultati
+
+```
+.bench/results/<nome-pc>/<data>_<ora>_<livello>[_<etichetta>]/
+  report.html   report.md   run.json   logs/run.log   raw/<benchmark>/
+```
+
+Durante la run il terminale mostra ogni passo, il tempo trascorso e la stima del tempo residuo;
+`logs/run.log` registra tutto (condizioni misurate, comandi eseguiti, download, errori con il
+dettaglio) per capire dove e perché qualcosa è andato storto. Il report di una run passata si
+può rigenerare in un'altra lingua: `report latest --lang en`.
+
+Formato completo: [docs/results-format.md](docs/results-format.md). Domini e benchmark:
+[docs/domains.md](docs/domains.md).
+
+## Come leggere i risultati
+
+- **Mediana** = valore tipico; **±%** = intervallo di confidenza della mediana (con la
+  confidenza effettiva, che dipende dal numero di ripetizioni); **instabile** = la variabilità
+  supera il 5%: ripetere a PC fermo e collegato alla corrente. Per le serie di osservazioni (ping,
+  secondi di carico continuo) si mostra l'intervallo p5–p95, non una confidenza.
+- Nel **confronto** una differenza conta solo se supera il rumore di misura (3%) e gli
+  intervalli di confidenza non si sovrappongono; si confrontano solo misure con lo stesso carico
+  di lavoro (stesso livello e parametri). L'**indice di dominio** è la media geometrica dei
+  rapporti tra le metriche (>1 = meglio).
+- I risultati valgono per lo stato in cui è il PC (piano energetico, antivirus, driver): il
+  report li elenca, per confrontare situazioni equivalenti.
+
+## Per chi sviluppa
+
+```powershell
+.\bench.ps1 check        # formattazione, lint, tipi, test, convenzioni
+```
+
+Istruzioni per agenti e sviluppatori: [AGENTS.md](AGENTS.md); documentazione: [docs/](docs/README.md);
+aggiungere un benchmark: [docs/adding-a-benchmark.md](docs/adding-a-benchmark.md).

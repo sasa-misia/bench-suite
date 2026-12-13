@@ -1,0 +1,147 @@
+"""Runner, run records, reports and comparison on a synthetic registry (no hardware)."""
+
+import time
+from pathlib import Path
+
+import pytest
+
+from benchtest.core import i18n, results
+from benchtest.core.context import Context, Options
+from benchtest.core.model import (
+    Benchmark,
+    BenchSkipped,
+    Better,
+    Level,
+    Metric,
+    Outcome,
+    Status,
+    UsageError,
+)
+from benchtest.core.paths import BenchPaths
+from benchtest.core.platform import current
+from benchtest.core.registry import DomainInfo, Registry
+from benchtest.core.runner import Runner, plan
+from benchtest.report import compare as compare_mod
+from benchtest.report import render
+from benchtest.report.render import info_tables
+
+pytestmark = pytest.mark.usefixtures("demo_catalog")
+
+
+def _ok(scale: float) -> Benchmark:
+    def run(ctx: Context) -> Outcome:
+        samples = ctx.repeat(lambda: 100.0 * scale, runs=3, warmup=0)
+        return Outcome(metrics=[Metric.of("speed", "Speed", "MB/s", Better.HIGHER, samples)])
+
+    return Benchmark("demo.ok", "demo", Level.QUICK, run)
+
+
+def _skip(_ctx: Context) -> Outcome:
+    raise BenchSkipped("no device")
+
+
+def _boom(_ctx: Context) -> Outcome:
+    raise RuntimeError("broken")
+
+
+def _registry(scale: float) -> Registry:
+    benches = (
+        _ok(scale),
+        Benchmark("demo.skip", "demo", Level.QUICK, _skip),
+        Benchmark("demo.fail", "demo", Level.QUICK, _boom),
+        Benchmark("demo.deep", "demo", Level.DEEP, _boom),
+        Benchmark(
+            "demo.other_os",
+            "demo",
+            Level.QUICK,
+            _boom,
+            platforms=frozenset({"plan9"}),
+        ),
+        Benchmark("demo.optin", "demo", Level.QUICK, _boom, opt_in="audio_loopback"),
+    )
+    return Registry((DomainInfo("demo", 0),), benches, {})
+
+
+def _run(tmp_path: Path, scale: float, label: str) -> results.RunRecord:
+    reg = _registry(scale)
+    info = current()
+    options = Options()
+    the_plan = plan(reg, Level.QUICK, info, options)
+    ids = [b.id for b in the_plan.runnable]
+    assert ids == ["demo.ok", "demo.skip", "demo.fail"]  # deep, other OS and opt-in excluded
+    runner = Runner(
+        reg,
+        BenchPaths(tmp_path / ".bench"),
+        info,
+        options,
+        Level.QUICK,
+        label,
+        lambda _m: None,
+        lambda _q: False,
+    )
+    return runner.run(the_plan)
+
+
+def test_run_records_every_status_and_reloads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("benchtest.core.conditions.wait_quiet", lambda _s: (1.0, 0.0))
+    record = _run(tmp_path, 1.0, "a")
+    status = {r.bench_id: r.status for r in record.results}
+    assert status == {
+        "demo.other_os": Status.UNSUPPORTED,
+        "demo.ok": Status.OK,
+        "demo.skip": Status.SKIPPED,
+        "demo.fail": Status.FAILED,
+    }
+    failed = record.result("demo.fail")
+    assert failed is not None and "broken" in str(failed.reason)
+    loaded = results.load(record.path)
+    assert loaded.meta.complete
+    assert loaded.results == record.results
+    assert (tmp_path / ".bench" / "results" / "index.jsonl").is_file()
+
+
+def test_reports_and_comparison(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("benchtest.core.conditions.wait_quiet", lambda _s: (1.0, 0.0))
+    a = _run(tmp_path, 1.0, "a")
+    b = _run(tmp_path / "b", 1.5, "b")
+    reg = _registry(1.0)
+    i18n.set_language("it")
+    try:
+        html_path, md_path = render.write(a, reg)
+        assert "Speed" in html_path.read_text(encoding="utf-8")
+        assert "FALLITO" in md_path.read_text(encoding="utf-8")  # rendered in Italian
+    finally:
+        i18n.set_language("en")
+    deltas, skipped = compare_mod.deltas(a, b)
+    assert not skipped
+    assert len(deltas) == 1 and deltas[0].ratio == pytest.approx(1.5)
+    assert compare_mod.domain_index(deltas)["demo"][0] == pytest.approx(1.5)
+    out = compare_mod.write([a, b], reg, BenchPaths(tmp_path / ".bench"))
+    assert "1.50×" in out[0].read_text(encoding="utf-8")
+
+
+def test_resolve_latest_and_previous(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("benchtest.core.conditions.wait_quiet", lambda _s: (1.0, 0.0))
+    paths = BenchPaths(tmp_path / ".bench")
+    first = _run(tmp_path, 1.0, "first")
+    time.sleep(1.1)  # run folders are named by the second
+    second = _run(tmp_path, 1.0, "second")
+    assert results.resolve(paths, "latest") == second.path
+    assert results.resolve(paths, "previous") == first.path
+    with pytest.raises(UsageError):
+        results.resolve(paths, "latest~5")
+
+
+def test_unknown_selection_is_an_error() -> None:
+    with pytest.raises(UsageError):
+        _registry(1.0).select(Level.QUICK, domains=("nope",))
+
+
+def test_info_tables_render_lists_of_records() -> None:
+    info = {"top": [{"zz_a": "x", "zz_b": 1.234}, {"zz_a": "y", "extra": None}], "n": 3}
+    [(name, headers, rows, total)] = info_tables(info)
+    assert name == "top" and total == 2
+    assert headers == ["zz_a", "zz_b", "extra"]  # no catalog label: the field name
+    assert rows[0] == ["x", "1.23", "—"] and rows[1] == ["y", "—", "—"]

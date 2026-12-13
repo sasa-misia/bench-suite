@@ -1,0 +1,27 @@
+
+7-Zip (r) 26.06 (x86) : Igor Pavlov : Public domain : 2026-11-06
+
+ d22
+Compiler:  MSC 1200.12008804
+Windows 10.0 26300 : Microsoft Hv : Hv#1 : 10.0.26100.10.0.10248
+x86 6.9A03 threads:16 4GB - x64 6.9A03 threads:16 4GB f:300005F310C2774C
+12th Gen Intel(R) Core(TM) i7-1260P
+(906A3 : Intel64 Family 6 Model 154 Stepping 3) (->) 2496 MHz
+
+1T CPU Freq (MHz):  2481  2510  2460  2475  2412  2252  2262
+8T CPU Freq (MHz): 771% 1797   783% 1747  
+16T CPU Freq (MHz): 1278% 1408   1238% 1418  
+
+RAM size:    4095 MB,  # CPU hardware threads:  16
+RAM usage:    521 MB,  # Benchmark threads:     16
+
+                       Compressing  |                  Decompressing
+Dict     Speed Usage    R/U Rating  |      Speed Usage    R/U Rating
+         KiB/s     %   MIPS   MIPS  |      KiB/s     %   MIPS   MIPS
+
+22:      21548  1072   1956  20962  |     159518  1022   1331  13602
+22:      18190   938   1887  17696  |     175248  1072   1394  14943
+22:      17522   925   1842  17046  |     163178  1046   1330  13914
+----------------------------------  | ------------------------------
+Avr:     19086   978   1895  18568  |     165982  1047   1352  14153
+Tot:            1012   1624  16361

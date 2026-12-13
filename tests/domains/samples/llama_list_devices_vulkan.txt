@@ -1,0 +1,2 @@
+Available devices:
+  Vulkan0: Intel(R) Iris(R) Xe Graphics (8054 MiB, 7395 MiB free)

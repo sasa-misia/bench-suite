@@ -1,0 +1,23 @@
+# Local, never tracked: uv, Python, venv, downloaded tools and models, results of runs.
+.bench/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Agent workflow (see .agents/README.md)
+.agents/board/
+.claude/worktrees/
+.claude/settings.local.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

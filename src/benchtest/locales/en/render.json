@@ -1,0 +1,93 @@
+{
+  "domain": {
+    "render": {
+      "title": "Rendering and video",
+      "summary": "Video export (software and hardware encoders) and Cycles 3D rendering: the workloads of editing, streaming and 3D graphics."
+    }
+  },
+  "bench": {
+    "render.video_encode": {
+      "title": "ffmpeg video encoding (CPU and hardware)",
+      "what": "Frames per second of ffmpeg with x264 and x265 preset medium and SVT-AV1 preset 8 at 1080p (CPU), and with the hardware encoders NVENC/AMF/Quick Sync/VideoToolbox at 4K (H.264, HEVC, AV1 where supported). Synthetic source with temporal grain, like camera footage: the case of exporting an edit or a recording."
+    },
+    "render.blender": {
+      "title": "Blender benchmark (Cycles)",
+      "what": "The official Blender Open Data benchmark: samples per minute per scene (monster, junkshop, classroom) on the CPU and on the best GPU supported by Cycles, directly comparable with opendata.blender.org. The launcher downloads Blender 4.5 (~400 MB) and the scenes (~500 MB) into .bench/cache/bod."
+    }
+  },
+  "tool": {
+    "ffmpeg": "FFmpeg (BtbN GPL build)",
+    "blender-benchmark-launcher": "Blender Open Data benchmark launcher"
+  },
+  "render": {
+    "video_encode": {
+      "info": {
+        "source": "testsrc2 + temporal noise (alls={noise}), {fps} fps, loop of {loop} frames in RAM",
+        "rate": "steady-state fps: the first {skip:.0f}% of the frames are excluded",
+        "bitrate": "encoder default settings (default CRF/CQP)",
+        "hw_none": "none ({candidates} not available)"
+      },
+      "progress": {
+        "encoding": "{encoder} {width}x{height}, {frames} frames"
+      },
+      "metric": {
+        "cpu": "{encoder} {preset} {height}p (CPU)",
+        "hw": "{codec} hardware {height}p ({encoder})"
+      },
+      "skip": {
+        "no_encoder": "no encoder available in this ffmpeg build"
+      },
+      "finding": {
+        "no_hw_encoder": {
+          "message": "No usable hardware video encoder (NVENC, AMF, Quick Sync, VideoToolbox).",
+          "evidence": "encoders that did not open: {candidates}",
+          "recommendation": "Update the graphics driver; without a hardware encoder, exporting and streaming load the CPU entirely.",
+          "source": "ffmpeg: opening the encoder failed (logs probe_*.log)"
+        },
+        "hw_below_realtime": {
+          "message": "{metric}: {fps:.0f} fps, below real time {height}p{rate}.",
+          "evidence": "median {fps:.1f} fps",
+          "recommendation": "To record or stream in 4K60 use a lighter resolution or codec, or a GPU with a faster encoder.",
+          "source": "source at {rate} fps: below this speed the encoder falls behind"
+        }
+      }
+    },
+    "blender": {
+      "skip": {
+        "path_too_long": ".bench path too long for Blender ({length} characters ≥ {limit}): move the project to a shorter folder",
+        "download_not_approved": "the launcher must download {mb:,.0f} MB ({items}) into {folder}: download not approved (use --yes)"
+      },
+      "progress": {
+        "download_blender": "downloading Blender {version} (~{mb:.0f} MB)",
+        "download_scenes": "downloading the scenes {scenes}",
+        "scene": "Blender {version}, scene {scene} on {device}"
+      },
+      "info": {
+        "compare": "comparable with opendata.blender.org, same Blender version and scene",
+        "no_gpu": "no GPU supported by Cycles (OptiX/CUDA/HIP/oneAPI/Metal)"
+      },
+      "metric": {
+        "scene": "{scene} ({device})",
+        "note": "Blender {version}",
+        "note_time": "Blender {version}, render time {seconds:.0f} s"
+      },
+      "finding": {
+        "gpu_failed": {
+          "message": "GPU rendering ({type}, {name}) failed.",
+          "recommendation": "Update the graphics driver and try again; see the logs in raw/.",
+          "source": "Blender Open Data launcher"
+        }
+      }
+    }
+  },
+  "field": {
+    "blender_version": "Blender version",
+    "download_mb": "Download (MB)",
+    "cpu_device": "CPU device",
+    "gpu_device": "GPU device",
+    "hw_encoders": "Hardware encoders",
+    "bitrate": "Bitrate",
+    "compare": "Comparability",
+    "blender_scenes": "Scenes"
+  }
+}

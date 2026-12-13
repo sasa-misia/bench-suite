@@ -1,0 +1,29 @@
+"""Domain `render`: video encoding with ffmpeg and 3D rendering with the Blender benchmark."""
+
+from benchtest.core.model import Benchmark, Level, ToolSpec
+from benchtest.core.registry import DomainInfo
+from benchtest.domains.render import blender, tools, video_encode
+
+DOMAIN = DomainInfo(id="render", order=60)
+
+BENCHMARKS = [
+    Benchmark(
+        id="render.video_encode",
+        domain="render",
+        min_level=Level.QUICK,
+        run=video_encode.run,
+        tools=(tools.FFMPEG_ID,),
+        est_minutes={"quick": 1.5, "standard": 4.0, "deep": 9.0},
+    ),
+    Benchmark(
+        id="render.blender",
+        domain="render",
+        min_level=Level.DEEP,
+        run=blender.run,
+        tools=(tools.LAUNCHER_ID,),
+        self_download_mb=blender.pending_mb,
+        est_minutes={"quick": 4.0, "standard": 4.0, "deep": 15.0},
+    ),
+]
+
+TOOLS: list[ToolSpec] = [tools.FFMPEG, tools.LAUNCHER]

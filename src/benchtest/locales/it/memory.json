@@ -1,0 +1,72 @@
+{
+  "domain": {
+    "memory": {
+      "title": "Memoria",
+      "summary": "Banda della RAM e latenza di cache e RAM: pesano su elaborazione dati, compilazioni, giochi (CPU-bound) e calcolo scientifico."
+    }
+  },
+  "bench": {
+    "memory.bandwidth": {
+      "title": "Banda RAM (STREAM)",
+      "what": "Copy, scale, add e triad di STREAM su array molto più grandi della cache, con 1 core e con tutti i core fisici: la banda che vedono elaborazione dati, simulazioni e grafica integrata (che usa la stessa RAM)."
+    },
+    "memory.latency": {
+      "title": "Latenza cache e RAM",
+      "what": "Tempo di accesso a L1, L2, L3 e RAM con accessi dipendenti in ordine casuale (pointer chase), più la banda in lettura sequenziale dalla stessa sonda nativa: conta per giochi, database, compilatori e ogni codice che segue puntatori."
+    }
+  },
+  "memory": {
+    "bandwidth": {
+      "kernel": {
+        "copy": "Copia (c = a)",
+        "scale": "Scala (b = q·c)",
+        "add": "Somma (c = a + b)",
+        "triad": "Triad (a = b + q·c)"
+      },
+      "mode": {
+        "single": "1 core",
+        "multi": "tutti i core"
+      },
+      "metric": {
+        "kernel": "{kernel}, {mode}"
+      },
+      "note": {
+        "processes": "{count} processi",
+        "one_process": "1 processo"
+      },
+      "progress": {
+        "kernel": "memory.bandwidth: {kernel}, {mode}"
+      },
+      "skip": {
+        "low_ram": "servono {need_gb:.1f} GB di RAM libera, disponibili {available_gb:.1f} GB",
+        "low_shm": "memoria condivisa insufficiente: {path} ha {free_mb:.0f} MB liberi, ne servono {need_mb:.0f} (in un container: docker run --shm-size=2g)"
+      },
+      "info": {
+        "byte_counting": "regole STREAM: copy/scale 16 B, add/triad 24 B per elemento, senza il traffico di write-allocate",
+        "implementation": "numpy in memoria condivisa, un processo per core fisico, ogni passata cronometrata dentro i processi dal primo avvio all'ultima fine; triad a blocchi in cache (numpy non ha FMA fuso)"
+      }
+    },
+    "latency": {
+      "metric": {
+        "l1": "Latenza cache L1",
+        "l2": "Latenza cache L2",
+        "l3": "Latenza cache L3",
+        "dram": "Latenza RAM (DRAM)",
+        "read_1t": "Banda in lettura, 1 thread",
+        "read_nt": "Banda in lettura, tutti i thread"
+      },
+      "note": {
+        "working_set": "insieme di lavoro {kb} KB",
+        "threads": "{count} thread"
+      },
+      "progress": {
+        "ladder": "memory.latency: scala di latenze {min_kb} KB → RAM e banda in lettura"
+      },
+      "info": {
+        "method": "pointer chase su nodi da {node_bytes} B in un ciclo casuale unico (Sattolo), pagine da 4 KB: la latenza RAM include i miss del TLB",
+        "read_method_csharp": "letture scalari a 64 bit con 8 accumulatori, buffer sequenziale (C#, JIT di .NET Framework, senza SIMD); passata a 1 thread su un P-core fissato",
+        "read_method_c": "letture scalari a 64 bit con 8 accumulatori, buffer sequenziale (C, clang -O2 con vettorizzazione disattivata); thread non fissati"
+      }
+    }
+  }
+}
