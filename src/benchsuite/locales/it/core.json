@@ -186,7 +186,12 @@
     "missing": "{items}",
     "tool_problem": "{tool}: {problem}",
     "tool_not_for_platform": "{tool}: non disponibile per {platform}",
-    "work_dir_left": "        ATTENZIONE: cartella di lavoro non rimossa, cancellarla a mano: {folder}"
+    "work_dir_left": "        ATTENZIONE: cartella di lavoro non rimossa, cancellarla a mano: {folder}",
+    "kept_awake": "Il PC e lo schermo restano accesi fino alla fine. Non chiudere il coperchio: sospenderebbe comunque il PC.",
+    "not_kept_awake": "Da qui non si riesce a tenere sveglio il PC: usarlo ogni tanto, altrimenti lo standby rallenta i test.",
+    "was_in_standby": "        il PC è stato in standby per {seconds:.0f} s durante questo test: i suoi numeri non valgono per i confronti",
+    "kept_awake_no_screen": "Il PC resta sveglio fino alla fine; lo schermo può comunque spegnersi. Non chiudere il coperchio: sospenderebbe comunque il PC.",
+    "standby_unknown": "        impossibile sapere se il PC era in standby durante questo test (dettagli in run.log)"
   },
   "report": {
     "title": "Report bench-suite — {name}",
@@ -224,14 +229,16 @@
       "source": "Fonte",
       "score": "Punteggio"
     },
-    "legend": "↑ più alto è meglio · ↓ più basso è meglio · Dispersione: intervallo di confidenza della mediana (con la confidenza indicata), oppure l'intervallo p5–p95 per le serie di osservazioni; «instabile» = variabilità oltre la soglia, ripetere la misura. Dati completi in run.json, output grezzi in raw/, registro passo per passo in logs/run.log."
+    "legend": "↑ più alto è meglio · ↓ più basso è meglio · Dispersione: intervallo di confidenza della mediana (con la confidenza indicata), oppure l'intervallo p5–p95 per le serie di osservazioni; «instabile» = variabilità oltre la soglia, ripetere la misura. Dati completi in run.json, output grezzi in raw/, registro passo per passo in logs/run.log.",
+    "standby": "PC in standby per {seconds:.0f} s: numeri non validi per i confronti",
+    "standby_unknown": "non si sa se il PC fosse in standby"
   },
   "compare": {
     "title": "Confronto: riferimento «{ref}»",
     "page_title": "Confronto bench-suite",
     "versus": "{cand} rispetto a {ref}",
     "different_workload": "carico di lavoro diverso (livello o parametri)",
-    "not_comparable": "Non confrontati (carico di lavoro diverso): {items}",
+    "not_comparable": "Non confrontati: {items}",
     "verdict": {
       "better": "{delta:+.1f}% meglio",
       "worse": "{delta:+.1f}% peggio",
@@ -250,7 +257,8 @@
       "worse": "peggio (era 0)",
       "changed": "cambiato (era 0)",
       "same": "≈ (era 0)"
-    }
+    },
+    "in_standby": "PC in standby durante il test"
   },
   "cli": {
     "error": "errore: {message}",
@@ -294,7 +302,8 @@
       "reference_outside": "il riferimento deve stare nella cartella dei risultati: {folder}",
       "reference_unfit": "la run {run} non contiene misure di prestazioni",
       "reference_saved": "riferimento {level}: {run}",
-      "reference_incomplete": "la run {run} è stata interrotta: sceglierne una completa"
+      "reference_incomplete": "la run {run} è stata interrotta: sceglierne una completa",
+      "reference_standby": "Questa run non diventa il riferimento: durante alcuni test il PC era, o poteva essere, in standby."
     },
     "help": {
       "description": "bench-suite: benchmark ripetibili del PC su carichi reali, e diagnosi.",
@@ -431,6 +440,8 @@
     "only_outside_overall": "I moduli in comune, come la rete, non fanno parte del punteggio complessivo: sono qui sotto.",
     "excluded": "{count} test esclusi dal punteggio: {items}.",
     "unreadable": "{count} run di altri PC non leggibili: {items}",
-    "advice": "In breve, per ciò che è stato trovato qui:"
+    "advice": "In breve, per ciò che è stato trovato qui:",
+    "standby_note": "{count} test con il PC in standby: numeri non validi",
+    "standby_notice": "Durante questi test il PC era in standby: {items}. Ciò che segnalano, o non trovano, può dipendere da questo. Ripeterli: `{cmd}`"
   }
 }

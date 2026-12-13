@@ -7,6 +7,7 @@ values next to every result and flags the ones that make a number less trustwort
 from __future__ import annotations
 
 import time
+from collections.abc import Mapping
 from typing import Any
 
 import psutil
@@ -24,6 +25,16 @@ def wait_quiet(max_wait_s: float) -> tuple[float, float]:
     while usage > QUIET_CPU_PCT and time.monotonic() - start < max_wait_s:
         usage = psutil.cpu_percent(interval=QUIET_SAMPLE_S)
     return usage, time.monotonic() - start
+
+
+def was_in_standby(conditions: Mapping[str, Any]) -> bool:
+    """The PC was in standby during the test: its numbers do not describe the PC."""
+    return bool(conditions.get("standby_s"))
+
+
+def standby_unknown(conditions: Mapping[str, Any]) -> bool:
+    """The test looked for a standby and could not tell. Runs older than 0.2.1 did not look."""
+    return "standby_s" in conditions and conditions["standby_s"] is None
 
 
 def snapshot(background_cpu_pct: float, waited_s: float) -> dict[str, Any]:

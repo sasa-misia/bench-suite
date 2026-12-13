@@ -52,7 +52,8 @@ stored in `run.json`.
                    "message": {"key": "…", "params": {…}}, "evidence": …, "recommendation": …,
                    "source": … }],
     "started_at": "…", "duration_s": 12.3,
-    "conditions": { "background_cpu_pct": 3.1, "quiet": true, "on_battery": false, … }
+    "conditions": { "background_cpu_pct": 3.1, "quiet": true, "on_battery": false,
+                    "standby_s": 0.0, … }  // seconds in standby during the test; null = unknown
   }]
 }
 ```

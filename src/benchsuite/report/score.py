@@ -13,6 +13,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import TypeVar
 
+from benchsuite.core.conditions import was_in_standby
 from benchsuite.core.i18n import T, UserText
 from benchsuite.core.model import BenchResult, Better, Metric
 from benchsuite.core.registry import DomainKind, Registry
@@ -84,6 +85,9 @@ def deltas(ref: RunRecord, cand: RunRecord) -> tuple[list[MetricDelta], list[Not
             continue
         if not same_workload(ref, r_ref, cand, r_cand):
             skipped.append(NotComparable(r_ref.bench_id, T("compare.different_workload")))
+            continue
+        if was_in_standby(r_ref.conditions) or was_in_standby(r_cand.conditions):
+            skipped.append(NotComparable(r_ref.bench_id, T("compare.in_standby")))
             continue
         cand_metrics = {m.key: m for m in r_cand.metrics}
         for m_ref in r_ref.metrics:

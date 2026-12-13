@@ -145,6 +145,14 @@ def test_unreadable_and_partial_runs_of_other_pcs(paths: BenchPaths) -> None:
     full = _run(paths, "two", "2026-01-02_0_quick", cpu, data)
     _run(paths, "two", "2026-01-03_0_quick", cpu)  # later, with only one test
     stopped = _run(paths, "three", "2026-01-04_0_quick", cpu, data, complete=False)
+    slept = dataclasses.replace(cpu, conditions={"standby_s": 30.0})
+    _run(
+        paths,
+        "two",
+        "2026-01-03_1_quick",
+        slept,
+        dataclasses.replace(data, conditions=slept.conditions),
+    )
     newer = _run(paths, "four", "2026-01-05_0_quick", cpu)
     file = newer.path / results.RUN_FILE
     data_json = json.loads(file.read_text(encoding="utf-8"))

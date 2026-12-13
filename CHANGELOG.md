@@ -3,6 +3,12 @@
 User-visible changes, newest first. One line per change, with its PR/MR. Internal refactors and
 changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) need no entry.
 
+## 0.2.1 — 2026-12-13
+
+- The PC and its screen stay on during a run; nothing is configured and the request ends with
+  the run. If the PC goes to standby anyway (lid, power button), the tests it touched are marked,
+  left out of scores and comparisons, and the run does not become the reference.
+
 ## 0.2.0 — 2026-12-13
 
 - New report page: overall score and score per module against a reference run (= 100), the other

@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from benchsuite import __version__
-from benchsuite.core import conditions
+from benchsuite.core import awake, conditions
 from benchsuite.core.context import Context, Options
 from benchsuite.core.fetch import FetchError, ToolStore
 from benchsuite.core.files import remove_tree
@@ -197,7 +197,13 @@ class Runner:
     def run(self, the_plan: Plan, preflight: dict[str, Any] | None = None) -> RunRecord:
         now = datetime.now().astimezone()
         run_dir = new_run_dir(self.paths, self.platform.hostname, self.level.value, self.label, now)
-        with run_log(run_dir / "logs" / "run.log"):
+        with run_log(run_dir / "logs" / "run.log"), awake.keep() as held:
+            if not held:
+                self.say(T("runner.not_kept_awake"), logging.WARNING)
+            elif self.platform.os == "linux":  # the desktop decides about the screen
+                self.say(T("runner.kept_awake_no_screen"))
+            else:
+                self.say(T("runner.kept_awake"))
             return self._run(the_plan, run_dir, now, preflight or {})
 
     def _run(
@@ -295,6 +301,15 @@ class Runner:
         self.log.info("run complete in %.1f min", (time.monotonic() - start) / 60)
         return record
 
+    def _with_standby(self, result: BenchResult, seconds: float | None) -> BenchResult:
+        seconds = None if seconds is None else round(seconds, 1)
+        self.log.info("%s standby %s s", result.bench_id, seconds)
+        if seconds is None:
+            self.say(T("runner.standby_unknown"), logging.WARNING)
+        elif seconds:
+            self.say(T("runner.was_in_standby", seconds=seconds), logging.WARNING)
+        return replace(result, conditions={**result.conditions, "standby_s": seconds})
+
     def _eta_minutes(self, benches: tuple[Benchmark, ...]) -> float | None:
         """Remaining minutes from the benchmarks' own estimates; None if any has none."""
         estimates = [b.est_minutes.get(self.level.value) for b in benches]
@@ -327,6 +342,11 @@ class Runner:
         self.log.info("%s conditions %s", bench.id, cond)
         if not cond["quiet"]:
             self.say(T("runner.busy_machine", cpu=usage), logging.WARNING)
+        before = awake.mark()
+        result = self._measure(bench, run_dir, cond)
+        return self._with_standby(result, awake.standby_since(before))
+
+    def _measure(self, bench: Benchmark, run_dir: Path, cond: dict[str, Any]) -> BenchResult:
         started = _now()
         work_dir = self.paths.work / bench.id
         remove_tree(work_dir)

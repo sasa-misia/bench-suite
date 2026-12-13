@@ -53,7 +53,8 @@ Defined in: `src/benchsuite/core/model.py` (`Benchmark`) · See: [adding a bench
 ### Conditions
 
 The state of the machine measured right before a benchmark: background CPU load, whether the
-runner had to wait for a quiet machine, power source, battery, available RAM.
+runner had to wait for a quiet machine, power source, battery, available RAM. After it: the
+seconds the PC spent in standby meanwhile.
 
 Where: report ("Condizioni"), `run.json` `results[].conditions`.
 Defined in: `src/benchsuite/core/conditions.py`.

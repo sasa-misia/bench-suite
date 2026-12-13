@@ -9,6 +9,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from benchsuite.core.conditions import was_in_standby
 from benchsuite.core.i18n import T, Text
 from benchsuite.core.model import Finding, Severity, Status
 from benchsuite.core.registry import DomainKind, Registry
@@ -197,6 +198,8 @@ def _busy(record: RunRecord) -> int:
 def _conditions_tile(record: RunRecord) -> str:
     battery = any(r.conditions.get("on_battery") for r in record.results)
     note = t("report.on_battery") if battery else t("dashboard.busy_note")
+    if standby := sum(1 for r in record.results if was_in_standby(r.conditions)):
+        note = t("dashboard.standby_note", count=standby)
     measured = sum(1 for r in record.results if r.conditions.get("quiet") is not None)
     return _tile(t("dashboard.busy"), f"{_busy(record)}/{measured}", note)
 
@@ -212,8 +215,10 @@ def inline_code(text: str) -> str:
 def problems(record: RunRecord, cmd: str) -> str:
     """Problems grouped by the guide that answers them; notes are folded below."""
     findings = record.findings
+    notice = _standby_notice(record, cmd)
+    warning = f'<div class="card problem">{inline_code(tr(notice))}</div>' if notice else ""
     if not findings:
-        return f'<p class="mut">{t("report.no_findings")}</p>'
+        return f'{warning}<p class="mut">{t("report.no_findings")}</p>'
     groups = applied(record)
     again = _repeat(record, cmd)
     serious = [g for g in groups if g.severity is not Severity.INFO]
@@ -228,12 +233,25 @@ def problems(record: RunRecord, cmd: str) -> str:
     if minor:
         title = t("dashboard.minor", count=len(minor))
         parts.append(f"<details><summary><b>{title}</b></summary>{''.join(minor)}</details>")
-    return "".join(parts)
+    return warning + "".join(parts)
 
 
 def _repeat(record: RunRecord, cmd: str) -> str:
     """The same level: another one measures another workload and cannot be compared."""
     return f"{cmd} run --level {record.meta.level} --only"
+
+
+def _standby_notice(record: RunRecord, cmd: str) -> Text | None:
+    """A slowed-down test can report problems the PC does not have: which ones, and what to do."""
+    ids = [r.bench_id for r in record.results if was_in_standby(r.conditions)]
+    if not ids:
+        return None
+    return T("dashboard.standby_notice", items=ids, cmd=f"{_repeat(record, cmd)} {','.join(ids)}")
+
+
+def standby_markdown(record: RunRecord, cmd: str) -> list[str]:
+    notice = _standby_notice(record, cmd)
+    return [] if notice is None else ["", tr(notice)]
 
 
 def _facts(findings: Sequence[Finding]) -> str:

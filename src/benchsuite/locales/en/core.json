@@ -186,7 +186,12 @@
     "missing": "{items}",
     "tool_problem": "{tool}: {problem}",
     "tool_not_for_platform": "{tool}: not available for {platform}",
-    "work_dir_left": "        WARNING: scratch folder not removed, delete it by hand: {folder}"
+    "work_dir_left": "        WARNING: scratch folder not removed, delete it by hand: {folder}",
+    "kept_awake": "The PC and its screen stay on until the end. Do not close the lid: it would suspend the PC anyway.",
+    "not_kept_awake": "The PC cannot be kept awake from here: use it now and then, or its standby will slow the tests.",
+    "was_in_standby": "        the PC was in standby for {seconds:.0f} s during this test: its numbers are not valid for comparisons",
+    "kept_awake_no_screen": "The PC stays awake until the end; the screen may still turn off. Do not close the lid: it would suspend the PC anyway.",
+    "standby_unknown": "        cannot tell whether the PC was in standby during this test (details in run.log)"
   },
   "report": {
     "title": "bench-suite report — {name}",
@@ -224,14 +229,16 @@
       "source": "Source",
       "score": "Score"
     },
-    "legend": "↑ higher is better · ↓ lower is better · Spread: confidence interval of the median (confidence shown), or the p5–p95 range for series of observations; \"unstable\" = variation above the threshold, repeat the measurement. Full data in run.json, raw tool output in raw/, step-by-step log in logs/run.log."
+    "legend": "↑ higher is better · ↓ lower is better · Spread: confidence interval of the median (confidence shown), or the p5–p95 range for series of observations; \"unstable\" = variation above the threshold, repeat the measurement. Full data in run.json, raw tool output in raw/, step-by-step log in logs/run.log.",
+    "standby": "PC in standby for {seconds:.0f} s: numbers not valid for comparisons",
+    "standby_unknown": "not known whether the PC was in standby"
   },
   "compare": {
     "title": "Comparison: reference «{ref}»",
     "page_title": "bench-suite comparison",
     "versus": "{cand} compared with {ref}",
     "different_workload": "different workload (level or parameters)",
-    "not_comparable": "Not compared (different workload): {items}",
+    "not_comparable": "Not compared: {items}",
     "verdict": {
       "better": "{delta:+.1f}% better",
       "worse": "{delta:+.1f}% worse",
@@ -250,7 +257,8 @@
       "worse": "worse (was 0)",
       "changed": "changed (was 0)",
       "same": "≈ (was 0)"
-    }
+    },
+    "in_standby": "PC in standby during the test"
   },
   "cli": {
     "error": "error: {message}",
@@ -294,7 +302,8 @@
       "reference_outside": "the reference must be in the results folder: {folder}",
       "reference_unfit": "run {run} holds no performance measurements",
       "reference_saved": "{level} reference: {run}",
-      "reference_incomplete": "run {run} was interrupted: choose a complete one"
+      "reference_incomplete": "run {run} was interrupted: choose a complete one",
+      "reference_standby": "This run does not become the reference: during some tests the PC was, or may have been, in standby."
     },
     "help": {
       "description": "bench-suite: repeatable PC benchmarks for real workloads, and diagnosis.",
@@ -431,6 +440,8 @@
     "only_outside_overall": "The modules in common, such as the network, are not part of the overall score: see them below.",
     "excluded": "{count} tests left out of the score: {items}.",
     "unreadable": "{count} runs of other PCs could not be read: {items}",
-    "advice": "In short, for what was found here:"
+    "advice": "In short, for what was found here:",
+    "standby_note": "{count} tests with the PC in standby: numbers not valid",
+    "standby_notice": "During these tests the PC was in standby: {items}. What they report, or do not find, may come from that. Repeat them: `{cmd}`"
   }
 }
