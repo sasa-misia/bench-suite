@@ -1,0 +1,142 @@
+{
+  "domain": {
+    "network": {
+      "title": "Network",
+      "summary": "Connection quality for calls, gaming and downloads: latency, jitter, packet loss, DNS, speed and bufferbloat."
+    }
+  },
+  "bench": {
+    "network.latency": {
+      "title": "Latency, jitter and loss (router, Internet, DNS)",
+      "what": "ICMP ping to the router (the Wi-Fi/LAN hop), TCP connect time to 1.1.1.1 and 8.8.8.8 on port 443, and DNS resolution time: median, p95, jitter and loss decide the quality of calls, gaming and browsing."
+    },
+    "network.throughput": {
+      "title": "Speed and latency under load (Cloudflare)",
+      "what": "Download and upload with several parallel HTTPS streams to speed.cloudflare.com for a fixed time, and how much latency grows while the line is full (bufferbloat): the reason a call stutters when someone downloads."
+    }
+  },
+  "network": {
+    "latency": {
+      "target": {
+        "gateway": "Router (ICMP)"
+      },
+      "link": {
+        "wifi": "Wi-Fi",
+        "lan": "wired LAN"
+      },
+      "metric": {
+        "loss": "{target}: packet loss",
+        "rtt": "{target}: RTT",
+        "rtt_pct": "{target}: RTT p{pct:g}",
+        "jitter": "{target}: jitter",
+        "dns": "DNS resolution (system resolver)"
+      },
+      "note": {
+        "sub_ms": "{count} replies '<{bound:g} ms' recorded as the upper bound",
+        "dns_cache": "as observed: the system cache may answer"
+      },
+      "info": {
+        "no_gateway": "default gateway not found: router test skipped",
+        "no_ping": "the ping program is not installed: router (ICMP) test skipped, TCP and DNS measured (on Debian/Ubuntu: sudo apt install iputils-ping)",
+        "no_route": "no route to the Internet: {error}",
+        "no_interface": "interface with address {address} not found"
+      },
+      "progress": {
+        "ping": "ping to the router {gateway} ×{count}",
+        "tcp": "TCP connection to {host}:{port} ×{count}"
+      },
+      "skip": {
+        "no_network": "no network connection (neither the router nor the Internet is reachable)"
+      },
+      "finding": {
+        "gateway_loss": {
+          "message": "Packets lost to the router: {loss:.0f}%",
+          "evidence": "{received}/{sent} replies ({link})",
+          "recommendation": "Move closer to the router or use a cable; check Wi-Fi interference (crowded channel) and the network adapter driver.",
+          "source": "On a healthy LAN the loss to the gateway is 0%"
+        },
+        "gateway_slow": {
+          "message": "Slow router response: {median:.1f} ms median ({link})",
+          "evidence": "p95 {p95:.1f} ms over {received} replies",
+          "recommendation": "On Wi-Fi: use the 5/6 GHz band, turn off the adapter's power saving (Power Options > Wireless Adapter Settings: Maximum Performance), or use an Ethernet cable.",
+          "source": "Wired gateway < 1 ms, good Wi-Fi 1-5 ms; threshold {limit:.0f} ms"
+        },
+        "gateway_jitter": {
+          "message": "High jitter already to the router: {jitter:.1f} ms ({link})",
+          "evidence": "over {received} replies; threshold {limit:.0f} ms",
+          "recommendation": "Calls and online games will stutter: prefer a cable or reduce Wi-Fi interference.",
+          "source": "ITU-T G.1010 / Cisco VoIP guides: end-to-end jitter < 30 ms"
+        },
+        "tcp_loss": {
+          "message": "Failed TCP connections to {target}: {loss:.0f}%",
+          "evidence": "{received}/{sent} succeeded",
+          "recommendation": "If the router does not lose packets, the problem is in the line or the provider: report it with these data.",
+          "source": "Connections to large anycast resolvers do not fail on a healthy line"
+        },
+        "rtt": {
+          "message": "High Internet latency to {target}: {median:.0f} ms",
+          "evidence": "p95 {p95:.0f} ms over {received} connections",
+          "recommendation": "Check the line (ADSL/4G/satellite) and the network load.",
+          "source": "ITU-T G.114: ≤ 150 ms one way for voice; gaming < 50 ms; threshold {limit:.0f} ms"
+        },
+        "dns_slow": {
+          "message": "Slow DNS resolution: {median:.0f} ms median",
+          "evidence": "median of {domains} lookups with the system resolver",
+          "recommendation": "Try a fast public DNS (1.1.1.1, 8.8.8.8, 9.9.9.9).",
+          "source": "A good resolver answers in 10-50 ms without cache; threshold {limit:.0f} ms"
+        }
+      }
+    },
+    "throughput": {
+      "direction": {
+        "download": "download",
+        "upload": "upload"
+      },
+      "metric": {
+        "idle_rtt": "Idle RTT ({host}, TCP)",
+        "speed": "Speed: {direction}",
+        "loaded_rtt": "RTT during the {direction}",
+        "bufferbloat": "Latency added under load ({direction})"
+      },
+      "note": {
+        "bufferbloat": "median loaded RTT minus idle RTT"
+      },
+      "info": {
+        "upload_counting": "upload bytes are counted when handed to the socket (the kernel send buffer may still hold some)",
+        "loaded_probe": "loaded RTT measured by a separate process (no contention with the transfer threads)"
+      },
+      "error": {
+        "stream_timeout": "a stream did not close within the timeout ({timeout:.0f} s)"
+      },
+      "progress": {
+        "transfer": "run {run}: {direction} {streams} streams × {seconds:g} s"
+      },
+      "skip": {
+        "offline_option": "--offline mode: no traffic to the Internet",
+        "unresolved": "offline: {host} cannot be resolved ({error})",
+        "unreachable": "offline: {host}:{port} not reachable"
+      },
+      "finding": {
+        "no_data": {
+          "message": "No data transferred in the {direction} test",
+          "evidence": "{runs} runs; errors: {errors}",
+          "recommendation": "Check firewall/proxy: the test uses HTTPS to {host}.",
+          "source": "A working connection transfers data within the measurement window"
+        },
+        "bufferbloat": {
+          "message": "Bufferbloat in {direction}: +{added:.0f} ms of latency when the line is full",
+          "evidence": "samples {samples} ms",
+          "recommendation": "Calls and games stutter while downloading or uploading: enable SQM/Smart Queue (fq_codel or CAKE) on the router, limiting the bandwidth to ~90% of the line.",
+          "source": "Waveform Bufferbloat Test: A < 30 ms, B < 60 ms, C < 200 ms of added latency; threshold {limit:.0f} ms"
+        }
+      }
+    }
+  },
+  "field": {
+    "gateway_note": "Router test",
+    "dns_ms": "DNS time per domain (ms)",
+    "dns_failed": "DNS lookups failed",
+    "upload_counting": "Upload counting",
+    "loaded_probe": "Loaded RTT probe"
+  }
+}

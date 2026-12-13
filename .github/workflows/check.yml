@@ -1,0 +1,28 @@
+# Runs the project's single check command on every pull request and on the default branch,
+# on Windows and Linux (the launcher installs uv, Python and the venv into .bench/ itself).
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: check (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\bench.ps1 check
+      - name: check (Linux)
+        if: runner.os != 'Windows'
+        run: ./bench.sh check

@@ -1,0 +1,146 @@
+{
+  "domain": {
+    "gpu": {
+      "title": "GPU and gaming",
+      "summary": "Gaming and graphics: GPU compute power and bandwidth, game-like rendering (average fps, 1%/0.1% lows, stutters), sustained load, frame times of real games."
+    }
+  },
+  "tool": {
+    "presentmon": "Intel PresentMon (console)"
+  },
+  "bench": {
+    "gpu.compute": {
+      "title": "GPU FP32 compute and memory bandwidth",
+      "what": "WebGPU compute shaders (D3D12/Vulkan/Metal): FP32 GFLOPS with independent FMAs (the theoretical limit of shader and AI compute on the GPU) and GB/s of a copy between two buffers larger than any cache (the limit of heavy textures and geometry)."
+    },
+    "gpu.raster": {
+      "title": "Game-like rendering (1080p, 1440p, 4K)",
+      "what": "A deterministic game-like scene: thousands of animated meshes in hundreds of draw calls with per-pixel lighting, rendered offscreen; average fps, 1% and 0.1% lows (fps equivalent to the 99th/99.9th percentile frame time), p99 frame time and stutters (frames over 2× the median) per 1000 frames. Frame times are GPU times from timestamp queries when available, else the pacing of frames kept in flight."
+    },
+    "gpu.sustained": {
+      "title": "Sustained GPU performance (throttling)",
+      "what": "The gpu.raster scene at 1080p for minutes: compares the initial fps with those of the second half to detect thermal or power limits, as in a long gaming session."
+    },
+    "gpu.frametimes": {
+      "title": "Frame times of a real game (PresentMon)",
+      "what": "Captures with Intel PresentMon the frames of the game named with --game-process while you play: average fps, 1%/0.1% lows, p99 frame time, stutters, presentation mode and latencies."
+    }
+  },
+  "gpu": {
+    "adapter": {
+      "unsupported": {
+        "no_wgpu": "wgpu (WebGPU) is not available: {error}",
+        "no_gpu": "no hardware GPU seen by WebGPU (D3D12/Vulkan/Metal)"
+      }
+    },
+    "compute": {
+      "progress": {
+        "device": "GPU: {device} ({backend})"
+      },
+      "metric": {
+        "fp32_fma_gflops": "FP32 compute (FMA)",
+        "copy_bandwidth_gbs": "GPU memory bandwidth (copy)"
+      },
+      "note": {
+        "fma": "WebGPU/{backend}, {chains} independent vec4 chains per thread",
+        "copy": "WebGPU/{backend}, {size_mb:.0f} MB buffers, read + write"
+      }
+    },
+    "frames": {
+      "metric": {
+        "avg_fps": "Average FPS, {label}",
+        "low1_fps": "1% low, {label}",
+        "low01_fps": "0.1% low, {label}",
+        "p99_ms": "Frame time p99, {label}",
+        "stutters_per_1k": "Stutters per 1000 frames, {label}"
+      },
+      "note": {
+        "definition": "1%/0.1% low = fps equivalent to the 99th/99.9th percentile frame time; stutter = frame over {factor:g}× the median",
+        "with_definition": "{note}; {definition}"
+      }
+    },
+    "raster": {
+      "method": {
+        "gpu_timestamp": "GPU time per frame from timestamp queries",
+        "frame_pacing": "frame pacing with {in_flight} frames in flight (each frame time is the mean over {in_flight} frames)"
+      },
+      "note": {
+        "scene": "WebGPU/{backend}, {instances} instanced meshes in {draw_calls} draw calls, {lights} per-pixel lights, {method}"
+      },
+      "progress": {
+        "render": "render {name}: {runs}× {seconds:.0f} s on {device}"
+      }
+    },
+    "sustained": {
+      "progress": {
+        "run": "continuous load {width}x{height} for {minutes:.0f} min"
+      },
+      "metric": {
+        "fps_first": "FPS in the first {seconds:.0f} s",
+        "fps_last_half": "FPS in the second half",
+        "drop_pct": "Sustained performance drop",
+        "window_fps": "FPS per {seconds:.0f} s window"
+      },
+      "label": {
+        "run": "{minutes:.0f} min at {height}p"
+      },
+      "finding": {
+        "throttling": {
+          "message": "Under continuous load the GPU loses {drop:.0f}% of its performance: thermal or power limits (throttling).",
+          "evidence": "{first:.1f} fps in the first {first_s:.0f} s, {last:.1f} fps in the second half of {minutes:.0f} min (threshold {limit:.0f}%)",
+          "recommendation": "Clean fans and air vents, use the laptop on a hard surface or a cooling pad, connect the charger, choose the maker's 'Performance' profile; check temperatures with HWiNFO.",
+          "source": "Boost alone varies by about 5%; a drop over {limit:.0f}% is throttling (maintainer decision 2026-12-13)."
+        }
+      }
+    },
+    "presentmon": {
+      "error": {
+        "no_rows": "{file}: no frame recorded",
+        "no_frame_column": "{file}: no frame-time column among {columns}",
+        "no_values": "{file}: the {column} column has no values",
+        "too_many_dropped": "{file}: {dropped_pct:.0f}% of the rows dropped (only {used} of {total} usable; limit {limit:.0f}%): other swap chains or invalid frame times"
+      }
+    },
+    "frametimes": {
+      "fix_etw": "run bench from a terminal as administrator, or add the user to the 'Performance Log Users' group (net localgroup \"Performance Log Users\" %USERNAME% /add, then sign out and back in)",
+      "skip": {
+        "not_running": "the process {process} is not running: start the game, enter a match and then start the capture",
+        "no_etw": "PresentMon cannot read the ETW events: {fix}",
+        "permissions": "PresentMon: insufficient permissions ({code}): {fix}",
+        "no_csv": "PresentMon recorded no frames: the game was not presenting (paused, minimized or in the launcher?)",
+        "capture": "PresentMon: {reason}"
+      },
+      "progress": {
+        "capture": "PresentMon capture of {process} for {seconds:.0f} s: play normally"
+      },
+      "note": {
+        "capture": "{application}, {runtime}, {present_mode}, column {column}"
+      },
+      "label": {
+        "game": "game"
+      },
+      "metric": {
+        "display_latency_ms": "Latency to display (median)",
+        "pc_latency_ms": "Input-to-display latency (median)",
+        "gpu_busy_ms": "GPU busy per frame (median)",
+        "cpu_busy_ms": "CPU busy per frame (median)"
+      }
+    }
+  },
+  "field": {
+    "timing_method": "Frame timing method",
+    "encode_cpu": "CPU encode time per frame",
+    "encode_ms_median": "Encode median (ms)",
+    "encode_ms_p99": "Encode p99 (ms)",
+    "features_granted": "WebGPU features",
+    "triangles_per_frame": "Triangles per frame",
+    "window_fps": "FPS per window",
+    "rows_total": "CSV rows",
+    "rows_used": "Rows used",
+    "rows_other_chains": "Rows of other swap chains",
+    "rows_invalid": "Rows with invalid frame time",
+    "rows_dropped_pct": "Rows dropped %",
+    "present_mode": "Presentation mode",
+    "copy_buffer_bytes": "Copy buffer (bytes)"
+  }
+}

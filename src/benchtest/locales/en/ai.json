@@ -1,0 +1,72 @@
+{
+  "domain": {
+    "ai": {
+      "title": "Local AI",
+      "summary": "Language models running locally (llama.cpp): prompt reading and text generation speed on CPU and GPU."
+    }
+  },
+  "bench": {
+    "ai.llm": {
+      "title": "Local LLM (llama-bench)",
+      "what": "Tokens per second of llama.cpp llama-bench: reading a 512-token prompt (pp512) and generating 128 tokens (tg128) with Llama 3.2 1B Q4_K_M (and Llama 3.1 8B Q4_K_M at the deep level), on CPU and GPU (Vulkan/Metal): the numbers of the llama.cpp community comparison tables. How responsive a local AI assistant is."
+    }
+  },
+  "tool": {
+    "llamacpp-cpu": "llama.cpp (CPU)",
+    "llamacpp-gpu": "llama.cpp (GPU: Vulkan, Metal on macOS)",
+    "llama-3.2-1b-q4km": "Llama 3.2 1B Instruct Q4_K_M (GGUF)",
+    "llama-3.1-8b-q4km": "Llama 3.1 8B Instruct Q4_K_M (GGUF)"
+  },
+  "field": {
+    "ggml_backends": "ggml backends",
+    "cpu_info": "CPU",
+    "gpu_info": "GPU",
+    "n_threads": "threads",
+    "n_gpu_layers": "GPU layers",
+    "llama_build": "llama.cpp build",
+    "vram_total_mib": "VRAM (MiB)",
+    "vram_free_mib": "free VRAM (MiB)",
+    "gpu_devices": "GPU devices",
+    "repetitions": "Repetitions",
+    "not_run": "Not run",
+    "llm_runs": "llama-bench runs"
+  },
+  "ai": {
+    "llm": {
+      "note": {
+        "not_installed": "{model}: not installed",
+        "ram_short": "{model}: free RAM {free_mb:,.0f} MB < {need_mb:,.0f} MB"
+      },
+      "progress": {
+        "cpu": "{model}: CPU, {threads} threads",
+        "gpu": "{model}: GPU {gpu}"
+      },
+      "skip": {
+        "not_run": "no model could run: {reason}",
+        "not_run_more": "no model could run: {reason} (and {more} more)",
+        "no_model": "no runnable model"
+      },
+      "info": {
+        "no_gpu": "no Vulkan/Metal GPU detected by llama.cpp: CPU only"
+      },
+      "metric": {
+        "prompt": "{model}, prompt processing {test} ({device})",
+        "generation": "{model}, generation {test} ({device})"
+      },
+      "finding": {
+        "gpu_slower": {
+          "message": "{model}: {test} is slower on the GPU than on the CPU ({delta:+.0f}%).",
+          "evidence": "CPU {cpu:.1f} tok/s, GPU {gpu:.1f} tok/s",
+          "recommendation": "On integrated GPUs generation is limited by the bandwidth of the shared RAM: use the CPU for this workload, or update the graphics driver.",
+          "source": "threshold {threshold:.0f}% beyond the run-to-run noise"
+        },
+        "model_does_not_fit": {
+          "message": "{model}: not enough free {memory}, test not run.",
+          "evidence": "free {free_mb:,.0f} MB, needed ~{need_mb:,.0f} MB",
+          "recommendation": "Close other applications or use a smaller model.",
+          "source": "model file size × factor in parameters/ai.py"
+        }
+      }
+    }
+  }
+}

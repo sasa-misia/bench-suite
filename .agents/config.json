@@ -1,0 +1,32 @@
+{
+  "harnesses": [
+    "claude-code"
+  ],
+  "tiers": {
+    "claude-code": {
+      "strong": "opus",
+      "fast": "sonnet"
+    }
+  },
+  "agentsMdMaxLines": 150,
+  "codemap": {
+    "sourceDirs": [
+      "src",
+      "native",
+      "scripts",
+      "tests"
+    ],
+    "extensions": [
+      ".py",
+      ".cs",
+      ".ps1",
+      ".sh"
+    ],
+    "hotSpotDocs": [
+      "docs/codemap.md"
+    ]
+  },
+  "worktree": {
+    "copy": []
+  }
+}

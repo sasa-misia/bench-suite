@@ -1,0 +1,142 @@
+{
+  "domain": {
+    "network": {
+      "title": "Rete",
+      "summary": "Qualità della connessione per chiamate, gaming e download: latenza, jitter, perdita di pacchetti, DNS, velocità e bufferbloat."
+    }
+  },
+  "bench": {
+    "network.latency": {
+      "title": "Latenza, jitter e perdita (router, Internet, DNS)",
+      "what": "Ping ICMP al router (la tratta Wi-Fi/LAN), tempo di connessione TCP a 1.1.1.1 e 8.8.8.8 sulla porta 443 e tempo di risoluzione DNS: mediana, p95, jitter e perdita decidono la qualità di chiamate, gaming e navigazione."
+    },
+    "network.throughput": {
+      "title": "Velocità e latenza sotto carico (Cloudflare)",
+      "what": "Download e upload con più stream HTTPS paralleli verso speed.cloudflare.com per un tempo fisso, e quanto cresce la latenza mentre la linea è piena (bufferbloat): il motivo per cui una chiamata scatta quando qualcuno scarica."
+    }
+  },
+  "network": {
+    "latency": {
+      "target": {
+        "gateway": "Router (ICMP)"
+      },
+      "link": {
+        "wifi": "Wi-Fi",
+        "lan": "rete locale"
+      },
+      "metric": {
+        "loss": "{target}: pacchetti persi",
+        "rtt": "{target}: RTT",
+        "rtt_pct": "{target}: RTT p{pct:g}",
+        "jitter": "{target}: jitter",
+        "dns": "Risoluzione DNS (resolver del sistema)"
+      },
+      "note": {
+        "sub_ms": "{count} risposte '<{bound:g} ms' registrate come limite superiore",
+        "dns_cache": "come osservato: la cache del sistema può rispondere"
+      },
+      "info": {
+        "no_gateway": "gateway predefinito non trovato: test del router saltato",
+        "no_ping": "il programma ping non è installato: test del router (ICMP) saltato, TCP e DNS misurati (su Debian/Ubuntu: sudo apt install iputils-ping)",
+        "no_route": "nessuna rotta verso Internet: {error}",
+        "no_interface": "interfaccia con indirizzo {address} non trovata"
+      },
+      "progress": {
+        "ping": "ping al router {gateway} ×{count}",
+        "tcp": "connessione TCP a {host}:{port} ×{count}"
+      },
+      "skip": {
+        "no_network": "nessuna connessione di rete (né router né Internet raggiungibili)"
+      },
+      "finding": {
+        "gateway_loss": {
+          "message": "Pacchetti persi verso il router: {loss:.0f}%",
+          "evidence": "{received}/{sent} risposte ({link})",
+          "recommendation": "Avvicinarsi al router o usare il cavo; controllare interferenze Wi-Fi (canale affollato) e driver della scheda di rete.",
+          "source": "Su una LAN sana la perdita verso il gateway è 0%"
+        },
+        "gateway_slow": {
+          "message": "Risposta lenta del router: {median:.1f} ms di mediana ({link})",
+          "evidence": "p95 {p95:.1f} ms su {received} risposte",
+          "recommendation": "Su Wi-Fi: usare la banda 5/6 GHz, disattivare il risparmio energetico della scheda (Opzioni risparmio energia > Impostazioni scheda wireless: Massime prestazioni), o usare il cavo Ethernet.",
+          "source": "Gateway via cavo < 1 ms, Wi-Fi buono 1-5 ms; soglia {limit:.0f} ms"
+        },
+        "gateway_jitter": {
+          "message": "Jitter alto già verso il router: {jitter:.1f} ms ({link})",
+          "evidence": "su {received} risposte; soglia {limit:.0f} ms",
+          "recommendation": "Chiamate e giochi online scatteranno: preferire il cavo o ridurre le interferenze Wi-Fi.",
+          "source": "ITU-T G.1010 / guide Cisco VoIP: jitter end-to-end < 30 ms"
+        },
+        "tcp_loss": {
+          "message": "Connessioni TCP fallite verso {target}: {loss:.0f}%",
+          "evidence": "{received}/{sent} riuscite",
+          "recommendation": "Se il router non perde pacchetti, il problema è nella linea o nel provider: segnalarlo con questi dati.",
+          "source": "Su una linea sana le connessioni ai grandi resolver anycast non falliscono"
+        },
+        "rtt": {
+          "message": "Latenza Internet alta verso {target}: {median:.0f} ms",
+          "evidence": "p95 {p95:.0f} ms su {received} connessioni",
+          "recommendation": "Verificare la linea (ADSL/4G/satellite) e il carico della rete.",
+          "source": "ITU-T G.114: ≤ 150 ms in una direzione per la voce; gaming < 50 ms; soglia {limit:.0f} ms"
+        },
+        "dns_slow": {
+          "message": "Risoluzione DNS lenta: {median:.0f} ms di mediana",
+          "evidence": "mediana di {domains} risoluzioni con il resolver del sistema",
+          "recommendation": "Provare un DNS pubblico veloce (1.1.1.1, 8.8.8.8, 9.9.9.9).",
+          "source": "Un resolver buono risponde in 10-50 ms senza cache; soglia {limit:.0f} ms"
+        }
+      }
+    },
+    "throughput": {
+      "direction": {
+        "download": "download",
+        "upload": "upload"
+      },
+      "metric": {
+        "idle_rtt": "RTT a riposo ({host}, TCP)",
+        "speed": "Velocità: {direction}",
+        "loaded_rtt": "RTT durante il {direction}",
+        "bufferbloat": "Latenza aggiunta sotto carico ({direction})"
+      },
+      "note": {
+        "bufferbloat": "RTT mediano sotto carico meno RTT a riposo"
+      },
+      "info": {
+        "upload_counting": "i byte in upload sono contati quando vengono consegnati al socket (il buffer di invio del kernel può ancora contenerne una parte)",
+        "loaded_probe": "RTT sotto carico misurato da un processo separato (nessuna contesa con i thread di trasferimento)"
+      },
+      "error": {
+        "stream_timeout": "uno stream non si è chiuso entro il timeout ({timeout:.0f} s)"
+      },
+      "progress": {
+        "transfer": "run {run}: {direction} {streams} stream × {seconds:g} s"
+      },
+      "skip": {
+        "offline_option": "modalità --offline: nessun traffico verso Internet",
+        "unresolved": "offline: {host} non risolvibile ({error})",
+        "unreachable": "offline: {host}:{port} non raggiungibile"
+      },
+      "finding": {
+        "no_data": {
+          "message": "Nessun dato trasferito nel test di {direction}",
+          "evidence": "{runs} ripetizioni; errori: {errors}",
+          "recommendation": "Verificare firewall/proxy: il test usa HTTPS verso {host}.",
+          "source": "Una connessione funzionante trasferisce dati nella finestra di misura"
+        },
+        "bufferbloat": {
+          "message": "Bufferbloat in {direction}: +{added:.0f} ms di latenza quando la linea è piena",
+          "evidence": "campioni {samples} ms",
+          "recommendation": "Chiamate e giochi scattano mentre si scarica o si carica: attivare SQM/Smart Queue (fq_codel o CAKE) sul router limitando la banda al ~90% della linea.",
+          "source": "Waveform Bufferbloat Test: A < 30 ms, B < 60 ms, C < 200 ms di latenza aggiunta; soglia {limit:.0f} ms"
+        }
+      }
+    }
+  },
+  "field": {
+    "gateway_note": "Test del router",
+    "dns_ms": "Tempo DNS per dominio (ms)",
+    "dns_failed": "Risoluzioni DNS fallite",
+    "upload_counting": "Conteggio upload",
+    "loaded_probe": "Sonda RTT sotto carico"
+  }
+}

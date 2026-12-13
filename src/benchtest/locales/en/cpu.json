@@ -1,0 +1,128 @@
+{
+  "domain": {
+    "cpu": {
+      "title": "CPU",
+      "summary": "Computing power on one core and on all of them: compression, 7-Zip, linear algebra, performance under sustained load."
+    }
+  },
+  "tool": {
+    "7zip": "7-Zip (7zr / 7zz)"
+  },
+  "bench": {
+    "cpu.compress": {
+      "title": "zlib and xz compression",
+      "what": "Compresses and decompresses a mixed data set (text, binary, already-compressed data) with zlib and xz/lzma on 1 core and on all cores: archives, package installation, asset pipelines."
+    },
+    "cpu.7zip": {
+      "title": "7-Zip benchmark",
+      "what": "The official 7-Zip benchmark (7z b): LZMA rating in MIPS on 1 thread and on all threads, comparable with thousands of published results (same version and build)."
+    },
+    "cpu.blas": {
+      "title": "Linear algebra (BLAS)",
+      "what": "FP64 and FP32 matrix multiplication with numpy and its BLAS on 1 thread and on all threads: the computing core of scientific code, DSP, simulations and ML inference on the CPU."
+    },
+    "cpu.sustained": {
+      "title": "Sustained load (throttling)",
+      "what": "All cores under full FP64 load for a fixed time, throughput measured every second: how much of the initial speed is left once the machine heats up (rendering, long builds, video export)."
+    }
+  },
+  "cpu": {
+    "compress": {
+      "op": {
+        "zlib_compress": "zlib compression (level {level})",
+        "zlib_decompress": "zlib decompression",
+        "lzma_compress": "xz/lzma compression (preset {preset})",
+        "lzma_decompress": "xz/lzma decompression"
+      },
+      "metric": {
+        "single": "{op}, 1 thread",
+        "multi": "{op}, all cores",
+        "speedup_nt": "Multi-core speed-up (nT/1T)",
+        "efficiency_logical": "Scaling efficiency per logical CPU",
+        "efficiency_physical": "Scaling efficiency per physical core"
+      },
+      "note": {
+        "speedup_geomean": "geometric mean of the {ops} operations",
+        "logical_cpus": "{count} logical CPUs",
+        "physical_cores": "{count} physical cores",
+        "processes": "{count} processes"
+      },
+      "progress": {
+        "single": "cpu.compress: {op}, 1 thread",
+        "multi": "cpu.compress: {op}, {processes} processes"
+      },
+      "info": {
+        "throughput_counts": "MB/s of uncompressed data (10^6 bytes), for decompression too"
+      }
+    },
+    "7zip": {
+      "mode": {
+        "single": "1 thread",
+        "multi": "all threads"
+      },
+      "metric": {
+        "compress": "7-Zip compression, {mode}",
+        "decompress": "7-Zip decompression, {mode}",
+        "total": "7-Zip total rating, {mode}",
+        "speedup_nt": "7-Zip multi-thread speed-up (nT/1T)"
+      },
+      "note": {
+        "threads_dict": "{threads} threads, dictionary 2^{dict_log2} bytes"
+      },
+      "progress": {
+        "passes": "cpu.7zip: {passes} passes with {threads} threads"
+      },
+      "info": {
+        "build_note": "Windows uses 7zr.exe (32-bit x86 build), Linux/macOS 7zz (64-bit): MIPS are comparable only between the same version and build."
+      }
+    },
+    "blas": {
+      "mode": {
+        "single": "1 thread",
+        "multi": "all threads"
+      },
+      "metric": {
+        "matmul": "{dtype} matrix product, {mode}"
+      },
+      "note": {
+        "matrix_n": "n = {n}"
+      },
+      "progress": {
+        "mode": "cpu.blas: {dtype}, {mode}"
+      }
+    },
+    "sustained": {
+      "metric": {
+        "initial": "Initial performance (boost)",
+        "sustained": "Sustained performance (second half)",
+        "drop": "Drop from initial to sustained",
+        "min": "Lowest per-second value",
+        "max": "Highest per-second value",
+        "cpu_freq": "CPU frequency reported by the system"
+      },
+      "note": {
+        "cpu_freq": "psutil.cpu_freq: on Windows this is often the nominal frequency, not the real one"
+      },
+      "progress": {
+        "start": "cpu.sustained: {processes} processes for {duration:.0f} s",
+        "sample": "cpu.sustained: {elapsed:.0f}/{duration:.0f} s, {gflops:.0f} GFLOPS"
+      },
+      "info": {
+        "kernel": "FP64 matmul {n}x{n}, 1 BLAS thread per process"
+      },
+      "finding": {
+        "evidence": "initial {initial:.1f}, sustained {sustained:.1f} (drop {drop:.0f}%), min {min:.1f}, max {max:.1f} GFLOPS",
+        "evidence_on_battery": "initial {initial:.1f}, sustained {sustained:.1f} (drop {drop:.0f}%), min {min:.1f}, max {max:.1f} GFLOPS; laptop on battery during the test",
+        "recommendation": "Plug the laptop into its charger and use the 'Best performance' power mode; keep the air vents free and put it on a hard surface; clean dust from fans and heatsink; if the problem persists on a machine a few years old, have the thermal paste replaced.",
+        "throttling": {
+          "message": "Under continuous load the CPU loses {drop:.0f}% of its initial performance: thermal or power throttling beyond the normal drop after the boost",
+          "source": "threshold {threshold:.0f}%: the PL2→PL1 transition of Intel laptops (64→28 W) is worth ~24% of clock (P ∝ f³); parameters/cpu.py"
+        },
+        "oscillation": {
+          "message": "Unstable sustained performance ({cv:.0f}% variation from one second to the next): the frequency oscillates through thermal or power cycles, or other programs are using the CPU",
+          "source": "threshold CV {threshold:.0f}% (parameters/cpu.py)"
+        }
+      }
+    }
+  }
+}

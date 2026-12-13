@@ -1,0 +1,40 @@
+# Portability smoke test, started by hand: the check plus a quick run on fresh Windows, Linux and
+# macOS runners (the launcher downloads everything). Numbers from CI runners are not meaningful;
+# this verifies that every benchmark runs or says clearly why it cannot. macOS minutes cost
+# 10x on private repositories, which is why this is not part of the per-PR `check` workflow.
+name: portability
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: check + quick run (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          .\bench.ps1 check
+          .\bench.ps1 run --level quick --exclude network --label ci --yes
+      - name: check + quick run (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: |
+          ./bench.sh check
+          ./bench.sh run --level quick --exclude network --label ci --yes
+      - name: upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ matrix.os }}
+          path: .bench/results/**/report.md
+          if-no-files-found: warn

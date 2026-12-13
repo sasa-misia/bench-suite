@@ -1,0 +1,17 @@
+{
+  "SIZE": {},
+  "BOM": {},
+  "PARAM": {
+    "src/benchtest/cli.py": 2,
+    "src/benchtest/core/files.py": 2,
+    "src/benchtest/core/i18n.py": 3,
+    "src/benchtest/domains/ai/tools.py": 10,
+    "src/benchtest/domains/audio/device_stream.py": 1,
+    "src/benchtest/domains/audio/signals.py": 1,
+    "src/benchtest/domains/dev/tools.py": 6,
+    "src/benchtest/domains/gpu/frametimes.py": 1,
+    "src/benchtest/domains/gpu/raster.py": 6,
+    "src/benchtest/domains/gpu/scene.py": 13,
+    "src/benchtest/report/compare.py": 2
+  }
+}

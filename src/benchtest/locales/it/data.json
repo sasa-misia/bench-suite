@@ -1,0 +1,86 @@
+{
+  "domain": {
+    "data": {
+      "title": "Elaborazione dati e calcolo",
+      "summary": "Analisi SQL (DuckDB TPC-H), pipeline dataframe (polars), machine learning classico (scikit-learn) e FFT (numpy)."
+    }
+  },
+  "bench": {
+    "data.tpch": {
+      "title": "DuckDB TPC-H (22 query analitiche)",
+      "what": "Genera i dati TPC-H con DuckDB ed esegue le 22 query standard su tutti i thread: rappresenta analisi SQL e reportistica su dati locali (BI, data science)."
+    },
+    "data.dataframe": {
+      "title": "Pipeline ETL polars",
+      "what": "Scrittura/lettura Parquet, filtro con group-by, join e ordinamento su una tabella generata in modo deterministico: il lavoro tipico di preparazione dati in Python."
+    },
+    "data.fft": {
+      "title": "FFT numpy 1D e 2D",
+      "what": "Trasformate di Fourier complesse su un segnale lungo e su un'immagine, su un solo thread (numpy.fft): elaborazione di segnali (audio, radio) e calcolo scientifico. GFLOPS secondo la convenzione FFTW."
+    },
+    "data.ml": {
+      "title": "Addestramento scikit-learn",
+      "what": "Addestra HistGradientBoosting e RandomForest (tutti i core) su un dataset tabellare sintetico e misura la velocità di predizione: machine learning classico su dati tabellari."
+    }
+  },
+  "data": {
+    "tpch": {
+      "metric": {
+        "total": "TPC-H SF {sf:g}: {queries} query, tempo totale",
+        "geomean": "TPC-H SF {sf:g}: media geometrica dei tempi delle query",
+        "generation": "Generazione dati TPC-H SF {sf:g} (dbgen)"
+      },
+      "note": {
+        "geomean": "Riassunto in stile TPC-H Power (media geometrica), non un risultato TPC ufficiale",
+        "generation": "Una sola misura: i dati si generano una volta per run"
+      },
+      "progress": {
+        "install_extension": "scarico l'estensione DuckDB tpch in {path}"
+      },
+      "skip": {
+        "offline": "modalità offline: estensione DuckDB tpch non installata",
+        "download": "estensione DuckDB tpch non scaricabile: {error}"
+      },
+      "info": {
+        "storage": "file DuckDB nella cartella di lavoro"
+      }
+    },
+    "dataframe": {
+      "metric": {
+        "total": "Pipeline completa",
+        "write_parquet": "Scrittura Parquet",
+        "read_parquet": "Lettura Parquet",
+        "filter_groupby": "Filtro + group-by + aggregazioni",
+        "join": "Join con tabella dimensione",
+        "sort": "Ordinamento su due colonne",
+        "peak_memory": "Memoria di picco della pipeline (RSS oltre la base)",
+        "throughput": "Righe elaborate al secondo (pipeline completa)"
+      },
+      "note": {
+        "peak_memory": "Campionata ogni {period_ms:g} ms; dati di input già in memoria esclusi"
+      }
+    },
+    "fft": {
+      "metric": {
+        "fft1d_gflops": "FFT 1D complessa, 2^{log2} = {points} punti",
+        "fft1d_time": "FFT 1D: tempo per trasformata",
+        "fft2d_gflops": "FFT 2D complessa, {side}×{side}",
+        "fft2d_time": "FFT 2D: tempo per trasformata"
+      },
+      "note": {
+        "flop_convention": "5·N·log2(N) FLOP per FFT complessa (convenzione FFTW benchFFT)"
+      },
+      "info": {
+        "backend": "numpy.fft (pocketfft), un solo thread"
+      }
+    },
+    "ml": {
+      "metric": {
+        "hgb_fit": "HistGradientBoosting: addestramento",
+        "hgb_predict": "HistGradientBoosting: predizione",
+        "rf_fit": "RandomForest (tutti i core): addestramento",
+        "rf_predict": "RandomForest: predizione"
+      }
+    }
+  }
+}

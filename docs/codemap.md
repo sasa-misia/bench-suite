@@ -1,0 +1,48 @@
+# Code map — where to look, what to reuse
+
+The short, hand-written part of the map: the shared building blocks a change must reuse instead
+of copying, and the files many changes touch. For every source file with its one-line purpose,
+run `agents codemap` (generated on demand, never committed).
+
+## Reuse before writing
+
+A second implementation of one of these is a bug waiting to happen (two rules that drift apart).
+Add a row whenever a shared building block appears.
+
+| Need | Use |
+| --- | --- |
+| Repeat a measurement, summary statistics, compare two runs | `Context.repeat` (`core/context.py`), `core/stats.py` |
+| Repeat a pass with several timed stages; time a call; peak RSS | `core/timing.py` (`repeat_stages`, `timed`, `PeakRss`) |
+| Per-level parameter | `ctx.param(TABLE)` with tables in `parameters/<domain>.py` |
+| Run an external program (timeout, log, error with context) | `core/proc.py` (`run`, `powershell_json`) |
+| Compile and run a C# probe on Windows | `core/native.py` (`build`, `run_json`) |
+| Download a pinned tool or model | `ToolSpec`/`Asset` in the domain + `ctx.tools.path(id)`; downloads the bench does itself: `Benchmark.self_download_mb` + `ctx.downloads_approved` |
+| Delete a scratch tree (read-only files included) | `core/files.py` (`remove_tree`) |
+| Units and their display | `core/units.py` (`check_unit`, `format_value`) |
+| Report building blocks (tables, page, formatting, info tables) | `report/blocks.py`, `report/render.py` (`info_tables`) |
+| Storage targets and scratch folders on a drive | `domains/storage/targets.py` |
+| Hardware facts already collected | `RunRecord.machine` (output of `system.inventory`) |
+| Bounded folder size scan (caps, partial = lower bound) | `domains/pcstate/scan.py` (`walk_size`, `measure_paths`) |
+| Installed programs, file publishers (Windows) | `domains/pcstate/installed.py` (`read_uninstall`), `common.file_publishers` |
+| Compile a portable C probe | `core/native.py` (`build_c`, zig as an `os_tools` entry of the benchmark) |
+
+## Hot spots (touched by most changes)
+
+Claim one on the board before editing (`agents claim <slug> <you>`), keep the edit to your own
+paragraph, rebase early ([parallel work](agents/parallel-work.md)).
+
+| File                       | Why it is hot                         |
+| -------------------------- | ------------------------------------- |
+| `CHANGELOG.md`             | every user-visible change adds a line |
+| `docs/roadmap.md` (Status) | every finished step updates it        |
+| `src/benchtest/core/units.py` | every new unit is appended here |
+| `src/benchtest/core/model.py`, `core/runner.py` | shared contract of every benchmark |
+| `docs/domains.md` | every new or changed benchmark |
+
+## Large files
+
+Read the part you need (search first, then a line range); split them along their seams when a
+change makes them grow.
+
+- `scripts/agents.py` (≈ 790 lines): the project tool, one file by design (copied from the
+  setup skill).

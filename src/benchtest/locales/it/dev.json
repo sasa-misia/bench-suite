@@ -1,0 +1,77 @@
+{
+  "domain": {
+    "dev": {
+      "title": "Programmazione",
+      "summary": "Albero sorgenti reale (estrazione, scansione, ricerca, compileall), git e compilazione C con zig cc."
+    }
+  },
+  "tool": {
+    "cpython-src": "Sorgenti CPython",
+    "zig": "Zig (compilatore C/C++ zig cc)",
+    "sqlite-amalgamation": "SQLite amalgamation (sorgente C)",
+    "lua-src": "Sorgenti Lua"
+  },
+  "bench": {
+    "dev.filesystem_tree": {
+      "title": "Albero sorgenti CPython: estrazione, scansione, ricerca, compileall",
+      "what": "Estrae i sorgenti di CPython (~4800 file), li scansiona, legge ogni file e ci cerca un'espressione regolare (re di CPython, un solo thread: apertura dei file più scansione antivirus all'apertura più regex Python, non ripgrep), compila la libreria standard in bytecode e cancella l'albero: checkout, indicizzazione dell'IDE e build. Molto sensibile all'antivirus."
+    },
+    "dev.git": {
+      "title": "Operazioni git sull'albero CPython",
+      "what": "init + add, commit, status, modifica di centinaia di file, commit su un nuovo branch, ritorno al branch principale e gc: il lavoro quotidiano con git."
+    },
+    "dev.compile_c": {
+      "title": "Compilazione C con zig cc (SQLite, Lua)",
+      "what": "Compila con clang (zig cc) -O2 l'amalgamation di SQLite (un'unica grande unità) e i sorgenti di Lua con 1 job e con tutti i core: tempi di build e scalabilità."
+    }
+  },
+  "dev": {
+    "filesystem_tree": {
+      "metric": {
+        "total": "Ciclo completo sull'albero sorgenti",
+        "extract": "Estrazione archivio sorgenti (.tgz)",
+        "walk_stat": "Scansione albero + stat di ogni file",
+        "search": "Ricerca regex in tutti i file",
+        "compileall": "python -m compileall -j 0 della cartella Lib",
+        "delete": "Eliminazione dell'albero",
+        "extract_rate": "Estrazione: file creati al secondo"
+      },
+      "note": {
+        "search": "Apre e legge ogni file ed esegue re di CPython su un solo thread: costo di apertura/lettura dei file (scansione antivirus all'apertura inclusa) più velocità delle regex Python, non una ricerca come ripgrep"
+      },
+      "info": {
+        "note": "Nessun riscaldamento: ogni passata parte da un albero assente; molto sensibile all'antivirus in tempo reale (Defender) e al file system della cartella di lavoro."
+      }
+    },
+    "git": {
+      "metric": {
+        "add": "git init + add -A (tutto l'albero)",
+        "commit": "git commit iniziale",
+        "status": "git status (albero pulito)",
+        "status_modified": "git status con file modificati",
+        "commit_modified": "git commit -a delle modifiche su un nuovo branch",
+        "checkout": "git switch al branch principale (ripristina i file)",
+        "gc": "git gc (compattazione del repository)"
+      },
+      "skip": {
+        "no_git": "git non trovato nel PATH"
+      },
+      "info": {
+        "config": "config globale dell'utente esclusa; config di sistema mantenuta",
+        "note": "Nessun riscaldamento: ogni passata ricrea il repository da zero."
+      }
+    },
+    "compile_c": {
+      "metric": {
+        "sqlite": "SQLite amalgamation {flag}, 1 job",
+        "lua_1job": "Build Lua ({files} file), 1 job",
+        "lua_njobs": "Build Lua, {jobs} job paralleli",
+        "lua_scaling": "Scalabilità build Lua: 1 → {jobs} job"
+      },
+      "info": {
+        "compiler": "zig cc {version} (clang integrato), target nativo",
+        "warmup": "un file di prova e una build Lua parallela prima delle misure: il primo avvio di zig (cache, header libc) è escluso; la cache degli oggetti è aggirata con una macro diversa a ogni compilazione"
+      }
+    }
+  }
+}

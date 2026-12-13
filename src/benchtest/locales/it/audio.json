@@ -1,0 +1,196 @@
+{
+  "domain": {
+    "audio": {
+      "title": "Audio real-time",
+      "summary": "Produzione audio in tempo reale: buffer piccoli senza dropout, tracce DSP sostenibili, latenze di DPC/ISR e timer, dispositivo audio reale."
+    }
+  },
+  "bench": {
+    "audio.dsp_rt": {
+      "title": "Motore audio real-time (MMCSS, buffer 32-1024)",
+      "what": "Simula il motore audio di un DAW: thread MMCSS 'Pro Audio' risvegliato da un timer ad alta risoluzione a ogni buffer (48 kHz), con un carico DSP mantenuto a una quota fissa del buffer; misura scadenze mancate e p99/p99,9/massimo del tempo di completamento per buffer da 32 a 1024 campioni, quante tracce DSP parallele restano entro l'80% del buffer a 64/128/256 campioni, il jitter dei risvegli e il tempo DPC/ISR per core."
+    },
+    "audio.device_stream": {
+      "title": "Dispositivo audio reale: underrun e jitter",
+      "what": "Apre l'uscita audio (predefinita o --audio-device; WASAPI esclusivo su Windows se accettato) a ogni dimensione di buffer, con un carico DSP calibrato e uscita in silenzio; conta gli underrun (xrun) e il jitter della cadenza dei callback."
+    },
+    "audio.loopback": {
+      "title": "Latenza andata-ritorno e dropout (cavo di loopback)",
+      "what": "Con un'uscita collegata a un ingresso della stessa interfaccia: latenza andata-ritorno reale (sweep esponenziale e correlazione, ripetuta almeno 10 volte) e interruzioni in un tono continuo registrato. Produce suono: solo su richiesta."
+    }
+  },
+  "audio": {
+    "kind": {
+      "output": "uscita",
+      "input": "ingresso"
+    },
+    "mode": {
+      "wasapi_exclusive": "WASAPI esclusivo",
+      "wasapi_shared": "WASAPI condiviso"
+    },
+    "devices": {
+      "unsupported": {
+        "no_sounddevice": "sounddevice non disponibile: {error}",
+        "no_portaudio": "la libreria PortAudio non è disponibile: {error}",
+        "no_portaudio_linux": "la libreria PortAudio non è installata ({error}): installala con il pacchetto della distribuzione (Debian/Ubuntu: sudo apt install libportaudio2; Fedora: sudo dnf install portaudio; Arch: sudo pacman -S portaudio) e ripeti"
+      },
+      "skip": {
+        "no_channels": "il dispositivo {index} non ha canali di {kind}",
+        "not_found": "nessun dispositivo di {kind} '{choice}' trovato da PortAudio",
+        "no_default": "nessun dispositivo di {kind} predefinito trovato da PortAudio",
+        "no_mode": "nessuna modalità accettata dal dispositivo: {rejected}"
+      },
+      "rejected_mode": "{mode} {rate} Hz: {error}"
+    },
+    "dsp_rt": {
+      "progress": {
+        "run": "profilo real-time audio: DPC a riposo, jitter timer, scala dei buffer, tracce"
+      },
+      "stat": {
+        "p99": "p99",
+        "p999": "p99,9",
+        "max": "massimo"
+      },
+      "metric": {
+        "done": "Completamento callback {stat}, {buffer} campioni ({ms:.2f} ms)",
+        "timer_late": "Ritardo di risveglio timer {stat}",
+        "misses": "Scadenze mancate, {buffer} campioni ({ms:.2f} ms)",
+        "load_avg": "Carico DSP ottenuto, {buffer} campioni ({ms:.2f} ms)",
+        "chains": "Tracce DSP parallele sostenute a {buffer} campioni",
+        "dpc_cpu_max": "Tempo {kind} massimo su un core, {phase}",
+        "dpc_total_avg": "Tempo {kind} medio (tutti i core), {phase}"
+      },
+      "kind": {
+        "dpc": "DPC",
+        "isr": "interrupt (ISR)"
+      },
+      "phase": {
+        "baseline": "a riposo",
+        "load": "sotto carico audio"
+      },
+      "note": {
+        "done": "carico DSP obiettivo {load:.0f}% del buffer su un P-core; % del tempo del buffer",
+        "misses": "su {callbacks} callback per ripetizione",
+        "load_avg": "tempo medio di elaborazione / periodo del buffer; obiettivo {load:.0f}%",
+        "chains": "p99 del callback entro {budget:.0f}% del buffer; {threads} thread MMCSS",
+        "timer": "timer ad alta risoluzione ogni {period} µs, {count} risvegli",
+        "dpc_cpu_max": "core {cpu}, {samples} campioni"
+      },
+      "source": {
+        "latency": "Lester & Boley, AES 2007: la latenza di monitoraggio diventa percepibile a 10-15 ms; a 48 kHz un buffer di 128 campioni vale 2,7 ms per direzione.",
+        "dpc": "Resplendence LatencyMon (guida 'Interpreting results') e Microsoft Learn, 'Identifying DPC/ISR issues': poche unità % di tempo DPC/ISR per core indicano un driver."
+      },
+      "fix_rt": "Piano energetico 'Prestazioni elevate' (o 'Massime prestazioni') con l'alimentatore collegato; disattiva la sospensione selettiva USB e il risparmio energetico PCIe (Link State Power Management); aggiorna chipset, scheda audio, Wi-Fi e Bluetooth (i driver Wi-Fi/BT sono la causa più comune di picchi DPC: prova a disattivarli in Gestione dispositivi e ripeti il test); usa il driver ASIO dell'interfaccia; se i picchi restano, prova a disattivare dal BIOS gli stati C profondi (C6+) e l'Intel SpeedShift/EIST.",
+      "evidence": {
+        "misses": "{buffer} campioni: {misses} scadenze mancate",
+        "load": "{buffer} campioni: media {avg:.1f}%, mediana {p50:.1f}%",
+        "dpc": "{kind} {phase}: core {cpu} {cpu_pct:.1f}%, media {total_pct:.2f}%"
+      },
+      "finding": {
+        "misses": {
+          "message": "Con un carico DSP leggero ({load:.0f}% di un core) il sistema manca scadenze audio fino a {buffer} campioni: in un DAW sono click e dropout.",
+          "evidence": "{items}"
+        },
+        "load": {
+          "message": "Il carico DSP ottenuto nella scala dei buffer si discosta dall'obiettivo del {target:.0f}%: le scadenze non sono misurate al carico nominale.",
+          "evidence": "{items}",
+          "recommendation": "Chiudi gli altri programmi e ripeti con l'alimentatore collegato; una media molto sopra la mediana indica che il thread audio è stato spesso interrotto (altro carico, driver).",
+          "source": "Tolleranza di {tolerance:.0f} punti percentuali attorno al carico obiettivo (parameters/audio.py)"
+        },
+        "timer": {
+          "message": "I risvegli dei thread real-time arrivano in ritardo: il sistema operativo non rispetta la cadenza che serve ai buffer piccoli.",
+          "evidence": "ritardo p99,9 {p999:.0f} µs, massimo {max:.0f} µs (soglia {limit:.0f} µs)",
+          "source": "Soglia: circa il 40% di un buffer da 64 campioni a 48 kHz (1333 µs). {dpc_source}"
+        },
+        "dpc": {
+          "message": "Un driver occupa a lungo i core in DPC/interrupt: è la causa tipica di crepitii anche a CPU poco carica.",
+          "evidence": "{items} (soglie: {cpu_limit:.0f}% per core, {total_limit:.0f}% medio)",
+          "recommendation": "Individua il driver con LatencyMon (resplendence.com) o 'xperf -on PROC_THREAD+LOADER+DPC+INTERRUPT'. {fix}"
+        },
+        "mmcss": {
+          "message": "Il servizio MMCSS non ha accettato il thread 'Pro Audio'.",
+          "evidence": "AvSetMmThreadCharacteristics ha restituito NULL",
+          "recommendation": "Verifica che il servizio 'Utilità di pianificazione classi multimediali' (MMCSS) sia attivo: i DAW lo usano per i thread audio.",
+          "source": "Microsoft Learn, 'Multimedia Class Scheduler Service'."
+        }
+      }
+    },
+    "device_stream": {
+      "progress": {
+        "buffer": "{device} ({mode}): buffer {buffer} campioni, {runs}× {seconds:.0f} s"
+      },
+      "metric": {
+        "underflows": "Underrun (xrun), buffer {buffer}",
+        "jitter_p99": "Jitter cadenza callback p99, buffer {buffer}"
+      },
+      "note": {
+        "base": "{host_api}, {mode}, carico DSP {load:.0f}%, silenzio",
+        "driver_frames": "il driver chiama con {frames} campioni",
+        "bursty": "callback a raffica, risveglio reale ogni ~{ms:.0f} ms",
+        "parts": "{parts}"
+      },
+      "evidence": {
+        "xruns": "{buffer} campioni: {count} underrun",
+        "bursty": "buffer {buffer}: risveglio ogni ~{ms:.0f} ms"
+      },
+      "finding": {
+        "xruns": {
+          "message": "Il dispositivo '{device}' ({mode}) va in underrun a buffer da DAW con un carico DSP leggero: in registrazione sono click e dropout.",
+          "evidence": "{items} (carico {load:.0f}% del buffer)",
+          "recommendation": "Usa il driver ASIO del produttore dell'interfaccia (o WASAPI esclusivo), alza il buffer al primo valore senza underrun, collega l'interfaccia a una porta USB della scheda madre senza hub e segui le raccomandazioni di audio.dsp_rt (piano energetico, driver Wi-Fi/Bluetooth, sospensione selettiva USB).",
+          "source": "PortAudio: paOutputUnderflow = il callback non ha fornito dati in tempo; buffer fino a {live_max} campioni servono per suonare e monitorare in tempo reale."
+        },
+        "bursty": {
+          "message": "Con '{device}' ({mode}) i callback arrivano a raffica: il buffer richiesto non è la cadenza reale, quindi la latenza effettiva è più alta.",
+          "evidence": "{items}",
+          "recommendation": "Per latenze basse reali usa un'interfaccia audio con driver ASIO (o un driver WDM a bassa latenza); il codec integrato del portatile non le garantisce.",
+          "source": "Misura: mediana dell'intervallo tra callback sotto il {fraction:.0%} del periodo nominale."
+        }
+      }
+    },
+    "loopback": {
+      "progress": {
+        "latency": "latenza andata-ritorno: {repeats} sweep su {output} → {input}",
+        "dropouts": "test dropout: tono di {tone_hz:.0f} Hz per {seconds:.0f} s"
+      },
+      "skip": {
+        "no_signal": "nessun segnale di ritorno: collega un'uscita dell'interfaccia a un suo ingresso (cavo jack/XLR), alza il guadagno d'ingresso e ripeti"
+      },
+      "note": "{host_api}, {mode}, {rate} Hz, blocco {block}",
+      "metric": {
+        "roundtrip": "Latenza andata-ritorno",
+        "dropouts": "Dropout in {seconds:.0f} s di tono continuo"
+      },
+      "finding": {
+        "dropouts": {
+          "message": "Il segnale registrato attraverso il cavo di loopback ha delle interruzioni.",
+          "evidence": "{count} discontinuità in {seconds:.0f} s, a {positions} ms",
+          "recommendation": "Alza il buffer, usa il driver ASIO/esclusivo e verifica cavo e porta USB; segui le raccomandazioni di audio.dsp_rt.",
+          "source": "Rilevatore a predittore sinusoidale del 2° ordine (residuo oltre {noise_k:g}σ del rumore e oltre il {fraction:.0%} dell'ampiezza)."
+        }
+      }
+    }
+  },
+  "field": {
+    "probe_host": "Esecuzione della sonda",
+    "mmcss": "MMCSS",
+    "high_res_timer": "Timer ad alta risoluzione",
+    "calibration": "Calibrazione",
+    "ladder": "Scala dei buffer",
+    "ladder_cpu": "CPU della scala",
+    "ladder_pinned": "Thread della scala fissato",
+    "dpc_error": "Errore contatori DPC",
+    "load_target_pct": "Carico obiettivo %",
+    "load_avg_pct": "Carico medio %",
+    "load_p50_pct": "Carico mediano %",
+    "stages_min": "Stadi min",
+    "stages_max": "Stadi max",
+    "done_p99_pct": "Completamento p99 %",
+    "misses": "Scadenze mancate",
+    "rejected_modes": "Modalità rifiutate",
+    "per_buffer": "Per buffer",
+    "dropout_positions_ms": "Posizioni dei dropout (ms)",
+    "lags_samples": "Ritardi (campioni)",
+    "latency_stdev_ms": "Deviazione standard della latenza (ms)"
+  }
+}

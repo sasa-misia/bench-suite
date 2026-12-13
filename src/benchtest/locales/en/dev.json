@@ -1,0 +1,77 @@
+{
+  "domain": {
+    "dev": {
+      "title": "Programming",
+      "summary": "A real source tree (extraction, scan, search, compileall), git and C compilation with zig cc."
+    }
+  },
+  "tool": {
+    "cpython-src": "CPython sources",
+    "zig": "Zig (zig cc C/C++ compiler)",
+    "sqlite-amalgamation": "SQLite amalgamation (C source)",
+    "lua-src": "Lua sources"
+  },
+  "bench": {
+    "dev.filesystem_tree": {
+      "title": "CPython source tree: extraction, scan, search, compileall",
+      "what": "Extracts the CPython sources (~4800 files), scans them, reads every file and searches it with a regular expression (CPython re, one thread: file opening plus antivirus scan-on-open plus Python regex, not ripgrep), byte-compiles the standard library and deletes the tree: checkout, IDE indexing and builds. Very sensitive to the antivirus."
+    },
+    "dev.git": {
+      "title": "git operations on the CPython tree",
+      "what": "init + add, commit, status, edits to hundreds of files, commit on a new branch, switch back to the main branch and gc: everyday work with git."
+    },
+    "dev.compile_c": {
+      "title": "C compilation with zig cc (SQLite, Lua)",
+      "what": "Compiles with clang (zig cc) -O2 the SQLite amalgamation (one large translation unit) and the Lua sources with 1 job and with all cores: build times and scaling."
+    }
+  },
+  "dev": {
+    "filesystem_tree": {
+      "metric": {
+        "total": "Whole cycle on the source tree",
+        "extract": "Source archive extraction (.tgz)",
+        "walk_stat": "Tree scan + stat of every file",
+        "search": "Regex search in every file",
+        "compileall": "python -m compileall -j 0 of the Lib folder",
+        "delete": "Tree deletion",
+        "extract_rate": "Extraction: files created per second"
+      },
+      "note": {
+        "search": "Opens and reads every file and runs CPython re on one thread: file open/read cost (antivirus scan-on-open included) plus Python regex speed, not a ripgrep-class search"
+      },
+      "info": {
+        "note": "No warm-up: every pass starts with no tree; very sensitive to real-time antivirus (Defender) and to the file system of the work folder."
+      }
+    },
+    "git": {
+      "metric": {
+        "add": "git init + add -A (whole tree)",
+        "commit": "Initial git commit",
+        "status": "git status (clean tree)",
+        "status_modified": "git status with modified files",
+        "commit_modified": "git commit -a of the edits on a new branch",
+        "checkout": "git switch to the main branch (restores the files)",
+        "gc": "git gc (repository compaction)"
+      },
+      "skip": {
+        "no_git": "git not found on the PATH"
+      },
+      "info": {
+        "config": "user's global config excluded; system config kept",
+        "note": "No warm-up: every pass recreates the repository from scratch."
+      }
+    },
+    "compile_c": {
+      "metric": {
+        "sqlite": "SQLite amalgamation {flag}, 1 job",
+        "lua_1job": "Lua build ({files} files), 1 job",
+        "lua_njobs": "Lua build, {jobs} parallel jobs",
+        "lua_scaling": "Lua build scaling: 1 → {jobs} jobs"
+      },
+      "info": {
+        "compiler": "zig cc {version} (bundled clang), native target",
+        "warmup": "a test file and a parallel Lua build before the measurements: zig's first start (cache, libc headers) is excluded; the object cache is bypassed with a different macro on every compile"
+      }
+    }
+  }
+}

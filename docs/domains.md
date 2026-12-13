@@ -1,0 +1,55 @@
+# Domains and benchmarks
+
+What each domain measures and which real use it stands for. `bench list` prints the live list
+(with download sizes and what is already installed). Levels: Q = quick, S = standard,
+D = deep (a benchmark runs at its level and above). Platforms: W = Windows, L = Linux,
+M = macOS; "all" = portable.
+
+| Benchmark | From | Platforms | Real use it stands for | Main metrics |
+| --- | --- | --- | --- | --- |
+| `system.inventory` | Q | all (full on W) | knowing exactly what the machine is | hardware tables, health findings (SMART, RAM speed, VBS, AV, battery, devices in error) |
+| `pcstate.*` | Q | W (partly L/M) | what is eating CPU, RAM and disk right now; what to clean or uninstall | background apps, startup items and boot time, reclaimable GB, health events, installed programs and last use |
+| `cpu.compress` | Q | all | archives, package installs, asset pipelines | zlib/xz MB/s on 1 and all cores, scaling |
+| `cpu.7zip` | Q | all | standard CPU rating comparable with public results | compress/decompress MIPS 1T and nT |
+| `cpu.blas` | Q | all | scientific, DSP and ML math | FP64/FP32 matmul GFLOPS 1T and nT |
+| `cpu.sustained` | S | all | long renders, exports, compiles (thermal throttling) | initial vs sustained GFLOPS, drop % |
+| `memory.bandwidth` | Q | all | data processing, integrated GPU, large projects | STREAM copy/scale/add/triad GB/s |
+| `memory.latency` | Q | W | games (CPU-bound), databases, compilers | L1/L2/L3/DRAM latency ns |
+| `storage.diskspd` | Q | W | loading projects, games, libraries | CrystalDiskMark profiles: MB/s, IOPS, 4K latency p99/p99.9 |
+| `storage.small_files` | Q | all | sample libraries, source trees, antivirus cost | create/stat/read/delete files/s |
+| `storage.sequential` | Q | L, M | same as diskspd where DiskSpd does not exist | sequential MB/s (cache bypass stated) |
+| `storage.sustained_write` | S | W | recording, large copies, SLC cache exhaustion | first vs post-cache MB/s, GB before the drop |
+| `audio.dsp_rt` | Q | W | DAW at low buffer sizes | deadline misses per buffer size, DSP tracks at 64/128/256, DPC/ISR, timer jitter |
+| `audio.device_stream` | Q | all | the real audio driver path | underruns and callback jitter per buffer size |
+| `audio.loopback` | Q (opt-in) | all | real round-trip latency of the interface | latency ms/samples, dropouts |
+| `gpu.compute` | Q | all | GPU compute, encoders, AI | FP32 GFLOPS, memory GB/s |
+| `gpu.raster` | Q | all | game-like rendering | avg fps, 1%/0.1% low, frame-time p99, stutters at 1080p (1440p/4K at S) |
+| `gpu.sustained` | D | all | long gaming sessions (throttling) | fps drop % |
+| `gpu.frametimes` | Q (opt-in) | W | a real game the user runs | PresentMon fps, lows, stutters, latency |
+| `render.video_encode` | Q | W | video export and streaming | x264/x265/SVT-AV1 fps, hardware encoders at 4K |
+| `render.blender` | D | all | 3D rendering, comparable with opendata.blender.org | samples/min per scene, CPU and GPU |
+| `data.tpch` | Q | all | SQL analytics | TPC-H 22 queries total and geometric mean |
+| `data.dataframe` | Q | all | ETL with dataframes | polars stages seconds, rows/s, peak memory |
+| `data.fft` | Q | all | signal and image processing | FFT GFLOPS (5·N·log2 N) |
+| `data.ml` | S | all | classic ML training | HistGradientBoosting/RandomForest fit s, predict rows/s |
+| `dev.filesystem_tree` | Q | all | checkout, IDE indexing, builds | extract/walk/search/compileall seconds |
+| `dev.git` | Q | all | everyday git | init/add/commit/status/switch seconds |
+| `dev.compile_c` | S | all | compiling C/C++ | SQLite -O2 single job, Lua parallel build, scaling |
+| `ai.llm` | S | all | local AI assistants | llama-bench pp512/tg128 tokens/s on CPU and GPU (8B model at D) |
+| `network.latency` | Q | all | calls, gaming | RTT, jitter, loss to router and Internet, DNS |
+| `network.throughput` | Q | all | downloads, streaming, bufferbloat | down/up Mbit/s, latency under load |
+
+## Corrections to common assumptions
+
+- **A single score says little.** Each domain stands for a different use; the report keeps
+  them apart, and a comparison gives a per-domain index instead of one number.
+- **Synthetic CPU loops (prime sieves, naive loops) do not predict real work.** The suite uses
+  real engines (7-Zip, OpenBLAS, DuckDB, zig/clang, llama.cpp, Blender Cycles, ffmpeg).
+- **"Gaming performance" cannot be measured without games.** `gpu.raster` measures a game-like
+  load comparably across PCs; `gpu.frametimes` measures the user's actual game with PresentMon.
+- **Audio problems on Windows are usually latency spikes, not CPU power.** `audio.dsp_rt` looks
+  at worst cases (p99.9, max, deadline misses) and DPC/ISR, not averages.
+- **Results depend on the state of the machine** (power plan, AC/battery, antivirus, background
+  apps): the report records it and `pcstate` shows what to change.
+- **More domains worth adding** (backlog in the roadmap): speech-to-text (whisper.cpp), image
+  generation, browser/office responsiveness, per-driver DPC latency via ETW.

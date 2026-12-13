@@ -1,0 +1,142 @@
+{
+ "days": 30,
+ "whea": [],
+ "kernel_power": [],
+ "bugcheck": [],
+ "disk": [
+  {
+   "time": "2026-12-13T13:43:11.0285641Z",
+   "provider": "disk",
+   "id": 11,
+   "level": 2,
+   "props": [
+    "\\Device\\Harddisk1\\DR1",
+    "15 0 128 0 1 0"
+   ]
+  },
+  {
+   "time": "2026-12-02T20:47:38.1878727Z",
+   "provider": "disk",
+   "id": 153,
+   "level": 3,
+   "props": [
+    "\\Device\\Harddisk2\\DR3",
+    "0x17a2b500",
+    "2",
+    "\\Device\\00000129"
+   ]
+  },
+  {
+   "time": "2026-12-01T10:00:00.0000000Z",
+   "provider": "disk",
+   "id": 153,
+   "level": 3,
+   "props": [
+    "\\Device\\Harddisk2\\DR3",
+    "0x17a2b600",
+    "2",
+    "\\Device\\00000129"
+   ]
+  }
+ ],
+ "app_crash": [
+  {
+   "time": "2026-12-12T14:46:32.4000748Z",
+   "provider": "Application Error",
+   "id": 1000,
+   "level": 2,
+   "props": [
+    "UDClientService.exe",
+    "26.10.0.6",
+    "6acf22d6",
+    "DeployAgent.dll",
+    "26.10.0.6",
+    "6acf21fe",
+    "c0000005",
+    "0000000000002c97"
+   ]
+  },
+  {
+   "time": "2026-11-26T09:00:00.0000000Z",
+   "provider": "Application Error",
+   "id": 1000,
+   "level": 2,
+   "props": [
+    "FirmwareUpdateTool.exe",
+    "1.0",
+    "0",
+    "PROPSYS.dll",
+    "10.0",
+    "0",
+    "c0000005",
+    "0"
+   ]
+  },
+  {
+   "time": "2026-11-25T09:00:00.0000000Z",
+   "provider": "Application Error",
+   "id": 1000,
+   "level": 2,
+   "props": [
+    "FirmwareUpdateTool.exe",
+    "1.0",
+    "0",
+    "Windows.Devices.Enumeration.dll",
+    "10.0",
+    "0",
+    "c0000005",
+    "0"
+   ]
+  }
+ ],
+ "service_failures": [
+  {
+   "time": "2026-12-13T13:14:27.3726206Z",
+   "provider": "Service Control Manager",
+   "id": 7023,
+   "level": 2,
+   "props": [
+    "Downloaded Maps Manager",
+    "%%50",
+    "77 0 97 0"
+   ]
+  },
+  {
+   "time": "2026-12-13T13:12:20.5028554Z",
+   "provider": "Service Control Manager",
+   "id": 7000,
+   "level": 2,
+   "props": [
+    "GoogleUpdaterService144.0.7547.0",
+    "%%2",
+    "71 0"
+   ]
+  },
+  {
+   "time": "2026-12-12T13:12:20.5028554Z",
+   "provider": "Service Control Manager",
+   "id": 7000,
+   "level": 2,
+   "props": [
+    "GoogleUpdaterService144.0.7547.0",
+    "%%2",
+    "71 0"
+   ]
+  },
+  {
+   "time": "2026-12-02T08:00:00.0000000Z",
+   "provider": "Service Control Manager",
+   "id": 7011,
+   "level": 2,
+   "props": [
+    "30000",
+    "WSearch"
+   ]
+  }
+ ],
+ "last_hotfix": {
+  "id": "KB5143579",
+  "date": "2026-12-13"
+ },
+ "collection_errors": []
+}

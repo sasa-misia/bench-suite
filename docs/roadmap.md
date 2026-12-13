@@ -1,0 +1,53 @@
+# Roadmap
+
+What remains, in priority order, with enough context to pick each item up. Decisions:
+[decisions/](decisions/README.md). Plans for multi-step items: [plans/](plans/TEMPLATE.md).
+
+## Status (2026-12-13)
+
+Where the work stands, to pick it up later (≤ 30 lines; history goes to `CHANGELOG.md`):
+
+- v0.1: portable Python core (uv launcher into `.bench/`), 12 domains / 35 benchmarks, reports
+  and comparisons, agentic workflow. Domains built and checked on Windows 11 (i7-1260P laptop);
+  Linux/macOS paths implemented but not run.
+- Interface localised (en, it) by catalog keys; machine pre-flight check; full run logs.
+- Reviews done on methodology and silent failures; their fixes are in (comparisons refuse
+  different workloads, CI of the median, series vs repeats, pinned DSP calibration, GPU
+  timestamp timing, per-OS-identical memory probe).
+- Development measurements were taken with several benchmarks running at once: clean reference
+  runs on an idle machine come next (BASE-01).
+
+## Backlog
+
+One row per item, updated in the same change that starts, finishes or finds part of it. Read it
+before proposing work, to avoid duplicates. Ids never change and are never reused (an area
+prefix and a number: `API-03`); a duplicate shows with
+`grep -oE '^\| [A-Z]+-[0-9]+' docs/roadmap.md | sort | uniq -d`. Status: `idea`, `planned`,
+`in-progress`, `partial`, `blocked`, `done` — `done` only when verified, and removed once
+released. A fact not verified says so.
+
+| Id | Item | Status | Notes, plan, links |
+| --- | --- | --- | --- |
+| BASE-01 | Clean reference runs (quick, standard) on an idle machine, numbers checked against public references | planned | the `measurement-reviewer` agent helps |
+| PORT-01 | Run the suite on Linux and macOS; fix what breaks (storage.sequential, ping parsers, zig/7zz tar.xz, Blender cache redirect) | planned | CI runs the tests on Linux only |
+| PORT-02 | ffmpeg for Linux/macOS (BtbN tar.xz builds) so `render.video_encode` is portable | idea | `tar.xz` now supported by core.fetch |
+| PORT-03 | Localised Windows: English perf-counter names in `audio.dsp_rt` (PDH English API) | idea | untested on non-English Windows |
+| AUD-01 | Per-driver DPC/ISR latency via ETW (LatencyMon-like) | idea | today only % DPC/interrupt time per core |
+| AUD-02 | ASIO path for `audio.device_stream` (PortAudio with ASIO SDK) | idea | WASAPI exclusive used today |
+| AI-01 | `ai.whisper` (whisper.cpp speech-to-text) and image generation | idea | |
+| AI-02 | `ai.llm` at quick when the model is already installed | idea | needs "optional tools" in the core |
+| CPU-01 | x64 7-Zip on Windows (7za from the extra package) | idea | 7zr.exe is a 32-bit build |
+| MEM-01 | SIMD reads in MemProbe (`/r:` references in `core.native.build`) | idea | |
+| DEV-01 | Shorter quick level of `dev.*` (smaller source tree) if the clean run confirms > 3 min | idea | Defender/Bitdefender dominate |
+| UX-01 | Office/browser responsiveness domain | idea | |
+| I18N-01 | Translate argparse's built-in messages ("usage:", "error:") | idea | gettext domain of argparse |
+| AUD-03 | DSP load still drifts on hybrid laptop CPUs under background load (median ~40%, mean up to 53%) | partial | feedback loop in AudioRtProbe; the off-target finding reports it |
+
+## Open questions
+
+Decisions waiting for the maintainer, including inferred rules not yet confirmed:
+
+- Thresholds marked "Maintainer decision 2026-12-13" in `src/benchtest/parameters/` were chosen
+  at setup: confirm or adjust them.
+- Should a committed reference result (e.g. this laptop) ship in the repository for quick
+  comparisons, or stay local only? Today results are local only.
