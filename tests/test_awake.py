@@ -56,8 +56,8 @@ def test_standby_seconds(events: list[PowerEvent], expected: float) -> None:
     assert standby_seconds(events, START, END, BOOT) == pytest.approx(expected)
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows events")
 def test_unreadable_events_are_unknown_not_zero(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(awake.sys, "platform", "win32")
     monkeypatch.setattr(awake.proc, "run", _fail)
     assert awake.standby_since(awake.Mark(START, awake._asleep_clock())) is None
 
