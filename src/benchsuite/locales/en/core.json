@@ -191,7 +191,8 @@
     "not_kept_awake": "The PC cannot be kept awake from here: use it now and then, or its standby will slow the tests.",
     "was_in_standby": "        the PC was in standby for {seconds:.0f} s during this test: its numbers are not valid for comparisons",
     "kept_awake_no_screen": "The PC stays awake until the end; the screen may still turn off. Do not close the lid: it would suspend the PC anyway.",
-    "standby_unknown": "        cannot tell whether the PC was in standby during this test (details in run.log)"
+    "standby_unknown": "        cannot tell whether the PC was in standby during this test (details in run.log)",
+    "on_battery": "        on battery: numbers lower than with the power supply, not comparable"
   },
   "report": {
     "title": "bench-suite report — {name}",
@@ -303,7 +304,8 @@
       "reference_unfit": "run {run} holds no performance measurements",
       "reference_saved": "{level} reference: {run}",
       "reference_incomplete": "run {run} was interrupted: choose a complete one",
-      "reference_standby": "This run does not become the reference: during some tests the PC was, or may have been, in standby."
+      "reference_standby": "This run does not become the reference: during some tests the PC was, or may have been, in standby.",
+      "reference_battery": "This run does not become the reference: some tests ran on battery. Plug in and repeat it, or choose it with `config reference`."
     },
     "help": {
       "description": "bench-suite: repeatable PC benchmarks for real workloads, and diagnosis.",
@@ -366,7 +368,8 @@
     "advice": {
       "wsl": "  Tip: the WSL/Docker virtual machine is using memory; if you do not need it now, close Docker Desktop and run `wsl --shutdown`.",
       "docker": "  Tip: Docker Desktop is running; quit it if you do not need it during the benchmarks.",
-      "close_apps": "  Tip: close the applications above that you do not need (browsers, IDEs, sync clients, games) before running benchmarks."
+      "close_apps": "  Tip: close the applications above that you do not need (browsers, IDEs, sync clients, games) before running benchmarks.",
+      "battery": "  Tip: the laptop is on battery and slows down to save energy: plug in the power supply, or the numbers will be lower and not comparable."
     },
     "confirm_critical": "Very little free memory. Start the benchmarks anyway?",
     "stopped": "Stopped before starting: free some memory and run again (or use --force)."

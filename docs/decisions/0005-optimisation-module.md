@@ -1,8 +1,8 @@
 # 0005 — A module that changes settings, with consent
 
-- Status: Proposed (study only: nothing is implemented)
-- Date: 2026-12-13
-- Decided by: to be decided by the maintainer
+- Status: Accepted (not implemented yet: OPT-01 in the roadmap)
+- Date: 2026-12-13, accepted 2026-12-15
+- Decided by: the maintainer, on the agent's proposal
 
 ## Context
 
@@ -15,7 +15,7 @@ without rules: of nine changes, four had no effect, one could make audio worse, 
 Windows drivers taken for leftovers; errors were hidden, nothing could be undone, nothing was
 measured.
 
-## Decision (proposal)
+## Decision
 
 A separate command, `bench tune`, never part of `run` or `scan`. Rule 4 becomes: "benchmarks never
 modify system settings; only `bench tune` does, one change at a time, after a yes to that change".
@@ -40,7 +40,7 @@ Never offered: turning off security features (memory integrity, antivirus, Windo
 deleting files, uninstalling programs, overclocking, BIOS, driver start types. For these the guide
 explains and the user decides.
 
-First entries, if accepted (all documented and reversible): power plan and its PCI Express and
+First entries, accepted by the maintainer (all documented and reversible): power plan and its PCI Express and
 USB items; page file managed by Windows; MMCSS and network throttling values back to the Windows
 defaults; "allow the computer to turn off this device" on USB hubs.
 
@@ -58,7 +58,8 @@ wherever it appears (README, quick start, terminal guide).
 - Export a script the user runs: no journal, no verification; the reviewed scripts show the result.
 - Windows restore points: coarse, may be disabled, need administrator; useful as an extra only.
 
-## Questions for the maintainer
+## Answers of the maintainer (2026-12-15)
 
-- Is the exception to rule 4 acceptable, with these limits?
-- Are the four first entries the right ones?
+- The exception to rule 4 is accepted, with these limits. AGENTS.md changes in the pull request
+  that implements `bench tune`, not before: until then nothing changes settings.
+- The four first entries are the right ones.

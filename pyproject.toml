@@ -1,6 +1,6 @@
 [project]
 name = "bench-suite"
-version = "0.2.1"
+version = "0.2.2"
 description = "Modular, repeatable PC benchmarks for real workloads: audio real-time, gaming/GPU, rendering, data, development, local AI."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -377,6 +377,9 @@ def first_reference(record: results.RunRecord, paths: BenchPaths, reg: registry.
         if any(conditions.was_in_standby(c) or conditions.standby_unknown(c) for c in states):
             say(T("cli.config.reference_standby"))
             return
+        if any(c.get("on_battery") for c in states):
+            say(T("cli.config.reference_battery"))
+            return
         peers.save(paths, level, record)
         say(T("cli.config.reference_first", run=record.meta.run_id, cmd=cli_help.launcher()))
 

@@ -342,6 +342,8 @@ class Runner:
         self.log.info("%s conditions %s", bench.id, cond)
         if not cond["quiet"]:
             self.say(T("runner.busy_machine", cpu=usage), logging.WARNING)
+        if cond["on_battery"]:
+            self.say(T("runner.on_battery"), logging.WARNING)
         before = awake.mark()
         result = self._measure(bench, run_dir, cond)
         return self._with_standby(result, awake.standby_since(before))

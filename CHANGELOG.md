@@ -3,6 +3,11 @@
 User-visible changes, newest first. One line per change, with its PR/MR. Internal refactors and
 changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) need no entry.
 
+## 0.2.2 — 2026-12-15
+
+- A laptop on battery is said before the run and at each test it affects; such a run does not
+  become the reference by itself.
+
 ## 0.2.1 — 2026-12-13
 
 - The PC and its screen stay on during a run; nothing is configured and the request ends with
