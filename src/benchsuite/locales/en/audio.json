@@ -80,7 +80,7 @@
         "latency": "Lester & Boley, AES 2007: monitoring latency becomes noticeable at 10-15 ms; at 48 kHz a 128-sample buffer is 2.7 ms per direction.",
         "dpc": "Resplendence LatencyMon ('Interpreting results' guide) and Microsoft Learn, 'Identifying DPC/ISR issues': a few % of DPC/ISR time per core point at a driver."
       },
-      "fix_rt": "'High performance' (or 'Ultimate performance') power plan with the charger connected; turn off USB selective suspend and PCIe power saving (Link State Power Management); update chipset, audio, Wi-Fi and Bluetooth drivers (Wi-Fi/BT drivers are the most common cause of DPC spikes: try disabling them in Device Manager and repeat the test); use the interface's ASIO driver; if the spikes remain, try disabling deep C-states (C6+) and Intel SpeedShift/EIST in the BIOS.",
+      "fix_rt": "'High performance' (or 'Ultimate performance') power plan with the charger connected; turn off USB selective suspend and PCIe power saving (Link State Power Management); update chipset, audio, Wi-Fi and Bluetooth drivers (Wi-Fi/BT drivers are the most common cause of DPC spikes: try disabling them in Device Manager and repeat the test); use the interface's ASIO driver; if the spikes remain, try disabling in the BIOS the deep C-states (C6+) and the automatic CPU frequency control (Intel SpeedShift/EIST, AMD CPPC/Cool'n'Quiet).",
       "evidence": {
         "misses": "{buffer} samples: {misses} missed deadlines",
         "load": "{buffer} samples: mean {avg:.1f}%, median {p50:.1f}%",

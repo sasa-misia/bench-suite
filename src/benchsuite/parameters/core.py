@@ -61,6 +61,17 @@ STAGE_FREE_MARGIN_BYTES = 5 * 1024**3
 # Signature check of a few hundred files (about 20 ms each, measured 2026-12-13).
 SIGNATURES_TIMEOUT_S = 300.0
 
+# Folder of a PC's results: <host>-<id>, the id being the first characters of the SHA-256 of the
+# installation id. 8 hex characters: a clash between two PCs of one user has a chance of about
+# 1 in 4 billion. Maintainer decision 2026-12-15 (two installations named "salva" and "Salva"
+# shared a folder, as Windows ignores case).
+MACHINE_ID_CHARS = 8
+# Where the systems keep the installation id. Sources: Microsoft Learn (MachineGuid, set by
+# Windows setup), systemd "machine-id(5)", Apple "ioreg(8)".
+WINDOWS_MACHINE_GUID_KEY = ("SOFTWARE\\Microsoft\\Cryptography", "MachineGuid")
+LINUX_MACHINE_ID_FILES = ("/etc/machine-id", "/var/lib/dbus/machine-id")
+MACHINE_ID_QUERY_TIMEOUT_S = 10.0
+
 # Keeping the PC awake (core/awake.py). SetThreadExecutionState flags. Source: winbase.h,
 # Microsoft Learn, "SetThreadExecutionState function".
 WINDOWS_EXECUTION_CONTINUOUS = 0x80000000

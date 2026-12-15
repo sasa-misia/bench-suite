@@ -6,6 +6,7 @@ The numbers come from `report/score.py`; here they become a page and a Markdown 
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
@@ -15,9 +16,19 @@ from benchsuite.core.registry import Registry
 from benchsuite.core.results import RunRecord
 from benchsuite.parameters.report import COMPARISON_NAME_CHARS, COMPARISON_NAMED_RUNS
 from benchsuite.report.blocks import esc, html_table, md_table, metric_value, page, tr
-from benchsuite.report.dashboard import Entry, pc_name, run_name, score_chart, score_table
+from benchsuite.report.dashboard import Entry, pc_name, run_names, score_chart, score_table
 from benchsuite.report.render import machine_lines
 from benchsuite.report.score import MetricDelta, deltas, scores
+
+
+def _namer(records: list[RunRecord]) -> Callable[[RunRecord], str]:
+    names = {r.path: n for r, n in zip(records, run_names(records), strict=True)}
+    return lambda r: names[r.path]
+
+
+def _chart_name(name: str, record: RunRecord) -> str:
+    """The run and its PC, the PC once: a repeated label already carries the host."""
+    return name if record.meta.host in name else f"{name} · {pc_name(record)}"
 
 
 def _delta_text(d: MetricDelta) -> str:
@@ -41,6 +52,7 @@ def _rows(items: list[MetricDelta]) -> list[list[str]]:
 
 def to_html(records: list[RunRecord], reg: Registry) -> str:
     ref = records[0]
+    run_name = _namer(records)
     parts = [f"<h1>{esc(tr(T('compare.title', ref=run_name(ref))))}</h1>"]
     cols = "".join(
         f'<div class="card"><b>{esc(run_name(r))}</b><br>'
@@ -52,7 +64,7 @@ def to_html(records: list[RunRecord], reg: Registry) -> str:
     )
     parts.append(f'<div class="grid">{cols}</div>')
     chart = score_chart(
-        [Entry(f"{run_name(r)} · {pc_name(r)}", scores(ref, r, reg)) for r in records[1:]],
+        [Entry(_chart_name(run_name(r), r), scores(ref, r, reg)) for r in records[1:]],
         reg,
         run_name(ref),
     )
@@ -104,6 +116,8 @@ def to_html(records: list[RunRecord], reg: Registry) -> str:
 
 def to_markdown(records: list[RunRecord], reg: Registry) -> str:
     ref = records[0]
+    run_name = _namer(records)
+
     out = [f"# {tr(T('compare.title', ref=run_name(ref)))}", ""]
     for cand in records[1:]:
         items, skipped = deltas(ref, cand)
@@ -140,7 +154,7 @@ def to_markdown(records: list[RunRecord], reg: Registry) -> str:
 def write(records: list[RunRecord], reg: Registry, paths: BenchPaths) -> list[Path]:
     stamp = f"{datetime.now():%Y-%m-%d_%H%M%S}"
     names = "_vs_".join(
-        safe_name(run_name(r), COMPARISON_NAME_CHARS) for r in records[:COMPARISON_NAMED_RUNS]
+        safe_name(n, COMPARISON_NAME_CHARS) for n in run_names(records)[:COMPARISON_NAMED_RUNS]
     )
     out_dir = paths.results / "_comparisons" / f"{stamp}_{names}"
     out_dir.mkdir(parents=True, exist_ok=True)

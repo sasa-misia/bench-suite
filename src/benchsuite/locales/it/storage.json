@@ -36,7 +36,7 @@
       },
       "skip": {
         "none_valid": "Nessuna destinazione valida tra {targets}",
-        "no_space": "{target}: spazio libero insufficiente ({free_gb:.1f} GB liberi, servono {needed_gb:.1f} GB più il margine di sicurezza)",
+        "no_space": "{target}: spazio libero insufficiente ({free_gb:.1f} GB liberi; il test scrive {needed_gb:.2f} GB e lascia sempre liberi {margin_gb:.1f} GB)",
         "all": "Tutte le destinazioni sono state saltate: {reasons}"
       }
     },

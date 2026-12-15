@@ -65,7 +65,13 @@ DSP_DPC_INTERVAL_MS = 250
 # Independent repetitions of ladder + chains (>= 3 at standard: see docs/adding-a-benchmark.md).
 DSP_RUNS = {"quick": 1, "standard": 3, "deep": 5}
 DSP_CALIBRATION_REPS = 31
+# Time allowed to the probe: the longer of a floor and its expected duration (computed from the
+# parameters above, `dsp_rt.expected_seconds`) times a margin. The fixed 900 s stopped a deep run
+# on a 16-core laptop (2026-12-15): more tracks, more search trials. The floor keeps the quick
+# and standard levels as they were; the margin covers calibration, DPC sampling and start-up,
+# which the estimate leaves out. Maintainer decision 2026-12-15.
 DSP_PROBE_TIMEOUT_S = 900.0
+DSP_PROBE_TIMEOUT_MARGIN = 1.5
 
 # Findings of audio.dsp_rt.
 # Timer wake-up lateness (p99.9) above this is a risk for small buffers: 500 µs is ~40% of a

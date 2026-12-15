@@ -36,7 +36,7 @@
       },
       "skip": {
         "none_valid": "No valid target among {targets}",
-        "no_space": "{target}: not enough free space ({free_gb:.1f} GB free, {needed_gb:.1f} GB needed plus the safety margin)",
+        "no_space": "{target}: not enough free space ({free_gb:.1f} GB free; the test writes {needed_gb:.2f} GB and always leaves {margin_gb:.1f} GB free)",
         "all": "Every target was skipped: {reasons}"
       }
     },

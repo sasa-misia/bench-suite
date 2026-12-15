@@ -80,7 +80,7 @@
         "latency": "Lester & Boley, AES 2007: la latenza di monitoraggio diventa percepibile a 10-15 ms; a 48 kHz un buffer di 128 campioni vale 2,7 ms per direzione.",
         "dpc": "Resplendence LatencyMon (guida 'Interpreting results') e Microsoft Learn, 'Identifying DPC/ISR issues': poche unità % di tempo DPC/ISR per core indicano un driver."
       },
-      "fix_rt": "Piano energetico 'Prestazioni elevate' (o 'Massime prestazioni') con l'alimentatore collegato; disattiva la sospensione selettiva USB e il risparmio energetico PCIe (Link State Power Management); aggiorna chipset, scheda audio, Wi-Fi e Bluetooth (i driver Wi-Fi/BT sono la causa più comune di picchi DPC: prova a disattivarli in Gestione dispositivi e ripeti il test); usa il driver ASIO dell'interfaccia; se i picchi restano, prova a disattivare dal BIOS gli stati C profondi (C6+) e l'Intel SpeedShift/EIST.",
+      "fix_rt": "Piano energetico 'Prestazioni elevate' (o 'Massime prestazioni') con l'alimentatore collegato; disattiva la sospensione selettiva USB e il risparmio energetico PCIe (Link State Power Management); aggiorna chipset, scheda audio, Wi-Fi e Bluetooth (i driver Wi-Fi/BT sono la causa più comune di picchi DPC: prova a disattivarli in Gestione dispositivi e ripeti il test); usa il driver ASIO dell'interfaccia; se i picchi restano, prova a disattivare dal BIOS gli stati C profondi (C6+) e la gestione automatica della frequenza della CPU (Intel SpeedShift/EIST, AMD CPPC/Cool'n'Quiet).",
       "evidence": {
         "misses": "{buffer} campioni: {misses} scadenze mancate",
         "load": "{buffer} campioni: media {avg:.1f}%, mediana {p50:.1f}%",

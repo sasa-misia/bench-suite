@@ -3,8 +3,18 @@
 User-visible changes, newest first. One line per change, with its PR/MR. Internal refactors and
 changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) need no entry.
 
-## Unreleased
+## 0.2.3 — 2026-12-15
 
+- Each PC keeps its own results folder, `<host>-<machine id>`: two installations named "salva"
+  and "Salva" shared one folder, as Windows ignores case. Older runs stay where they are.
+- Comparisons name every run apart: labels repeated on several PCs get the PC name.
+- Audio tests are scored only between runs on the same device (by the name Windows gives it):
+  the speakers of one PC were scored against the HDMI audio of another.
+- `audio.dsp_rt`: the probe has time for the deep level (it stopped at 900 s on a 16-core laptop).
+- `render.video_encode`: a pass too short for a steady rate on a fast PC is repeated with more
+  frames instead of failing.
+- The message for too little free space says the safety margin; the audio advice names the CPU
+  frequency settings of both Intel and AMD.
 - Field guide for an AI agent that diagnoses the PC it runs on, also several PCs one after the
   other: what to run, rules, what to bring back ([docs/field-guide.md](docs/field-guide.md)).
 

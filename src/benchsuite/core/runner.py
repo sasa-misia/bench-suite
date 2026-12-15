@@ -34,7 +34,14 @@ from benchsuite.core.model import (
 from benchsuite.core.paths import BenchPaths
 from benchsuite.core.platform import PlatformInfo
 from benchsuite.core.registry import Registry
-from benchsuite.core.results import RunMeta, RunRecord, append_index, new_run_dir, save
+from benchsuite.core.results import (
+    RunMeta,
+    RunRecord,
+    append_index,
+    new_run_dir,
+    pc_folder,
+    save,
+)
 from benchsuite.parameters.core import AUTO_DOWNLOAD_MAX_MB, QUIET_MAX_WAIT_S, RESULT_SCHEMA
 
 ProgressFn = Callable[[UserText], None]
@@ -196,8 +203,11 @@ class Runner:
 
     def run(self, the_plan: Plan, preflight: dict[str, Any] | None = None) -> RunRecord:
         now = datetime.now().astimezone()
-        run_dir = new_run_dir(self.paths, self.platform.hostname, self.level.value, self.label, now)
+        folder = pc_folder(self.platform.hostname, self.platform.machine_id)
+        run_dir = new_run_dir(self.paths, folder, self.level.value, self.label, now)
         with run_log(run_dir / "logs" / "run.log"), awake.keep() as held:
+            if self.platform.machine_id is None:
+                self.say(T("runner.no_machine_id", folder=folder), logging.WARNING)
             if not held:
                 self.say(T("runner.not_kept_awake"), logging.WARNING)
             elif self.platform.os == "linux":  # the desktop decides about the screen

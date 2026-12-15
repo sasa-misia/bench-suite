@@ -7,6 +7,7 @@ reference by itself, and the user is told; nothing replaces it silently.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -67,30 +68,64 @@ def _others(
     record: RunRecord, paths: BenchPaths, reg: Registry
 ) -> tuple[tuple[RunRecord, ...], tuple[str, ...]]:
     """One complete run of the same level for every other PC: the one with most tests in common
-    with this run (a later `--only cpu` must not hide a full run), the latest among equals."""
+    with this run (a later `--only cpu` must not hide a full run), the latest among equals.
+    The PC of a run is read from the run itself (`pc_key`), not from its folder."""
     wanted = {r.bench_id for r in record.results if r.metrics}
-    best: dict[str, tuple[int, RunRecord]] = {}
+    loaded: list[RunRecord] = []
     unreadable = []
     for folder in reversed(results.list_runs(paths)):
-        host = folder.parent.name
-        if host == record.path.parent.name or not _is_level(folder, record):
+        if folder == record.path or not _is_level(folder, record):
             continue
         try:
             other = results.load(folder)
         except (OSError, UsageError) as exc:
-            unreadable.append(error_text(exc))
+            # Its PC cannot be read either: said for other folders; in this PC's own folder it
+            # is most likely one of its own old runs, which the report does not need.
+            if folder.parent != record.path.parent:
+                unreadable.append(error_text(exc))
             continue
-        if not other.meta.complete or not measures_performance(other, reg):
+        if other.meta.complete and measures_performance(other, reg):
+            loaded.append(other)
+    key = pc_key([record, *loaded])
+    best: dict[str, tuple[int, RunRecord]] = {}
+    for other in loaded:
+        pc = key(other)
+        if pc == key(record):
             continue
         common = sum(
             1
             for r in other.results
             if r.metrics and r.bench_id in wanted and not was_in_standby(r.conditions)
         )
-        if host not in best or common > best[host][0]:
-            best[host] = (common, other)
+        if pc not in best or common > best[pc][0]:
+            best[pc] = (common, other)
     chosen = sorted((r for _, r in best.values()), key=lambda r: r.path.name, reverse=True)
     return tuple(chosen[: DASHBOARD_MAX_PCS - 1]), tuple(unreadable)
+
+
+def pc_key(runs: list[RunRecord]) -> Callable[[RunRecord], str]:
+    """Which PC a run comes from: its machine id. Runs older than 0.2.3 have none; assumption:
+    such a run is of the PC whose newer runs carry the same host name, exactly, case included
+    ("salva" is not "Salva", though Windows put both in one folder), when that name belongs to
+    one id only; otherwise its PC is its host name."""
+    ids: dict[str, set[str]] = {}
+    for run in runs:
+        if machine_id(run):
+            ids.setdefault(run.meta.host, set()).add(machine_id(run))
+
+    def key(run: RunRecord) -> str:
+        own = machine_id(run)
+        if own:
+            return f"id:{own}"
+        known = ids.get(run.meta.host, set())
+        return f"id:{next(iter(known))}" if len(known) == 1 else f"host:{run.meta.host}"
+
+    return key
+
+
+def machine_id(run: RunRecord) -> str:
+    value = run.meta.platform.get("machine_id")
+    return value if isinstance(value, str) else ""
 
 
 def error_text(exc: Exception) -> str:

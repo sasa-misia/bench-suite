@@ -53,10 +53,12 @@ class Rate:
 def encode_rate(reports: list[Report], skip_pct: float) -> Rate | None:
     """Steady encoding rate: frames between the first report past `skip_pct` of the frames
     and the final report, divided by the time between them. Falls back to the whole-pass
-    average (ffmpeg's own final fps) when the pass is too short for two usable reports.
+    average (ffmpeg's own final fps) when the pass is too short for two usable reports; that
+    average is 0 when the pass lasted under about a second (ffmpeg prints fps=0 until one second
+    of encoding has passed, seen with ffmpeg 9.1 on a fast laptop, 2026-12-15).
     None when ffmpeg did not finish (no final report) or encoded nothing."""
     finals = [r for r in reports if r.final]
-    if not finals or finals[-1].frame <= 0 or finals[-1].fps <= 0:
+    if not finals or finals[-1].frame <= 0:
         return None
     end = finals[-1]
     threshold = end.frame * skip_pct / 100

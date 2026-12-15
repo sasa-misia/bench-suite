@@ -30,7 +30,8 @@ Talk to the user in their language (the tool's own texts: `--lang it` or `--lang
 
 ## Several PCs
 
-- Every PC keeps its runs apart: `.bench\results\<PC name>\`. Never rename or merge them.
+- Every PC keeps its runs apart: `.bench\results\<PC name>-<id>\` (the id tells apart two PCs, or
+  two Windows of one PC, with the same name). Never rename or merge them.
 - Use the same commands on every PC, with the same level and labels (`before`, `after`), so
   their runs can be compared one with another.
 - The folder can travel from PC to PC with its `.bench\` inside: the tools are not downloaded
@@ -68,7 +69,7 @@ If PowerShell refuses to run scripts, prefix every command with
 
 ## Reading the results
 
-Each run is in `.bench\results\<PC name>\<date>_<time>_<level>[_label]\`:
+Each run is in `.bench\results\<PC name>-<id>\<date>_<time>_<level>[_label]\`:
 
 - `report.html` / `report.md`: problems first, most severe first, each with evidence, the
   source of its threshold and a step-by-step guide (why, steps, how to undo, how to verify).
@@ -88,7 +89,7 @@ When you are done with a PC:
    the user reported, what you ran (commands, times, whether the PC was quiet and on mains power),
    what the reports found, what was changed (with old and new values) and what was not verified.
 2. Tell the user to copy back two things to the PC where the project is developed:
-   `.bench\results\<PC name>\` (into the same place there) and `field-notes-<PC name>.md`.
+   `.bench\results\<PC name>-<id>\` (into the same place there) and `field-notes-<PC name>.md`.
    There `bench report latest` shows every PC side by side, scored against the same reference,
    and `bench compare <run> <run> …` compares any of them.
 3. If you found a bug in bench-suite itself (a wrong number, a crash, a misleading text),

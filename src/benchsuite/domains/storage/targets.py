@@ -50,10 +50,14 @@ class Space:
     free: int
 
     @property
+    def margin(self) -> int:
+        """Bytes always left free on the disk."""
+        return max(FREE_MARGIN_BYTES, int(self.total * FREE_MARGIN_PCT / 100))
+
+    @property
     def usable(self) -> int:
         """Bytes a test may write while leaving the safety margin free."""
-        margin = max(FREE_MARGIN_BYTES, int(self.total * FREE_MARGIN_PCT / 100))
-        return max(0, self.free - margin)
+        return max(0, self.free - self.margin)
 
 
 def resolve(ctx: Context) -> list[Target]:
@@ -125,6 +129,7 @@ def require_space(target: Target, needed_bytes: int) -> Space:
                 target=target.label,
                 free_gb=sp.free / GB,
                 needed_gb=needed_bytes / GB,
+                margin_gb=sp.margin / GB,
             )
         )
     return sp

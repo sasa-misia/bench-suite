@@ -7,10 +7,11 @@ from pathlib import Path
 
 import pytest
 
+from benchsuite.core import proc
 from benchsuite.core.i18n import Text
 from benchsuite.core.model import BenchSkipped, Level
 from benchsuite.core.registry import load
-from benchsuite.domains.render import blender
+from benchsuite.domains.render import blender, video_encode
 from benchsuite.domains.render.blender_parse import best_gpu, parse_benchmark, parse_devices
 from benchsuite.domains.render.ffmpeg_parse import Report, encode_rate, parse_progress
 from benchsuite.domains.render.video_encode import CPU_SOURCE, ffmpeg_args, hw_candidates, workload
@@ -139,3 +140,35 @@ def test_workload_records_every_parameter() -> None:
     assert "libsvtav1" not in str(quick["cpu_presets"])  # SVT-AV1 runs from standard up
     assert str(deep["cpu_presets"]).count(";") == len(CPU_ENCODERS) - 1
     assert all(isinstance(v, str | int | float) for v in deep.values())  # flat scalars
+
+
+def test_progress_of_a_pass_under_one_second_is_not_steady() -> None:
+    """ffmpeg 9.1 prints fps=0 until one second of encoding: recorded on a fast laptop."""
+    rate = encode_rate(parse_progress(_read("ffmpeg_progress_libx264_under_1s.txt")), 25.0)
+    assert rate is not None and rate.frames == 120 and not rate.steady and rate.fps == 0
+
+
+def test_a_pass_too_short_is_repeated_with_more_frames(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[int] = []
+
+    def fake_pass(*args: object) -> float:
+        frames = args[5]
+        assert isinstance(frames, int)
+        asked.append(frames)
+        if frames < 480:
+            raise video_encode.PassTooShort("short")
+        return 160.0
+
+    monkeypatch.setattr(video_encode, "_one_pass", fake_pass)
+    ctx = make_context(tmp_path)
+    samples, used = video_encode._measure(ctx, Path("ffmpeg"), CPU_SOURCE, "libx264", (), 120)
+    assert used == 480 and samples == [160.0] * len(samples) and asked[:2] == [120, 480]
+    monkeypatch.setattr(
+        video_encode,
+        "_one_pass",
+        lambda *a: (_ for _ in ()).throw(video_encode.PassTooShort("always")),
+    )
+    with pytest.raises(proc.ProcessError, match="no steady rate even with 7680 frames"):
+        video_encode._measure(ctx, Path("ffmpeg"), CPU_SOURCE, "libx264", (), 120)

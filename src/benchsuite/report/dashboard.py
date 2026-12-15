@@ -46,6 +46,17 @@ def run_name(record: RunRecord) -> str:
     return record.meta.label or record.meta.run_id
 
 
+def run_names(records: list[RunRecord]) -> list[str]:
+    """One name per run, never twice the same: the label, then the PC when labels repeat
+    ("before" on three PCs), then the run id when the PC repeats too."""
+    names = [run_name(r) for r in records]
+    if len(set(names)) < len(names):
+        names = [f"{n} · {r.meta.host}" for n, r in zip(names, records, strict=True)]
+    if len(set(names)) < len(names):
+        names = [f"{n} · {r.meta.run_id}" for n, r in zip(names, records, strict=True)]
+    return names
+
+
 def pc_name(record: RunRecord) -> str:
     """The PC and what it is: the host name alone says nothing on another machine."""
     cpu = (record.machine.get("summary") or {}).get("cpu")

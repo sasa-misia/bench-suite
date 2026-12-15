@@ -24,6 +24,13 @@ GPU_WIDTH, GPU_HEIGHT = 3840, 2160
 CPU_FRAMES = {"quick": 120, "standard": 300, "deep": 600}
 GPU_FRAMES = {"quick": 300, "standard": 600, "deep": 1200}
 
+# A pass too short for a steady rate (fast PC: x264 at ~160 fps encodes the 120 quick frames in
+# 0.75 s, measured 2026-12-15) is repeated with FRAMES_GROWTH times the frames, at most
+# FRAMES_GROWTH_STEPS times (64x: minutes, not hours, on a PC 64 times faster). The frames used
+# are recorded; the rate measured is the same quantity. Maintainer decision 2026-12-15.
+FRAMES_GROWTH = 4
+FRAMES_GROWTH_STEPS = 3
+
 # Measured passes per encoder (each pass is a new ffmpeg process). ≥ 3 at standard (contract).
 RUNS = {"quick": 2, "standard": 3, "deep": 5}
 

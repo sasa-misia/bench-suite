@@ -192,7 +192,8 @@
     "was_in_standby": "        the PC was in standby for {seconds:.0f} s during this test: its numbers are not valid for comparisons",
     "kept_awake_no_screen": "The PC stays awake until the end; the screen may still turn off. Do not close the lid: it would suspend the PC anyway.",
     "standby_unknown": "        cannot tell whether the PC was in standby during this test (details in run.log)",
-    "on_battery": "        on battery: numbers lower than with the power supply, not comparable"
+    "on_battery": "        on battery: numbers lower than with the power supply, not comparable",
+    "no_machine_id": "NOTE: the system does not give an id of this installation: results go to {folder}, a folder that another PC with the same name would share. The run log says why."
   },
   "report": {
     "title": "bench-suite report — {name}",
@@ -259,7 +260,8 @@
       "changed": "changed (was 0)",
       "same": "≈ (was 0)"
     },
-    "in_standby": "PC in standby during the test"
+    "in_standby": "PC in standby during the test",
+    "different_device": "measured on a different device"
   },
   "cli": {
     "error": "error: {message}",
