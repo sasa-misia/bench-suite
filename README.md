@@ -62,7 +62,7 @@ Oppure doppio clic su `bench.cmd` (esegue il livello standard e apre il report).
 ## Dove finiscono i risultati
 
 ```
-.bench/results/<nome-pc>/<data>_<ora>_<livello>[_<etichetta>]/
+.bench/results/<nome-pc>-<id>/<data>_<ora>_<livello>[_<etichetta>]/
   report.html   report.md   run.json   logs/run.log   raw/<benchmark>/
 ```
 

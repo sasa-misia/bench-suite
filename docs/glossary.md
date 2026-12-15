@@ -114,6 +114,14 @@ One measured quantity of a benchmark: stable `key`, unit from the units registry
 
 Where: report tables, `run.json` `metrics`. Defined in: `src/benchsuite/core/model.py` · units in `core/units.py`.
 
+### Machine id
+
+A short hash (8 hex characters) of the id the operating system keeps for its installation; with
+the host name it names a PC's folder of results, `<host>-<machine id>`. One installation, one id:
+two Windows on two disks of one PC are two machines. Missing when the system gives none.
+
+Where: `run.json` `meta.platform.machine_id`, the results folder. Defined in: `src/benchsuite/core/platform.py` · folder in `core/results.py`.
+
 ## N
 
 ### Noise floor
@@ -152,7 +160,7 @@ Where: reports. Defined in: `src/benchsuite/report/peers.py`.
 
 ### Run
 
-One execution of `bench run`: a folder `.bench/results/<host>/<date>_<time>_<level>[_label]/`
+One execution of `bench run`: a folder `.bench/results/<host>-<machine id>/<date>_<time>_<level>[_label]/`
 with `run.json`, reports, logs and raw evidence.
 
 Where: `bench runs`, `compare latest previous`. Defined in: `src/benchsuite/core/results.py` ·

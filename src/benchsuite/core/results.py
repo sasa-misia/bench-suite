@@ -67,11 +67,18 @@ class RunRecord:
         return [f for r in self.results for f in r.findings]
 
 
-def new_run_dir(paths: BenchPaths, host: str, level: str, label: str, now: datetime) -> Path:
+def pc_folder(host: str, machine_id: str | None) -> str:
+    """The folder of one PC's runs. The host name alone is not enough: two PCs may share it,
+    and Windows ignores case ("salva" and "Salva" are one folder there). Without an id (the
+    system did not give one, or a run older than 0.2.3) it is the host name alone."""
+    return f"{safe_name(host)}-{machine_id}" if machine_id else safe_name(host)
+
+
+def new_run_dir(paths: BenchPaths, folder: str, level: str, label: str, now: datetime) -> Path:
     name = f"{now:%Y-%m-%d_%H%M%S}_{level}"
     if label:
         name += f"_{safe_name(label)}"
-    run_dir = paths.results / safe_name(host) / name
+    run_dir = paths.results / folder / name
     run_dir.mkdir(parents=True, exist_ok=False)
     return run_dir
 

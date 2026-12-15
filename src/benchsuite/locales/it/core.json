@@ -192,7 +192,8 @@
     "was_in_standby": "        il PC è stato in standby per {seconds:.0f} s durante questo test: i suoi numeri non valgono per i confronti",
     "kept_awake_no_screen": "Il PC resta sveglio fino alla fine; lo schermo può comunque spegnersi. Non chiudere il coperchio: sospenderebbe comunque il PC.",
     "standby_unknown": "        impossibile sapere se il PC era in standby durante questo test (dettagli in run.log)",
-    "on_battery": "        a batteria: numeri più bassi che con l'alimentatore, non confrontabili"
+    "on_battery": "        a batteria: numeri più bassi che con l'alimentatore, non confrontabili",
+    "no_machine_id": "NOTA: il sistema non fornisce un identificativo di questa installazione: i risultati vanno in {folder}, una cartella che un altro PC con lo stesso nome condividerebbe. Il log della run dice perché."
   },
   "report": {
     "title": "Report bench-suite — {name}",
@@ -259,7 +260,8 @@
       "changed": "cambiato (era 0)",
       "same": "≈ (era 0)"
     },
-    "in_standby": "PC in standby durante il test"
+    "in_standby": "PC in standby durante il test",
+    "different_device": "misurato su un dispositivo diverso"
   },
   "cli": {
     "error": "errore: {message}",

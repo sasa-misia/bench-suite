@@ -9,7 +9,7 @@ Where results go and what `run.json` contains. The writer and reader are
 ```
 .bench/results/
   index.jsonl                                  one line per run (host, label, level, statuses)
-  <host>/
+  <host>-<machine id>/                          one folder per PC (`<host>` alone before 0.2.3)
     2026-12-13_144615_standard_studio-pc/      <date>_<time>_<level>[_<label>]
       run.json                                 the record (below), rewritten after each benchmark
       report.html                              self-contained report (open in any browser)
@@ -20,7 +20,14 @@ Where results go and what `run.json` contains. The writer and reader are
 ```
 
 `.bench/config.json` holds the saved settings: `lang`, and `reference` (one run per level, as
-`<host>/<run>`), written by `bench config`. Scores are computed when a report is written, never
+`<PC folder>/<run>`), written by `bench config`.
+
+The PC folder is `<host>-<machine id>`: the host name alone is not enough, because two PCs may
+share it and Windows ignores case. The machine id is the first 8 hex characters of the SHA-256
+of the id the system keeps for its installation (Windows `MachineGuid`, Linux `/etc/machine-id`,
+macOS `IOPlatformUUID`); the raw id is never stored. Two Windows on two disks of one PC are two
+machines. When the system gives no id, the folder is `<host>` and the run says so. Runs older
+than 0.2.3 stay in `<host>/`; a folder named exactly like this PC's host is taken as this PC. Scores are computed when a report is written, never
 stored in `run.json`.
 
 ## run.json
@@ -31,7 +38,8 @@ stored in `run.json`.
     "schema": "2.0", "tool_version": "0.1.0", "run_id": "<folder name>",
     "label": "", "level": "quick|standard|deep", "host": "…",
     "started_at": "ISO 8601 with offset", "finished_at": "…", "complete": true,
-    "platform": { "os": "windows", "arch": "x86_64", "is_admin": false, "logical_cpus": 16, … },
+    "platform": { "os": "windows", "arch": "x86_64", "is_admin": false, "logical_cpus": 16,
+                  "machine_id": "26400d8c" or null, … },
     "options": { "drives": [], "audio_loopback": false, … },   // CLI choices
     "selection": ["system.inventory", "cpu.compress", …]
   },

@@ -83,6 +83,13 @@ def deltas(ref: RunRecord, cand: RunRecord) -> tuple[list[MetricDelta], list[Not
         r_cand = cand.result(r_ref.bench_id)
         if r_cand is None or not r_ref.metrics or not r_cand.metrics:
             continue
+        if r_ref.info.get("device") != r_cand.info.get("device"):
+            # The device a test measured (`info["device"]`, the audio tests): the speakers of
+            # one PC against the HDMI audio of another say nothing about either PC. Assumption:
+            # Windows names a device the same way on both PCs; when the name differs (system
+            # language, a "2- " prefix with two of them connected) they are not compared.
+            skipped.append(NotComparable(r_ref.bench_id, T("compare.different_device")))
+            continue
         if not same_workload(ref, r_ref, cand, r_cand):
             skipped.append(NotComparable(r_ref.bench_id, T("compare.different_workload")))
             continue

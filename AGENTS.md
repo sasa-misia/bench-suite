@@ -75,7 +75,7 @@ piped output. `agents <cmd>` means `.bench\venv\Scripts\python scripts/agents.py
    files live in one folder named `*temp-safe-to-delete*` (on the internal disk when `.bench` is on
    an external one), removed and reported also after errors (`core/footprint.py`). Benchmarks
    never modify system settings; findings *recommend* fixes, the user applies them.
-5. Results stay local and untracked (`.bench/results/<host>/<date>_<time>_<level>[_label]/`).
+5. Results stay local and untracked (`.bench/results/<host>-<machine id>/<date>_<time>_<level>[_label]/`).
 6. Every finding carries evidence, a recommendation and the source of its threshold.
 7. Every run shows its progress in the terminal and writes a complete log
    (`logs/run.log`: steps, conditions, commands, downloads, tracebacks) for debugging.

@@ -113,6 +113,16 @@ def test_different_levels_are_not_scored(paths: BenchPaths) -> None:
     assert got.overall is None and len(got.not_comparable) == 1
 
 
+def test_audio_on_different_devices_is_not_scored(paths: BenchPaths) -> None:
+    item = _result("audio.device_stream", _metric("jitter", 1, Better.LOWER))
+    hdmi = dataclasses.replace(item, info={"device": "LU28R55 (AMD High Definition Audio)"})
+    speakers = dataclasses.replace(item, info={"device": "Speakers (Realtek(R) Audio)"})
+    a, b = _run(paths, "a", "a_0_quick", hdmi), _run(paths, "b", "b_0_quick", speakers)
+    assert scores(a, b, registry.load()).domains == {}
+    c = _run(paths, "c", "c_0_quick", hdmi)
+    assert "audio" in scores(a, c, registry.load()).domains
+
+
 def test_the_page_says_what_the_score_leaves_out(paths: BenchPaths) -> None:
     reg = registry.load()
 

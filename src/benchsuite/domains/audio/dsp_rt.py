@@ -9,6 +9,7 @@ same source runs in-process in the signed powershell.exe through `audio_rt_probe
 from __future__ import annotations
 
 import json
+import math
 from typing import Any
 
 from benchsuite.core import native, proc
@@ -37,6 +38,7 @@ from benchsuite.parameters.audio import (
     DSP_LADDER_TRACK_WINDOW,
     DSP_LOAD_PCT,
     DSP_MAX_TRACKS,
+    DSP_PROBE_TIMEOUT_MARGIN,
     DSP_PROBE_TIMEOUT_S,
     DSP_RUNS,
     DSP_SEARCH_RESOLUTION_PCT,
@@ -83,18 +85,49 @@ def probe_args(ctx: Context) -> list[str]:
     return args
 
 
+def _callback_seconds(buffer: int, seconds: float, min_callbacks: int) -> float:
+    """How long the probe streams one buffer size: the seconds asked, or the minimum count of
+    callbacks when that takes longer (large buffers)."""
+    return max(seconds, min_callbacks * buffer / SAMPLE_RATE)
+
+
+def expected_seconds(ctx: Context) -> float:
+    """Estimate of the probe's measuring time, from the same parameters it receives. The track
+    search is a doubling then a bisection: at most twice log2(max tracks) trials. Not a strict
+    upper bound: trials over capacity run longer than their paced time, and calibration and
+    start-up are left out; DSP_PROBE_TIMEOUT_MARGIN covers them."""
+    trials = 2 * math.ceil(math.log2(DSP_MAX_TRACKS))
+    ladder = sum(
+        _callback_seconds(b, ctx.param(DSP_LADDER_SECONDS), ctx.param(DSP_LADDER_MIN_CALLBACKS))
+        + DSP_LADDER_CALIB_ROUNDS
+        * _callback_seconds(b, DSP_LADDER_CALIB_SECONDS, DSP_LADDER_CALIB_MIN_CALLBACKS)
+        for b in DSP_BUFFERS
+    )
+    chains = trials * sum(
+        _callback_seconds(b, ctx.param(DSP_CHAIN_SECONDS), ctx.param(DSP_CHAIN_MIN_CALLBACKS))
+        for b in DSP_CHAIN_BUFFERS
+    )
+    once = ctx.param(DSP_DPC_BASELINE_S) + ctx.param(DSP_JITTER_COUNT) * DSP_JITTER_PERIOD_US / 1e6
+    return once + ctx.param(DSP_RUNS) * (ladder + chains)
+
+
+def probe_timeout_s(ctx: Context) -> float:
+    return max(DSP_PROBE_TIMEOUT_S, expected_seconds(ctx) * DSP_PROBE_TIMEOUT_MARGIN)
+
+
 def _run_probe(ctx: Context, args: list[str]) -> tuple[dict[str, Any], str]:
     log = ctx.raw_dir / "audio_rt_probe.log"
     exe = native.build(PROBE, ctx.paths, unsafe=False)
+    timeout_s = probe_timeout_s(ctx)
     try:
-        data = native.run_json(exe, args, timeout_s=DSP_PROBE_TIMEOUT_S, log_to=log)
+        data = native.run_json(exe, args, timeout_s=timeout_s, log_to=log)
         return data, "exe"
     except proc.ProcessError as exc:
         if "cannot start" not in str(exc):
             raise
         ctx.log.warning("probe exe blocked (%s): falling back to Add-Type", exc)
     script = repo_root() / "native" / "windows" / "audio_rt_probe.ps1"
-    data = proc.powershell_json(script, args, timeout_s=DSP_PROBE_TIMEOUT_S, log_to=log)
+    data = proc.powershell_json(script, args, timeout_s=timeout_s, log_to=log)
     return data, "powershell-add-type"
 
 

@@ -13,7 +13,8 @@ BENCHMARKS = [
         min_level=Level.QUICK,
         run=dsp_rt.run,
         platforms=frozenset({"windows"}),
-        est_minutes={"quick": 1.0, "standard": 3.0, "deep": 10.0},
+        # standard and deep from dsp_rt.expected_seconds (5 and 26 min)
+        est_minutes={"quick": 1.0, "standard": 5.0, "deep": 26.0},
     ),
     Benchmark(
         id="audio.device_stream",

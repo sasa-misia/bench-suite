@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,6 +18,8 @@ from benchsuite.parameters.render import (
     CPU_HEIGHT,
     CPU_WIDTH,
     FFMPEG_TIMEOUT_S,
+    FRAMES_GROWTH,
+    FRAMES_GROWTH_STEPS,
     GPU_CODECS,
     GPU_FRAMES,
     GPU_HEIGHT,
@@ -34,6 +37,12 @@ from benchsuite.parameters.render import (
 )
 
 AREA = "render"
+
+
+class PassTooShort(Exception):
+    """ffmpeg finished before a steady rate could be read: the pass needs more frames."""
+
+
 CODEC_LABEL = {"h264": "H.264", "hevc": "HEVC", "av1": "AV1"}
 
 
@@ -84,6 +93,8 @@ def _one_pass(
     rate = encode_rate(parse_progress(result.stdout), STEADY_SKIP_PCT)
     if rate is None or rate.frames < frames:
         raise proc.ProcessError(f"{encoder}: ffmpeg did not report a complete pass ({log_name})")
+    if not rate.steady:
+        raise PassTooShort(log_name)
     return rate.fps
 
 
@@ -94,15 +105,28 @@ def _measure(
     encoder: str,
     extra: tuple[str, ...],
     frames: int,
-) -> list[float]:
-    counter = iter(range(1, ctx.param(RUNS) + 1))
-    return ctx.repeat(
-        lambda: _one_pass(
-            ctx, ffmpeg, source, encoder, extra, frames, f"{encoder}_{next(counter, 0)}.log"
-        ),
-        runs=ctx.param(RUNS),
-        warmup=0,
-    )
+) -> tuple[list[float], int]:
+    """The samples and the frames per pass they needed (more than asked on a fast PC)."""
+    counter = itertools.count(1)
+
+    def passes(n: int) -> list[float]:
+        return ctx.repeat(
+            lambda: _one_pass(
+                ctx, ffmpeg, source, encoder, extra, n, f"{encoder}_{next(counter)}.log"
+            ),
+            runs=ctx.param(RUNS),
+            warmup=0,
+        )
+
+    tried = [frames * FRAMES_GROWTH**step for step in range(FRAMES_GROWTH_STEPS + 1)]
+    for n in tried:
+        try:
+            return passes(n), n
+        except PassTooShort as exc:
+            ctx.log.info("%s: pass too short for a steady rate (%s), %d frames", encoder, exc, n)
+            if n != tried[-1]:
+                ctx.progress(_encoding(encoder, source, n * FRAMES_GROWTH))
+    raise proc.ProcessError(f"{encoder}: no steady rate even with {tried[-1]} frames per pass")
 
 
 def _opens(ctx: Context, ffmpeg: Path, encoder: str) -> bool:
@@ -131,11 +155,13 @@ def run(ctx: Context) -> Outcome:
         "bitrate": T("render.video_encode.info.bitrate"),
         "workload": workload(ctx.level, cpu_frames, gpu_frames),
     }
+    frames_used: dict[str, int] = {}
     for key, encoder, extra in CPU_ENCODERS:
         if encoder == "libsvtav1" and not ctx.level.includes(Level(SVTAV1_MIN_LEVEL)):
             continue
         ctx.progress(_encoding(encoder, CPU_SOURCE, cpu_frames))
-        samples = _measure(ctx, ffmpeg, CPU_SOURCE, encoder, extra, cpu_frames)
+        samples, used = _measure(ctx, ffmpeg, CPU_SOURCE, encoder, extra, cpu_frames)
+        frames_used[encoder] = used
         metrics.append(
             Metric.of(
                 key,
@@ -150,8 +176,9 @@ def run(ctx: Context) -> Outcome:
                 samples,
             )
         )
-    hw, tried = _hardware(ctx, ffmpeg, gpu_frames)
+    hw, tried = _hardware(ctx, ffmpeg, gpu_frames, frames_used)
     metrics += hw
+    info["frames_used"] = frames_used
     info["hw_encoders"] = tried
     if not metrics:
         raise BenchSkipped(T("render.video_encode.skip.no_encoder"))
@@ -160,6 +187,9 @@ def run(ctx: Context) -> Outcome:
 
 def workload(level: Level, cpu_frames: int, gpu_frames: int) -> dict[str, object]:
     """Every parameter that defines what the metric keys measure (compared by `bench compare`).
+    The frames are those asked: a fast PC may need more for a steady rate (`frames_used`), and
+    the rate is the same quantity, so runs stay comparable (assumption: the steady rate does
+    not depend on the length of the pass once start-up is excluded).
     The hardware encoder chosen (NVENC, AMF, QSV, VideoToolbox) is the machine, not the
     workload: it is in the metric title, so machines with different GPUs stay comparable."""
     cpu = [
@@ -199,7 +229,9 @@ def hw_candidates(codec: str) -> list[str]:
     return [f"{codec}_{vendor}" for vendor in GPU_VENDORS]
 
 
-def _hardware(ctx: Context, ffmpeg: Path, frames: int) -> tuple[list[Metric], dict[str, UserText]]:
+def _hardware(
+    ctx: Context, ffmpeg: Path, frames: int, frames_used: dict[str, int]
+) -> tuple[list[Metric], dict[str, UserText]]:
     metrics: list[Metric] = []
     tried: dict[str, UserText] = {}
     for codec in GPU_CODECS:
@@ -209,7 +241,7 @@ def _hardware(ctx: Context, ffmpeg: Path, frames: int) -> tuple[list[Metric], di
         if chosen is None:
             continue
         ctx.progress(_encoding(chosen, GPU_SOURCE, frames))
-        samples = _measure(ctx, ffmpeg, GPU_SOURCE, chosen, (), frames)
+        samples, frames_used[chosen] = _measure(ctx, ffmpeg, GPU_SOURCE, chosen, (), frames)
         metrics.append(
             Metric.of(
                 f"hw_{codec}_{GPU_HEIGHT}p",
