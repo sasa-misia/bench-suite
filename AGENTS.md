@@ -11,6 +11,9 @@ use (real-time audio, gaming/GPU, rendering and video, data processing, programm
 storage, memory, CPU, network) with repeatable, statistically summarised numbers, and finds
 problems the user can fix. Runs on any PC: the launcher downloads everything into `.bench/`.
 
+**Diagnosing the PC you run on, not developing?** Follow [the field guide](docs/field-guide.md)
+instead of this file.
+
 Read first: [README.md](README.md), [docs/README.md](docs/README.md),
 [adding a benchmark](docs/adding-a-benchmark.md).
 
