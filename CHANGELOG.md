@@ -3,6 +3,11 @@
 User-visible changes, newest first. One line per change, with its PR/MR. Internal refactors and
 changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) need no entry.
 
+## Unreleased
+
+- Field guide for an AI agent that diagnoses the PC it runs on, also several PCs one after the
+  other: what to run, rules, what to bring back ([docs/field-guide.md](docs/field-guide.md)).
+
 ## 0.2.2 — 2026-12-15
 
 - A laptop on battery is said before the run and at each test it affects; such a run does not

@@ -13,6 +13,7 @@
 | See what agents learned, and workflow changes  | [Lessons](agents/lessons.md), [Workflow changelog](agents/workflow-changelog.md) |
 | Start in two minutes; USB sticks; what stays on the PC | [QUICKSTART](../QUICKSTART.md), `bench help`                              |
 | Run benchmarks, read and compare results          | [README](../README.md), [Results format](results-format.md)                     |
+| Diagnose a PC with an agent, one PC or several      | [Field guide](field-guide.md)                                                   |
 | Add or change a benchmark                          | [Adding a benchmark](adding-a-benchmark.md)                                      |
 | See every domain and what it measures              | [Domains](domains.md)                                                            |
 | Know what runs on Windows, Linux, macOS; test a platform | [Platforms](platforms.md)                                                  |
