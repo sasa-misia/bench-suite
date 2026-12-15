@@ -43,6 +43,7 @@ class Preflight:
     top_cpu: tuple[Consumer, ...]
     top_memory: tuple[Consumer, ...]
     advice: tuple[Text, ...] = field(default=())
+    on_battery: bool | None = None  # None: no battery, or the system does not say
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -50,6 +51,7 @@ class Preflight:
             "ram_total_gb": round(self.ram_total_gb, 2),
             "cpu_pct": round(self.cpu_pct, 1),
             "level": self.level,
+            "on_battery": self.on_battery,
             "top_cpu": [c.__dict__ for c in self.top_cpu],
             "top_memory": [c.__dict__ for c in self.top_memory],
         }
@@ -78,19 +80,21 @@ def _sample() -> tuple[float, list[Consumer]]:
     return total_cpu, out
 
 
-def classify(available_gb: float, cpu_pct: float) -> str:
+def classify(available_gb: float, cpu_pct: float, on_battery: bool | None = None) -> str:
+    """On battery a laptop lowers its speed to save energy: numbers are lower, not comparable."""
     if available_gb < PREFLIGHT_RAM_CRITICAL_GB:
         return "critical"
-    if available_gb < PREFLIGHT_RAM_WARN_GB or cpu_pct > QUIET_CPU_PCT:
+    if available_gb < PREFLIGHT_RAM_WARN_GB or cpu_pct > QUIET_CPU_PCT or on_battery:
         return "warning"
     return "ok"
 
 
-def advice_for(consumers: list[Consumer], level: str) -> list[Text]:
+def advice_for(consumers: list[Consumer], level: str, on_battery: bool | None = None) -> list[Text]:
     if level == "ok":
         return []
     names = {c.name for c in consumers}
-    kinds = [kind for name, kind in PREFLIGHT_KNOWN_HOGS.items() if name in names]
+    kinds = ["battery"] if on_battery else []
+    kinds += [kind for name, kind in PREFLIGHT_KNOWN_HOGS.items() if name in names]
     kinds.append("close_apps")
     return [T(f"preflight.advice.{kind}") for kind in dict.fromkeys(kinds)]
 
@@ -99,7 +103,9 @@ def check() -> Preflight:
     memory = psutil.virtual_memory()
     cpu, consumers = _sample()
     apps = [c for c in consumers if c.name not in PREFLIGHT_OS_PROCESSES]
-    level = classify(memory.available / GB, cpu)
+    battery = psutil.sensors_battery() if hasattr(psutil, "sensors_battery") else None
+    on_battery = None if battery is None else not battery.power_plugged
+    level = classify(memory.available / GB, cpu, on_battery)
     return Preflight(
         ram_available_gb=memory.available / GB,
         ram_total_gb=memory.total / GB,
@@ -107,5 +113,6 @@ def check() -> Preflight:
         level=level,
         top_cpu=tuple(sorted(apps, key=lambda c: -c.cpu_pct)[:PREFLIGHT_TOP_N]),
         top_memory=tuple(sorted(apps, key=lambda c: -c.memory_gb)[:PREFLIGHT_TOP_N]),
-        advice=tuple(advice_for(apps, level)),
+        advice=tuple(advice_for(apps, level, on_battery)),
+        on_battery=on_battery,
     )

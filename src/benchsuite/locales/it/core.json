@@ -191,7 +191,8 @@
     "not_kept_awake": "Da qui non si riesce a tenere sveglio il PC: usarlo ogni tanto, altrimenti lo standby rallenta i test.",
     "was_in_standby": "        il PC è stato in standby per {seconds:.0f} s durante questo test: i suoi numeri non valgono per i confronti",
     "kept_awake_no_screen": "Il PC resta sveglio fino alla fine; lo schermo può comunque spegnersi. Non chiudere il coperchio: sospenderebbe comunque il PC.",
-    "standby_unknown": "        impossibile sapere se il PC era in standby durante questo test (dettagli in run.log)"
+    "standby_unknown": "        impossibile sapere se il PC era in standby durante questo test (dettagli in run.log)",
+    "on_battery": "        a batteria: numeri più bassi che con l'alimentatore, non confrontabili"
   },
   "report": {
     "title": "Report bench-suite — {name}",
@@ -303,7 +304,8 @@
       "reference_unfit": "la run {run} non contiene misure di prestazioni",
       "reference_saved": "riferimento {level}: {run}",
       "reference_incomplete": "la run {run} è stata interrotta: sceglierne una completa",
-      "reference_standby": "Questa run non diventa il riferimento: durante alcuni test il PC era, o poteva essere, in standby."
+      "reference_standby": "Questa run non diventa il riferimento: durante alcuni test il PC era, o poteva essere, in standby.",
+      "reference_battery": "Questa run non diventa il riferimento: alcuni test sono partiti a batteria. Collegare l'alimentatore e ripeterla, oppure sceglierla con `config reference`."
     },
     "help": {
       "description": "bench-suite: benchmark ripetibili del PC su carichi reali, e diagnosi.",
@@ -366,7 +368,8 @@
     "advice": {
       "wsl": "  Consiglio: la macchina virtuale di WSL/Docker occupa memoria; se ora non serve, chiudere Docker Desktop ed eseguire `wsl --shutdown`.",
       "docker": "  Consiglio: Docker Desktop è in esecuzione; chiuderlo se non serve durante i benchmark.",
-      "close_apps": "  Consiglio: chiudere le applicazioni sopra che non servono (browser, IDE, client di sincronizzazione, giochi) prima dei benchmark."
+      "close_apps": "  Consiglio: chiudere le applicazioni sopra che non servono (browser, IDE, client di sincronizzazione, giochi) prima dei benchmark.",
+      "battery": "  Consiglio: il portatile è a batteria e rallenta per risparmiare energia: collegare l'alimentatore, altrimenti i numeri risultano più bassi e non confrontabili."
     },
     "confirm_critical": "Pochissima memoria libera. Avviare comunque i benchmark?",
     "stopped": "Fermato prima di iniziare: liberare memoria e rilanciare (oppure usare --force)."
