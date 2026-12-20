@@ -300,6 +300,17 @@
         "Sostituirla con un ricambio originale."
       ],
       "undo": ""
+    },
+    "linux_realtime": {
+      "title": "Diritti real-time per l'audio su Linux",
+      "why": "I programmi audio fanno girare i loro thread con priorità real-time perché niente li interrompa a metà di un buffer. Linux la concede solo agli utenti con un limite rtprio; senza, ogni thread audio compete con il resto del sistema e crepita ai buffer piccoli.",
+      "steps": [
+        "Guarda il limite attuale: `ulimit -r` (0 significa nessuno).",
+        "Aggiungi il tuo utente al gruppo audio: `sudo usermod -aG audio $USER` (su alcuni sistemi il gruppo è `pipewire` o `realtime`).",
+        "Se il gruppo non ha ancora un limite, crea `/etc/security/limits.d/95-audio.conf` con le righe `@audio - rtprio 95` e `@audio - memlock unlimited`.",
+        "Esci e rientra, ricontrolla `ulimit -r`, poi ripeti il test."
+      ],
+      "undo": "Togli l'utente dal gruppo (`sudo gpasswd -d $USER audio`) e cancella il file creato."
     }
   }
 }

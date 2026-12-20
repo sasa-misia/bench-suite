@@ -1,5 +1,7 @@
-"""AudioRtProbe JSON → metrics, findings and the ladder table (pure functions, tested on a
-recorded probe output)."""
+"""Audio real-time probe JSON → metrics, findings and the ladder table (pure functions, tested
+on a recorded probe output). Metric keys are the same on every system, except driver time: the
+Linux counters (softirq, irq from /proc/stat) are another quantity than Windows DPC/ISR time, so
+they have their own keys and are never compared with Windows ones."""
 
 from __future__ import annotations
 
@@ -26,7 +28,37 @@ STATS = {
     "p999": T("audio.dsp_rt.stat.p999"),
     "max": T("audio.dsp_rt.stat.max"),
 }
-DPC_KINDS = {"dpc": T("audio.dsp_rt.kind.dpc"), "isr": T("audio.dsp_rt.kind.isr")}
+DPC_KEYS = ("dpc", "isr")
+# Metric key prefix of each driver time kind, per system (the probe's JSON uses dpc/isr).
+METRIC_PREFIX = {"linux": {"dpc": "softirq", "isr": "irq"}}
+# Catalog suffix per system: Windows keeps the unsuffixed keys older runs refer to.
+OS_SUFFIX = {"windows": "", "linux": "_linux", "darwin": "_darwin"}
+
+
+def system(data: Mapping[str, Any]) -> str:
+    """The system the probe ran on. Probes before version 4 (AudioRtProbe in C#) ran only on
+    Windows and did not say it."""
+    return str(data.get("os", "windows"))
+
+
+def _os_key(data: Mapping[str, Any], key: str) -> str:
+    """`key` with the suffix of the probe's system; another system is an error, not Windows."""
+    os_name = system(data)
+    if os_name not in OS_SUFFIX:
+        raise ValueError(f"audio probe ran on an unknown system: {os_name!r}")
+    return f"{key}{OS_SUFFIX[os_name]}"
+
+
+def kinds(data: Mapping[str, Any]) -> dict[str, Any]:
+    """Display names of the driver time kinds: DPC/ISR on Windows, softirq/IRQ on Linux. Never
+    needed on macOS: the probe reads no driver time there (`dpc_source` "none", no samples)."""
+    return {k: T(f"{_os_key(data, 'audio.dsp_rt.kind')}.{k}") for k in DPC_KEYS}
+
+
+def fix(data: Mapping[str, Any]) -> Any:
+    return T(_os_key(data, "audio.dsp_rt.fix_rt"))
+
+
 PHASES = {"baseline": T("audio.dsp_rt.phase.baseline"), "load": T("audio.dsp_rt.phase.load")}
 LOAD_FIELDS = ("load_avg_pct", "load_p50_pct")
 
@@ -155,11 +187,12 @@ def _dpc_metrics(data: Mapping[str, Any]) -> list[Metric]:
         stats = dpc.get(phase) or {}
         if not stats.get("samples"):
             continue
-        for key, kind_text in DPC_KINDS.items():
+        for key, kind_text in kinds(data).items():
             names = {"kind": kind_text, "phase": phase_text}
+            prefix = METRIC_PREFIX.get(system(data), {}).get(key, key)
             out.append(
                 Metric.of(
-                    f"{key}_cpu_max_{phase}_pct",
+                    f"{prefix}_cpu_max_{phase}_pct",
                     T("audio.dsp_rt.metric.dpc_cpu_max", **names),
                     "%",
                     Better.LOWER,
@@ -173,7 +206,7 @@ def _dpc_metrics(data: Mapping[str, Any]) -> list[Metric]:
             )
             out.append(
                 Metric.of(
-                    f"{key}_total_avg_{phase}_pct",
+                    f"{prefix}_total_avg_{phase}_pct",
                     T("audio.dsp_rt.metric.dpc_total_avg", **names),
                     "%",
                     Better.LOWER,
@@ -189,18 +222,7 @@ def findings(data: Mapping[str, Any]) -> list[Finding]:
     out.extend(_load_findings(data))
     out.extend(_timer_findings(data))
     out.extend(_dpc_findings(data))
-    if data.get("mmcss") is False:
-        out.append(
-            Finding(
-                "audio.mmcss_unavailable",
-                Severity.WARNING,
-                AREA,
-                T("audio.dsp_rt.finding.mmcss.message"),
-                evidence=T("audio.dsp_rt.finding.mmcss.evidence"),
-                recommendation=T("audio.dsp_rt.finding.mmcss.recommendation"),
-                source=T("audio.dsp_rt.finding.mmcss.source"),
-            )
-        )
+    out.extend(_rt_findings(data))
     return out
 
 
@@ -227,7 +249,7 @@ def _miss_findings(data: Mapping[str, Any]) -> list[Finding]:
                     for b, n in sorted(failing.items())
                 ],
             ),
-            recommendation=T("audio.dsp_rt.fix_rt"),
+            recommendation=fix(data),
             source=T("audio.dsp_rt.source.latency"),
         )
     ]
@@ -284,26 +306,33 @@ def _timer_findings(data: Mapping[str, Any]) -> list[Finding]:
                 max=timer["late_us_max"],
                 limit=TIMER_LATE_WARN_US,
             ),
-            recommendation=T("audio.dsp_rt.fix_rt"),
-            source=T("audio.dsp_rt.finding.timer.source", dpc_source=T("audio.dsp_rt.source.dpc")),
+            recommendation=fix(data),
+            source=T(
+                "audio.dsp_rt.finding.timer.source",
+                dpc_source=T(_os_key(data, "audio.dsp_rt.source.dpc")),
+            ),
         )
     ]
 
 
 def _dpc_findings(data: Mapping[str, Any]) -> list[Finding]:
+    """Windows only: the thresholds come from Windows DPC/ISR guidance; no reference was found
+    for Linux softirq/irq time, which is reported as metrics without a verdict."""
+    if system(data) != "windows":
+        return []
     dpc = data.get("dpc") or {}
     hits = []
     for phase, stats in dpc.items():
         if not stats.get("samples"):
             continue
-        for key in DPC_KINDS:
+        for key, kind_text in kinds(data).items():
             cpu = stats[f"{key}_cpu_max_pct"]
             total = stats[f"{key}_total_avg_pct"]
             if cpu > DPC_CPU_WARN_PCT or total > DPC_TOTAL_WARN_PCT:
                 hits.append(
                     T(
                         "audio.dsp_rt.evidence.dpc",
-                        kind=key.upper(),
+                        kind=kind_text,
                         phase=PHASES.get(phase, phase),
                         cpu=stats[f"{key}_cpu_max_instance"],
                         cpu_pct=cpu,
@@ -324,9 +353,27 @@ def _dpc_findings(data: Mapping[str, Any]) -> list[Finding]:
                 cpu_limit=DPC_CPU_WARN_PCT,
                 total_limit=DPC_TOTAL_WARN_PCT,
             ),
-            recommendation=T(
-                "audio.dsp_rt.finding.dpc.recommendation", fix=T("audio.dsp_rt.fix_rt")
-            ),
+            recommendation=T("audio.dsp_rt.finding.dpc.recommendation", fix=fix(data)),
             source=T("audio.dsp_rt.source.dpc"),
+        )
+    ]
+
+
+def _rt_findings(data: Mapping[str, Any]) -> list[Finding]:
+    """The system refused real-time scheduling: the audio threads ran at normal priority, as a
+    DAW would not, so missed deadlines may be the setup rather than the PC."""
+    rt = data.get("rt_priority") or {}
+    if rt.get("granted") is not False:
+        return []
+    key = _os_key(data, "audio.dsp_rt.finding.rt")
+    return [
+        Finding(
+            "audio.rt_priority_refused",
+            Severity.WARNING,
+            AREA,
+            T(f"{key}.message"),
+            evidence=T(f"{key}.evidence", error=rt.get("error") or T("audio.dsp_rt.no_reason")),
+            recommendation=T(f"{key}.recommendation"),
+            source=T(f"{key}.source"),
         )
     ]

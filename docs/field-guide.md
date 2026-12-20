@@ -78,8 +78,12 @@ Each run is in `.bench\results\<PC name>-<id>\<date>_<time>_<level>[_label]\`:
 - `logs\run.log`: every step, command and error. Read it when a test failed.
 
 For audio, start from what the run measured (`audio.dsp_rt`: deadline misses per buffer size,
-DPC/ISR time, timer jitter; [what each test measures](domains.md)), then the possible causes the
-report lists next to it, one at a time.
+driver time per core, timer jitter; [what each test measures](domains.md)), then the possible
+causes the report lists next to it, one at a time. That test needs no audio device and is the one
+that compares PCs; its first run downloads the zig compiler (27 MB) and compiles the engine
+(about 2 minutes). To test an interface too, connect it and add `--audio-device "<part of its
+name>"` (its ASIO driver is used when it has one); compare such results only with the same
+interface.
 
 ## What to bring back
 

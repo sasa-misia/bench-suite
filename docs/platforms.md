@@ -20,8 +20,8 @@ verification as of 2026-12-13:
 | `memory.latency` | C# probe (csc in Windows) | C probe built with zig cc | C probe built with zig cc |
 | `storage.diskspd`, `.sustained_write` | yes | — | — |
 | `storage.sequential` | — | yes (O_DIRECT) | yes (F_NOCACHE) |
-| `audio.dsp_rt` | yes (MMCSS, waitable timers, DPC counters) | — | — |
-| `audio.device_stream`, `.loopback` | WASAPI | ALSA/PulseAudio via PortAudio | CoreAudio via PortAudio |
+| `audio.dsp_rt` | C engine built with zig cc: MMCSS, high-resolution waitable timer, DPC/ISR (PDH) | same engine, not yet run: SCHED_FIFO (needs an rtprio limit), clock_nanosleep, timer slack 1 ns, softirq/irq (/proc/stat, own metrics, no threshold) | same engine, not yet run: time-constraint threads, mach_wait_until; no driver time; not pinned |
+| `audio.device_stream`, `.loopback` (only with `--audio-device` / `--audio-loopback`) | ASIO, then WASAPI | ALSA/PulseAudio via PortAudio | CoreAudio via PortAudio |
 | `gpu.*` (wgpu) | D3D12 | Vulkan | Metal |
 | `gpu.frametimes` | PresentMon | — | — |
 | `render.video_encode` | NVENC/AMF/QSV | NVENC/QSV | VideoToolbox |
@@ -53,7 +53,8 @@ On a real Mac (Apple Silicon preferred), from the repository folder:
 1. `./bench.sh check` — must pass.
 2. `./bench.sh scan --open` — inventory, background apps, startup items (LaunchAgents), caches.
 3. `./bench.sh run --level quick --open` — expect: `cpu.*`, `memory.*` (zig download ~50 MB,
-   then the C probe compiles), `storage.small_files` + `storage.sequential`, `audio.device_stream`
+   then the C probe compiles), `storage.small_files` + `storage.sequential`, `audio.dsp_rt` (the C engine;
+   check `rt_priority.granted` in run.json), `audio.device_stream` only with `--audio-device`
    (CoreAudio; macOS may ask for microphone permission only for `--audio-loopback`), `gpu.*` on
    Metal, `render.video_encode` with `h264_videotoolbox`/`hevc_videotoolbox`, `data.*`, `dev.*`,
    `network.*`.

@@ -69,6 +69,15 @@ data, dev, ai, network). Each is a package discovered automatically.
 Where: `--domains`, report sections. Defined in: `src/benchsuite/core/registry.py` (`DomainInfo`) ·
 See: [domains](domains.md).
 
+### Driver time (tempo dei driver)
+
+Share of a CPU spent in interrupt handlers and in the work they defer: Windows ISR and DPC time,
+Linux irq and softirq time (another quantity: softirq also counts network and timer work, so it
+has its own metric keys and no threshold). Long bursts of it delay audio callbacks.
+
+Where: `audio.dsp_rt` metrics and findings. Defined in: `native/portable/audiort_sampler.h`,
+`src/benchsuite/domains/audio/rt_report.py`.
+
 ## F
 
 ### Finding
@@ -133,6 +142,16 @@ Where: comparison "≈". Defined in: `src/benchsuite/parameters/stats.py` (`NOIS
 
 ## P
 
+### PC test, device test (test del PC, test del dispositivo)
+
+A PC test measures the PC alone, the same way on every system (`audio.dsp_rt`: no audio device);
+its numbers compare PCs and make the score. A device test measures a device the user named
+(`audio.device_stream` with `--audio-device`, `audio.loopback` with `--audio-loopback`): compared
+only with runs on the same device, never in a score.
+
+Where: report, comparison. Defined in: `src/benchsuite/core/model.py` (`Benchmark.scored`) ·
+See: [domains](domains.md).
+
 ### Possibili residui (possible leftovers)
 
 Folders in AppData, ProgramData or Program Files whose name matches no installed program (name,
@@ -150,6 +169,15 @@ weak evidence only. A program without evidence is a removal *candidate*, never a
 Where: `pcstate.programs`. Defined in: `src/benchsuite/domains/pcstate/programs_logic.py`, `userassist.py`.
 
 ## R
+
+### Real-time scheduling (priorità real-time)
+
+What the system grants an audio thread so that nothing interrupts it mid-buffer: MMCSS "Pro
+Audio" on Windows, SCHED_FIFO on Linux (needs an rtprio limit), the time-constraint policy on
+macOS. `audio.dsp_rt` asks for it as a DAW would; a run where it was refused is another workload.
+
+Where: `rt_priority` in `audio.dsp_rt` info, finding `audio.rt_priority_refused`. Defined in:
+`native/portable/audiort_platform.h`.
 
 ### Reference run (run di riferimento)
 
@@ -172,7 +200,8 @@ See: [results format](results-format.md).
 
 100 × the geometric mean of the goodness ratios to the reference run: per benchmark, then per
 domain, then overall (120 = 20% better). Never absolute. Domains about the state of the PC have
-no score; the network has one but stays out of the overall score.
+no score; the network has one but stays out of the overall score. Tests of a device the user
+chose (`Benchmark.scored` False: the audio interface) are compared but count in no score.
 
 Where: report and comparison. Defined in: `src/benchsuite/report/score.py` ·
 See: [decision 0004](decisions/0004-relative-scores.md).

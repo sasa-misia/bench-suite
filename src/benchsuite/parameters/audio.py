@@ -12,7 +12,7 @@ SAMPLE_RATE = 48_000
 LIVE_BUFFER_MAX = 256
 LOW_LATENCY_BUFFER_MAX = 128
 
-# --- audio.dsp_rt (native probe, Windows) -------------------------------------------------
+# --- audio.dsp_rt (native probe in C, the same on Windows, Linux, macOS) ----------------------
 # Buffer ladder in samples: the sizes offered by ASIO control panels (RME, Focusrite).
 DSP_BUFFERS = (32, 64, 128, 256, 512, 1024)
 # Seconds of callbacks per buffer size and the minimum count (p99.9 needs >= 1000 samples to
@@ -71,6 +71,10 @@ DSP_CALIBRATION_REPS = 31
 # and standard levels as they were; the margin covers calibration, DPC sampling and start-up,
 # which the estimate leaves out. Maintainer decision 2026-12-15.
 DSP_PROBE_TIMEOUT_S = 900.0
+# Linux: SCHED_FIFO priority asked for the audio threads, the default of PipeWire's module-rt
+# (rt.prio = 88, PipeWire source src/modules/module-rt.c). Refused without the rtprio limit
+# (e.g. membership of the `audio` or `pipewire` group): the run goes on and says so.
+DSP_RT_PRIORITY = 88
 DSP_PROBE_TIMEOUT_MARGIN = 1.5
 
 # Findings of audio.dsp_rt.

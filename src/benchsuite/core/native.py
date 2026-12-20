@@ -1,6 +1,6 @@
 """Native probes compiled on demand and cached by source hash: C# in `native/windows/` with the
 compiler that ships with every Windows (.NET Framework 4.x `csc.exe`); portable C in
-`native/portable/` with `zig cc` (Linux, macOS)."""
+`native/portable/` with `zig cc` (every system)."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def source(name: str) -> Path:
     return repo_root() / "native" / "windows" / f"{name}.cs"
 
 
-def build(name: str, paths: BenchPaths, *, unsafe: bool = True) -> Path:
+def build(name: str, paths: BenchPaths) -> Path:
     """Compile `native/windows/<name>.cs` once per source version and return the .exe path."""
     if not CSC.is_file():
         raise BenchUnsupported(f"C# compiler not found at {CSC} (.NET Framework 4.x missing)")
@@ -34,9 +34,7 @@ def build(name: str, paths: BenchPaths, *, unsafe: bool = True) -> Path:
     if exe.is_file():
         return exe
     out_dir.mkdir(parents=True, exist_ok=True)
-    flags = ["/nologo", "/platform:x64", "/optimize+", f"/out:{exe}"]
-    if unsafe:
-        flags.append("/unsafe")
+    flags = ["/nologo", "/platform:x64", "/optimize+", "/unsafe", f"/out:{exe}"]
     proc.run([CSC, *flags, src], log_to=out_dir / f"{name}.build.log")
     return exe
 
@@ -54,10 +52,43 @@ def portable_source(name: str) -> Path:
     return repo_root() / "native" / "portable" / f"{name}.c"
 
 
-def build_c(name: str, paths: BenchPaths, zig: Path, *, log_dir: Path) -> Path:
-    """Compile `native/portable/<name>.c` with `zig cc -O2` once per source version."""
+# Machine names reported by `platform.machine()` -> zig's architecture names.
+ZIG_ARCH = {"amd64": "x86_64", "x86_64": "x86_64", "arm64": "aarch64", "aarch64": "aarch64"}
+ZIG_OS = {"win32": "windows-gnu", "linux": "linux-gnu", "darwin": "macos"}
+
+
+def zig_target(system: str = sys.platform, machine: str = platform.machine()) -> str:
+    """The explicit zig target of this system. Without one zig compiles for the CPU of the PC that
+    builds, so a probe's code (FMA or not, vector width) would differ between PCs, and a `.bench`
+    carried to an older PC could hold an exe it cannot run. An explicit target means zig's
+    baseline CPU of that architecture: the same instructions on every PC."""
+    arch, os_name = ZIG_ARCH.get(machine.lower()), ZIG_OS.get(system)
+    if arch is None or os_name is None:
+        raise BenchUnsupported(f"no zig target for {system} on {machine}")
+    return f"{arch}-{os_name}"
+
+
+def c_flags() -> list[str]:
+    """Compiler flags of every portable probe. -ffp-contract=off: no fused multiply-add where
+    the source has a multiply and an add, so the arithmetic is the same on every CPU."""
+    return ["-target", zig_target(), "-O2", "-ffp-contract=off"]
+
+
+def portable_digest(name: str) -> str:
+    """Hash of `<name>.c`, its `<name>_*.h` headers (in name order) and the compiler flags."""
     src = portable_source(name)
-    digest = hashlib.sha256(src.read_bytes()).hexdigest()[:12]
+    h = hashlib.sha256(" ".join(c_flags()).encode())
+    for path in [src, *sorted(src.parent.glob(f"{name}_*.h"))]:
+        h.update(path.name.encode())
+        h.update(path.read_bytes())
+    return h.hexdigest()[:12]
+
+
+def build_c(name: str, paths: BenchPaths, zig: Path, *, log_dir: Path) -> Path:
+    """Compile `native/portable/<name>.c` with `zig cc` and `c_flags()` once per source version
+    (the .c, the `<name>_*.h` headers it includes and the flags: any change rebuilds it)."""
+    src = portable_source(name)
+    digest = portable_digest(name)
     out_dir = paths.tools / "native-c" / f"{sys.platform}-{platform.machine()}" / digest
     exe = out_dir / (f"{name}.exe" if os.name == "nt" else name)
     if exe.is_file():
@@ -69,7 +100,7 @@ def build_c(name: str, paths: BenchPaths, zig: Path, *, log_dir: Path) -> Path:
         "ZIG_LOCAL_CACHE_DIR": str(paths.root / "cache" / "zig-local"),
     }
     proc.run(
-        [zig, "cc", "-O2", "-o", exe, src, "-lm", "-lpthread"],
+        [zig, "cc", *c_flags(), "-o", exe, src, "-lm", "-lpthread"],
         env=env,
         log_to=log_dir / f"{name}.build.log",
     )

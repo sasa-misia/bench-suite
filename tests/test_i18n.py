@@ -19,6 +19,12 @@ SRC = Path(__file__).resolve().parents[1] / "src" / "benchsuite"
 # Keys built at run time from a prefix (an id, an enum value): the prefix is enough to count
 # their catalog entries as used. Each entry says where the dynamic key is built.
 DYNAMIC_PREFIXES = (
+    # audio/rt_report.py _os_key: the same key with a suffix per system
+    "audio.dsp_rt.kind",
+    "audio.dsp_rt.source.dpc",
+    "audio.dsp_rt.fix_rt",
+    "audio.dsp_rt.finding.rt",
+    "audio.dsp_rt.finding.mmcss.",  # findings stored by runs before 0.2.5
     "bench.",  # Benchmark.title / .what (core/model.py)
     "domain.",  # DomainInfo.title / .summary (core/registry.py)
     "tool.",  # ToolSpec.title (core/model.py)

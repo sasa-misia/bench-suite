@@ -7,8 +7,8 @@
   },
   "bench": {
     "audio.dsp_rt": {
-      "title": "Real-time audio engine (MMCSS, buffers 32-1024)",
-      "what": "Simulates a DAW's audio engine: an MMCSS 'Pro Audio' thread woken by a high-resolution timer at every buffer (48 kHz) with a DSP load held at a fixed share of the buffer; measures missed deadlines and the p99/p99.9/maximum completion time for buffers from 32 to 1024 samples, how many parallel DSP tracks stay within 80% of the buffer at 64/128/256 samples, wake-up jitter and DPC/ISR time per core."
+      "title": "Real-time audio engine (buffers 32-1024)",
+      "what": "Simulates a DAW's audio engine with the same code on Windows, Linux and macOS: a real-time thread (Windows MMCSS 'Pro Audio', Linux SCHED_FIFO, macOS time constraint, as the systems' own audio engines) woken by a high-resolution timer at every buffer (48 kHz) with a DSP load held at a fixed share of the buffer; measures missed deadlines and the p99/p99.9/maximum completion time for buffers from 32 to 1024 samples, how many parallel DSP tracks stay within 80% of the buffer at 64/128/256 samples, wake-up jitter and the time drivers take on each core (Windows DPC/ISR, Linux softirq/IRQ; not readable on macOS). No audio device is involved, so PCs can be compared."
     },
     "audio.device_stream": {
       "title": "Real audio device: underruns and jitter",
@@ -78,7 +78,9 @@
       },
       "source": {
         "latency": "Lester & Boley, AES 2007: monitoring latency becomes noticeable at 10-15 ms; at 48 kHz a 128-sample buffer is 2.7 ms per direction.",
-        "dpc": "Resplendence LatencyMon ('Interpreting results' guide) and Microsoft Learn, 'Identifying DPC/ISR issues': a few % of DPC/ISR time per core point at a driver."
+        "dpc": "Resplendence LatencyMon ('Interpreting results' guide) and Microsoft Learn, 'Identifying DPC/ISR issues': a few % of DPC/ISR time per core point at a driver.",
+        "dpc_linux": "Linux kernel documentation, /proc/stat: per-CPU time in hardware interrupts (irq) and softirqs, in 10 ms ticks (one CPU's share moves in steps of 4 points per sample; irq is 0 on kernels without IRQ time accounting). Softirq also counts network, timer and block work: not the same quantity as Windows DPC time, so it is shown without a threshold.",
+        "dpc_darwin": "Apple, 'Mach Scheduling and Thread Interfaces': audio threads are woken under the time-constraint policy; per-core interrupt time is not readable on macOS without administrator rights, so it is not measured."
       },
       "fix_rt": "'High performance' (or 'Ultimate performance') power plan with the charger connected; turn off USB selective suspend and PCIe power saving (Link State Power Management); update chipset, audio, Wi-Fi and Bluetooth drivers (Wi-Fi/BT drivers are the most common cause of DPC spikes: try disabling them in Device Manager and repeat the test); use the interface's ASIO driver; if the spikes remain, try disabling in the BIOS the deep C-states (C6+) and the automatic CPU frequency control (Intel SpeedShift/EIST, AMD CPPC/Cool'n'Quiet).",
       "evidence": {
@@ -112,8 +114,33 @@
           "evidence": "AvSetMmThreadCharacteristics returned NULL",
           "recommendation": "Check that the 'Multimedia Class Scheduler' service (MMCSS) is running: DAWs use it for their audio threads.",
           "source": "Microsoft Learn, 'Multimedia Class Scheduler Service'."
+        },
+        "rt": {
+          "message": "Windows did not accept the 'Pro Audio' thread (MMCSS): the audio threads ran at normal priority.",
+          "evidence": "{error}",
+          "recommendation": "Check that the 'Multimedia Class Scheduler' service (MMCSS) is running: DAWs use it for their audio threads.",
+          "source": "Microsoft Learn, 'Multimedia Class Scheduler Service'."
+        },
+        "rt_linux": {
+          "message": "Linux refused real-time scheduling (SCHED_FIFO) to the audio threads: they ran at normal priority, as a DAW set up for audio would not.",
+          "evidence": "{error}",
+          "recommendation": "Give your user real-time rights: add it to the 'audio' (or 'pipewire') group with an rtprio limit in /etc/security/limits.d/, then sign out and back in; repeat the test.",
+          "source": "PipeWire module-rt and JACK documentation: audio threads need an rtprio limit to run SCHED_FIFO."
+        },
+        "rt_darwin": {
+          "message": "macOS refused the time-constraint policy to the audio threads: they ran at normal priority.",
+          "evidence": "{error}",
+          "recommendation": "Repeat the test; if it repeats, note the macOS version in the report: Core Audio's own threads use this policy.",
+          "source": "Apple, Kernel Programming Guide, 'Mach Scheduling and Thread Interfaces' (THREAD_TIME_CONSTRAINT_POLICY)."
         }
-      }
+      },
+      "kind_linux": {
+        "dpc": "softirq",
+        "isr": "hardware interrupt (IRQ)"
+      },
+      "fix_rt_linux": "Use the 'performance' CPU governor (cpupower frequency-set -g performance) with the charger connected; give your user real-time rights (add it to the 'audio' or 'pipewire' group with an rtprio limit, then sign out and back in); try a low-latency or PREEMPT_RT kernel; update the firmware and turn off Wi-Fi/Bluetooth to see whether the spikes go; if they remain, try disabling in the BIOS the deep C-states (C6+) and the automatic CPU frequency control.",
+      "fix_rt_darwin": "Connect the charger and turn off Low Power Mode; quit apps that use the CPU in the background; use the interface's own driver and a larger buffer if the misses remain; on an Intel Mac, check temperatures (throttling).",
+      "no_reason": "the system gave no reason"
     },
     "device_stream": {
       "progress": {
@@ -191,6 +218,11 @@
     "per_buffer": "Per buffer",
     "dropout_positions_ms": "Dropout positions (ms)",
     "lags_samples": "Lags (samples)",
-    "latency_stdev_ms": "Latency standard deviation (ms)"
+    "latency_stdev_ms": "Latency standard deviation (ms)",
+    "os": "System",
+    "rt_priority": "Real-time scheduling",
+    "rt_priority_every_thread": "Real-time on every thread",
+    "ladder_cpu_rank_source": "How the fastest core was chosen",
+    "dpc_source": "Driver time source"
   }
 }

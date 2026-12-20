@@ -1,9 +1,10 @@
-"""audio.dsp_rt: a DAW-like real-time engine on Windows (native AudioRtProbe).
+"""audio.dsp_rt: a DAW-like real-time engine, the same C code on Windows, Linux and macOS.
 
-The probe is built as an exe with `core.native.build`. When the exe cannot be started (an
-antivirus such as Bitdefender may block or quarantine a freshly compiled unsigned exe), the
-same source runs in-process in the signed powershell.exe through `audio_rt_probe.ps1`
-(Add-Type). Which path ran is recorded in `info["probe_host"]`.
+The probe `native/portable/audiort.c` is built with `zig cc` (`core.native.build_c`), so the
+DSP kernel, the pacing and the statistics are the same everywhere; only the real-time
+scheduling the system grants differs, and the result says which one and whether it was granted.
+An antivirus may block a freshly compiled unsigned exe (known issue `av-blocks-probes`): the
+benchmark then fails with that reason.
 """
 
 from __future__ import annotations
@@ -12,12 +13,12 @@ import json
 import math
 from typing import Any
 
-from benchsuite.core import native, proc
+from benchsuite.core import native
 from benchsuite.core.context import Context
 from benchsuite.core.i18n import T
 from benchsuite.core.model import Outcome
-from benchsuite.core.paths import repo_root
 from benchsuite.domains.audio import rt_report
+from benchsuite.domains.dev.tools import ZIG_ID
 from benchsuite.parameters.audio import (
     DSP_BUDGET_PCT,
     DSP_BUFFERS,
@@ -40,13 +41,14 @@ from benchsuite.parameters.audio import (
     DSP_MAX_TRACKS,
     DSP_PROBE_TIMEOUT_MARGIN,
     DSP_PROBE_TIMEOUT_S,
+    DSP_RT_PRIORITY,
     DSP_RUNS,
     DSP_SEARCH_RESOLUTION_PCT,
     DSP_TRACK_STAGES,
     SAMPLE_RATE,
 )
 
-PROBE = "AudioRtProbe"
+PROBE = "audiort"
 
 
 def _csv(values: tuple[int, ...]) -> str:
@@ -78,6 +80,7 @@ def probe_args(ctx: Context) -> list[str]:
         "ladder-calib-rounds": DSP_LADDER_CALIB_ROUNDS,
         "ladder-track-window": DSP_LADDER_TRACK_WINDOW,
         "ladder-track-max-step": DSP_LADDER_TRACK_MAX_STEP,
+        "rt-priority": DSP_RT_PRIORITY,
     }
     args: list[str] = []
     for key, value in options.items():
@@ -115,25 +118,24 @@ def probe_timeout_s(ctx: Context) -> float:
     return max(DSP_PROBE_TIMEOUT_S, expected_seconds(ctx) * DSP_PROBE_TIMEOUT_MARGIN)
 
 
-def _run_probe(ctx: Context, args: list[str]) -> tuple[dict[str, Any], str]:
-    log = ctx.raw_dir / "audio_rt_probe.log"
-    exe = native.build(PROBE, ctx.paths, unsafe=False)
-    timeout_s = probe_timeout_s(ctx)
-    try:
-        data = native.run_json(exe, args, timeout_s=timeout_s, log_to=log)
-        return data, "exe"
-    except proc.ProcessError as exc:
-        if "cannot start" not in str(exc):
-            raise
-        ctx.log.warning("probe exe blocked (%s): falling back to Add-Type", exc)
-    script = repo_root() / "native" / "windows" / "audio_rt_probe.ps1"
-    data = proc.powershell_json(script, args, timeout_s=timeout_s, log_to=log)
-    return data, "powershell-add-type"
+def _run_probe(ctx: Context, args: list[str]) -> dict[str, Any]:
+    exe = native.build_c(PROBE, ctx.paths, ctx.tools.path(ZIG_ID), log_dir=ctx.raw_dir)
+    data: dict[str, Any] = native.run_json(
+        exe, args, timeout_s=probe_timeout_s(ctx), log_to=ctx.raw_dir / "audio_rt_probe.log"
+    )
+    return data
 
 
-def workload(ctx: Context) -> dict[str, Any]:
-    """Every parameter that defines what the metrics measure (same keys = same workload)."""
+def workload(ctx: Context, probe_version: int, rt_granted: bool) -> dict[str, Any]:
+    """Every parameter that defines what the metrics measure (same keys = same workload). The
+    system is not one of them: the engine is the same everywhere, which is what lets PCs with
+    different systems be compared. Real-time scheduling is: threads at normal priority are
+    another workload, not a slower PC."""
     return {
+        # The probe's PROBE_VERSION changes when what it measures changes; version 5 is the C
+        # engine of 0.2.5 (before: AudioRtProbe in C#, Windows only, no "engine" key).
+        "engine": f"audiort-c-{probe_version}",
+        "rt_priority": rt_granted,
         "sample_rate": SAMPLE_RATE,
         "buffers": _csv(DSP_BUFFERS),
         "ladder_s": ctx.param(DSP_LADDER_SECONDS),
@@ -149,22 +151,29 @@ def workload(ctx: Context) -> dict[str, Any]:
     }
 
 
+INFO_KEYS = (
+    "os",
+    "rt_priority",
+    "rt_priority_every_thread",
+    "high_res_timer",
+    "calibration",
+    "logical_cpus",
+    "ladder_cpu",
+    "ladder_cpu_rank_source",
+    "ladder_pinned",
+    "dpc_source",
+    "dpc",
+    "dpc_error",
+)
+
+
 def run(ctx: Context) -> Outcome:
     ctx.progress(T("audio.dsp_rt.progress.run"))
-    data, host = _run_probe(ctx, probe_args(ctx))
+    data = _run_probe(ctx, probe_args(ctx))
     (ctx.raw_dir / "audio_rt_probe.json").write_text(json.dumps(data, indent=1), "utf-8")
-    info: dict[str, Any] = {
-        "probe_host": host,
-        "mmcss": data.get("mmcss"),
-        "high_res_timer": data.get("high_res_timer"),
-        "calibration": data.get("calibration"),
-        "logical_cpus": data.get("logical_cpus"),
-        "ladder_cpu": data.get("ladder_cpu"),
-        "ladder_pinned": data.get("ladder_pinned"),
-        "dpc": data.get("dpc"),
-        "ladder": rt_report.ladder_table(data),
-        "workload": workload(ctx),
-    }
-    if "dpc_error" in data:
-        info["dpc_error"] = data["dpc_error"]
+    info: dict[str, Any] = {k: data[k] for k in INFO_KEYS if k in data}
+    info["ladder"] = rt_report.ladder_table(data)
+    info["build"] = " ".join(native.c_flags())
+    rt_granted = bool(data["rt_priority"]["granted"]) and bool(data["rt_priority_every_thread"])
+    info["workload"] = workload(ctx, int(data["probe_version"]), rt_granted)
     return Outcome(metrics=rt_report.metrics(data), info=info, findings=rt_report.findings(data))

@@ -3,6 +3,26 @@
 User-visible changes, newest first. One line per change, with its PR/MR. Internal refactors and
 changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) need no entry.
 
+## 0.2.5 — 2026-12-20
+
+- `audio.dsp_rt` runs the same engine, written in C and built with zig, on Windows, Linux and
+  macOS: the same DSP load, pacing and statistics everywhere, so PCs compare even across systems.
+  It is compiled for the baseline CPU of each architecture, without fused multiply-add and with
+  no C library call in the timed code, so every PC runs the same instructions. The first run
+  downloads zig (26.6 MB) and compiles the engine (about 2 minutes, once). The result says which
+  real-time scheduling the system granted (Windows MMCSS, Linux SCHED_FIFO, macOS time
+  constraint) and warns when it was refused; a run without it is not compared with one with it.
+  Driver time per core: Windows DPC/ISR (with its thresholds), Linux softirq/irq (own metrics,
+  no threshold: another quantity), none on macOS. Linux and macOS: compiled, not yet run on a
+  real machine. Older `audio.dsp_rt` results (the C# engine) are not compared with new ones.
+- Portable C probes (also `memory.latency` on Linux and macOS) are built for the baseline CPU
+  of the architecture, not for the CPU of the PC that builds them: a `.bench` folder carried to
+  another PC no longer reuses code tuned for a different CPU.
+- The audio score of a PC comes only from `audio.dsp_rt`. `audio.device_stream` runs only on a
+  device named with `--audio-device`, uses its ASIO driver when it has one, is compared only on
+  the same device and counts in no score; the same for `audio.loopback`.
+- Tests no longer depend on whether the PC running them is on battery.
+
 ## 0.2.3 — 2026-12-15
 
 - Each PC keeps its own results folder, `<host>-<machine id>`: two installations named "salva"
