@@ -123,10 +123,10 @@ def _grouped_geomean(pairs: Iterable[tuple[K, float]]) -> dict[K, float]:
     return {key: geomean(values) for key, values in groups.items()}
 
 
-def score(items: Iterable[MetricDelta], reg: Registry) -> tuple[float | None, dict[str, float]]:
-    """Overall and per-module scores. The state of the PC is not a performance, and the network
-    measures the connection: neither counts in the overall score. Benchmarks of a device the
-    user chose (`Benchmark.scored` False) count in no score: they say how that device behaves."""
+def bench_scores(items: Iterable[MetricDelta], reg: Registry) -> dict[tuple[str, str], float]:
+    """Score of each benchmark, keyed by (module, benchmark): the geometric mean of its metric
+    ratios × 100. The state of the PC is not a performance; benchmarks of a device the user
+    chose (`Benchmark.scored` False) say how that device behaves: neither is scored."""
     kinds = {d.id: d.kind for d in reg.domains}
     unscored = {b.id for b in reg.benchmarks if not b.scored}
     used = [
@@ -134,9 +134,16 @@ def score(items: Iterable[MetricDelta], reg: Registry) -> tuple[float | None, di
         for d in items
         if kinds.get(d.domain) not in (None, DomainKind.STATE) and d.bench_id not in unscored
     ]
-    benches = _grouped_geomean(((d.domain, d.bench_id), d.ratio) for d in used if d.ratio)
-    domains = _grouped_geomean((domain, value) for (domain, _), value in benches.items())
-    scored = {d: v * REFERENCE_SCORE for d, v in domains.items()}
+    ratios = _grouped_geomean(((d.domain, d.bench_id), d.ratio) for d in used if d.ratio)
+    return {key: value * REFERENCE_SCORE for key, value in ratios.items()}
+
+
+def score(items: Iterable[MetricDelta], reg: Registry) -> tuple[float | None, dict[str, float]]:
+    """Overall and per-module scores, from the benchmark scores. The network measures the
+    connection: it has its module score but does not count in the overall score."""
+    kinds = {d.id: d.kind for d in reg.domains}
+    benches = bench_scores(items, reg)
+    scored = _grouped_geomean((domain, value) for (domain, _), value in benches.items())
     counted = [v for d, v in scored.items() if kinds[d] is DomainKind.PERFORMANCE]
     return (geomean(counted) if counted else None), scored
 

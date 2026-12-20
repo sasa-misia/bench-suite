@@ -3,6 +3,23 @@
 User-visible changes, newest first. One line per change, with its PR/MR. Internal refactors and
 changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) need no entry.
 
+## Unreleased
+
+- Reports and comparisons are dashboards. At the top: the score, this PC's card (hardware,
+  mains or battery, busy tests, standby, failed tests, worst problems) and every PC side by
+  side: one bar per PC for the overall score, then a compact grid of numbers per module, blue
+  ▲ better, orange ▼ worse, grey within the 3% noise. The reference PC is a row of its own and
+  the run report shows up to 8 other PCs (it says how many it leaves out).
+- Each test is one row (name, two headline values, its score); metrics, description, raw facts
+  and tables open on click. Long texts of a test (assumptions, conventions) become a list,
+  not a line of text. Problems are compact cards: evidence and the step-by-step guide fold.
+- The comparison shows a card per PC (name, run, CPU, GPU, RAM, system, conditions, score,
+  worst problems), the biggest differences of each PC, and every test not compared with the
+  reason, including tests measured on one PC only. Runs of other PCs that cannot be read are
+  counted in one line, the list folded, with short paths.
+- One page, no downloads, light and dark theme, printable (folds print open). New unit
+  `MT/s` for memory speed. (#10)
+
 ## 0.2.6 — 2026-12-20
 
 - Help, README and quick guide say which level to run: `standard` on every PC to compare,

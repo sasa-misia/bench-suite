@@ -1,5 +1,8 @@
 """Single-run report: `report.html` (self-contained) and `report.md` in the run folder, in the
-current language (any past run can be re-rendered in another language: `bench report --lang`)."""
+current language (any past run can be re-rendered in another language: `bench report --lang`).
+
+The page reads top-down like a test app: score and this PC, every PC's scores, what to fix,
+then one compact card per test, with descriptions, raw facts and tables folded."""
 
 from __future__ import annotations
 
@@ -8,17 +11,27 @@ from pathlib import Path
 from typing import Any
 
 from benchsuite.core.conditions import standby_unknown, was_in_standby
-from benchsuite.core.i18n import T, render
+from benchsuite.core.i18n import T
 from benchsuite.core.model import BenchResult, Metric, Status
 from benchsuite.core.registry import Registry
 from benchsuite.core.results import RunRecord
-from benchsuite.parameters.report import MAX_INFO_ITEMS, MAX_TABLE_COLS, MAX_TABLE_ROWS
+from benchsuite.parameters.report import (
+    INFO_NOTE_CHARS,
+    MAX_INFO_ITEMS,
+    MAX_TABLE_COLS,
+    MAX_TABLE_ROWS,
+    TEST_ROW_METRICS,
+)
+from benchsuite.report import pcs
 from benchsuite.report.blocks import (
     BETTER_ARROW,
     cell,
+    chip,
     domain_label,
     esc,
+    fold,
     html_table,
+    kv_grid,
     label,
     md_table,
     metric_spread,
@@ -26,44 +39,33 @@ from benchsuite.report.blocks import (
     page,
     severity_label,
     sorted_findings,
+    spread_short,
     status_label,
     tr,
 )
 from benchsuite.report.dashboard import (
     entries,
-    guides_markdown,
     hero,
-    pc_name,
+    own_scores,
     performance_section,
-    problems,
     score_markdown,
-    standby_markdown,
+    t,
 )
+from benchsuite.report.matrix import tone
 from benchsuite.report.peers import Peers
-from benchsuite.report.score import REFERENCE_SCORE, MetricDelta, deltas
+from benchsuite.report.problems import guides_markdown, problems
+from benchsuite.report.score import REFERENCE_SCORE, MetricDelta, bench_scores, deltas
 
 NO_PEERS = Peers(None)
 Ratios = Mapping[tuple[str, str], MetricDelta]
+BenchScores = Mapping[tuple[str, str], float]
 INTERNAL_INFO = {"summary", "portable", "windows", "hardware", "workload"}  # shown elsewhere
+STATUS_CHIP = {Status.OK: "good", Status.FAILED: "crit"}
 
 
-def machine_lines(record: RunRecord) -> list[tuple[str, str]]:
-    summary: Mapping[str, Any] = record.machine.get("summary") or {}
-    ram = (
-        render(T("report.ram_line", gb=summary.get("ram_gb") or 0))
-        if summary.get("ram_gb")
-        else "—"
-    )
-    if summary.get("ram_modules"):
-        ram += render(T("report.ram_modules", count=summary["ram_modules"]))
-    if summary.get("ram_mts"):
-        ram += f" @ {'/'.join(str(s) for s in summary['ram_mts'])} MT/s"
+def run_lines(record: RunRecord) -> list[tuple[str, str]]:
+    """The run itself: when, which level, which label."""
     lines = [
-        (tr(T("report.computer")), summary.get("computer") or "—"),
-        ("CPU", summary.get("cpu") or "—"),
-        ("GPU", ", ".join(summary.get("gpus") or []) or "—"),
-        ("RAM", ram),
-        (tr(T("report.os")), f"{summary.get('os') or '—'} {summary.get('os_build') or ''}".strip()),
         (tr(T("report.host")), record.meta.host),
         (tr(T("report.level")), tr(T(f"level.{record.meta.level}"))),
         (tr(T("report.started")), record.meta.started_at),
@@ -74,7 +76,7 @@ def machine_lines(record: RunRecord) -> list[tuple[str, str]]:
     return lines
 
 
-def condition_notes(result: BenchResult) -> str:
+def condition_notes(result: BenchResult) -> list[str]:
     c = result.conditions
     notes = []
     if c.get("quiet") is False:
@@ -85,10 +87,12 @@ def condition_notes(result: BenchResult) -> str:
         notes.append(tr(T("report.standby_unknown")))
     if c.get("on_battery"):
         notes.append(tr(T("report.on_battery")))
-    return "; ".join(notes)
+    return notes
 
 
-def scalar_info(info: Mapping[str, Any]) -> list[tuple[str, str]]:
+def scalar_info(info: Mapping[str, Any]) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+    """Info values that are not tables: short facts, and long texts (notes, assumptions) that
+    read better as a list than inline."""
     items = [
         (label(k), cell(v))
         for k, v in info.items()
@@ -96,14 +100,15 @@ def scalar_info(info: Mapping[str, Any]) -> list[tuple[str, str]]:
     ]
     workload = info.get("workload")
     if isinstance(workload, dict) and workload:
-        items.insert(
-            0,
-            (
-                tr(T("report.workload")),
-                ", ".join(f"{label(k)} {cell(v)}" for k, v in workload.items()),
-            ),
-        )
-    return items[:MAX_INFO_ITEMS]
+        items.insert(0, (tr(T("report.workload")), _workload(workload)))
+    items = items[:MAX_INFO_ITEMS]
+    facts = [(k, v) for k, v in items if len(v) <= INFO_NOTE_CHARS]
+    notes = [(k, v) for k, v in items if len(v) > INFO_NOTE_CHARS]
+    return facts, notes
+
+
+def _workload(workload: Mapping[str, Any]) -> str:
+    return ", ".join(f"{label(k)} {cell(v)}" for k, v in workload.items())
 
 
 def info_tables(info: Mapping[str, Any]) -> list[tuple[str, list[str], list[list[str]], int]]:
@@ -127,17 +132,6 @@ def info_tables(info: Mapping[str, Any]) -> list[tuple[str, list[str], list[list
     return tables
 
 
-def _metric_rows(result: BenchResult) -> list[list[str]]:
-    return [
-        [tr(m.title), metric_value(m), metric_spread(m), BETTER_ARROW[m.better.value], tr(m.note)]
-        for m in result.metrics
-    ]
-
-
-def _metric_headers() -> list[str]:
-    return [tr(T(f"report.col.{c}")) for c in ("metric", "value", "spread", "direction", "notes")]
-
-
 def _status(r: BenchResult) -> str:
     return status_label(r.status) + (f" — {tr(r.reason)}" if r.reason else "")
 
@@ -150,8 +144,13 @@ def _ratios(record: RunRecord, peers: Peers) -> Ratios:
     return {(d.bench_id, d.metric.key): d for d in items if d.ratio is not None}
 
 
-def _score_header(ratios: Ratios) -> list[str]:
-    return [esc(tr(T("report.col.score")))] if ratios else []
+def _bench_scores(record: RunRecord, peers: Peers, reg: Registry) -> BenchScores:
+    if peers.reference is None or peers.reference.path.resolve() == record.path.resolve():
+        return {}
+    return bench_scores(deltas(peers.reference, record)[0], reg)
+
+
+# --- one row per test ---------------------------------------------------------------------------
 
 
 def _score_cell(ratios: Ratios, bench_id: str, m: Metric) -> list[str]:
@@ -159,148 +158,197 @@ def _score_cell(ratios: Ratios, bench_id: str, m: Metric) -> list[str]:
         return []
     d = ratios.get((bench_id, m.key))
     if d is None or d.ratio is None:
-        return ["—"]
+        return ['<span class="mut">—</span>']
     css = {"better": "better", "worse": "worse"}.get(d.verdict, "mut")
     return [f'<span class="{css}">{d.ratio * REFERENCE_SCORE:.0f}</span>']
 
 
-def _result_html(r: BenchResult, reg: Registry, ratios: Ratios) -> list[str]:
-    bench = next((b for b in reg.benchmarks if b.id == r.bench_id), None)
-    title = tr(bench.title) if bench else r.bench_id
-    status = f'<span class="st-{r.status.value}">{esc(_status(r))}</span>'
-    parts = [
-        f'<h3>{esc(title)} <span class="mut small"><code>{esc(r.bench_id)}'
-        f"</code> · {status} · {r.duration_s:.0f}s</span></h3>"
-    ]
-    if bench is not None:
-        parts.append(f'<p class="small mut">{esc(tr(bench.what))}</p>')
-    note = condition_notes(r)
+def _metric_row(r: BenchResult, m: Metric, ratios: Ratios) -> list[str]:
+    arrow = BETTER_ARROW[m.better.value]
+    name = esc(tr(m.title)) + (f' <span class="mut">{arrow}</span>' if arrow else "")
+    note = tr(m.note)
     if note:
-        parts.append(f'<p class="small">{esc(tr(T("report.conditions", notes=note)))}</p>')
-    if r.metrics:
-        headers = [esc(h) for h in _metric_headers()]
-        parts.append(
-            html_table(
-                [*headers, *_score_header(ratios)],
-                [
-                    [*(esc(c) for c in row), *_score_cell(ratios, r.bench_id, m)]
-                    for row, m in zip(_metric_rows(r), r.metrics, strict=True)
-                ],
-                num_cols=(1, len(headers)),  # value and score
-            )
-        )
+        name += f'<br><span class="small mut">{esc(note)}</span>'
+    short, full = spread_short(m)
+    spread = f'<span title="{esc(full)}">{esc(short)}</span>'
+    if m.summary.unstable:
+        spread += " " + chip(tr(T("report.unstable")), "warn")
+    return [name, esc(metric_value(m)), spread, *_score_cell(ratios, r.bench_id, m)]
+
+
+def _metrics_table(r: BenchResult, ratios: Ratios) -> str:
+    columns = ("metric", "value", "spread", *(("score",) if ratios else ()))
+    headers = [t(f"report.col.{c}") for c in columns]
+    rows = [_metric_row(r, m, ratios) for m in r.metrics]
+    numbers = [i for i, c in enumerate(columns) if c in ("value", "score")]
+    return html_table(headers, rows, num_cols=numbers)
+
+
+def _details(r: BenchResult, what: str, ratios: Ratios) -> str:
+    """Everything of a test past its row: metrics, description, raw facts and tables."""
+    parts = [_metrics_table(r, ratios)] if r.metrics else []
+    parts.append(
+        f'<p class="small mut">{esc(what)} <code>{esc(r.bench_id)}</code> · {r.duration_s:.0f} s</p>'
+    )
     if r.status == Status.OK:
-        info = scalar_info(r.info)
-        if info:
-            parts.append(
-                '<p class="small mut">'
-                + " · ".join(f"{esc(k)}: {esc(v)}" for k, v in info)
-                + "</p>"
-            )
+        facts, notes = scalar_info(r.info)
+        if facts:
+            parts.append(kv_grid(facts))
+        if notes:
+            items = "".join(f"<li><b>{esc(k)}</b>: {esc(v)}</li>" for k, v in notes)
+            parts.append(f'<ul class="notes small">{items}</ul>')
         for name, columns, rows, total in info_tables(r.info):
             shown = tr(T("report.rows_shown", shown=len(rows), total=total))
-            parts.append(
-                f"<details><summary>{esc(name)} ({esc(shown)})</summary>"
-                + html_table([esc(c) for c in columns], [[esc(c) for c in row] for row in rows])
-                + "</details>"
-            )
-    return parts
+            body = html_table([esc(c) for c in columns], [[esc(c) for c in row] for row in rows])
+            parts.append(fold(f'{esc(name)} <span class="mut">({esc(shown)})</span>', body))
+    return "".join(parts)
 
 
-def _machine_card(record: RunRecord) -> str:
-    return (
-        '<div class="card grid">'
-        + "".join(
-            f'<div><span class="mut small">{esc(k)}</span><br>{esc(v)}</div>'
-            for k, v in machine_lines(record)
-        )
-        + "</div>"
+def _score_badge(value: float | None, why: str = "") -> str:
+    """A score on a tint; `why` (plain text) says why there is none."""
+    if value is None:
+        return f'<span class="score-badge na" title="{esc(why)}">—</span>'
+    css, arrow = tone(value)
+    return f'<span class="score-badge {css}">{value:.0f}<i aria-hidden="true">{arrow}</i></span>'
+
+
+def _test_row(
+    r: BenchResult, reg: Registry, ratios: Ratios, scores: BenchScores, why: Mapping[str, str]
+) -> str:
+    """A test on one line (name, headline values, score); opened, all the rest."""
+    bench = next((b for b in reg.benchmarks if b.id == r.bench_id), None)
+    title = tr(bench.title) if bench else r.bench_id
+    values = "".join(
+        f'<span class="kvi" title="{esc(tr(m.title))}"><small>{esc(tr(m.title))}</small>'
+        f"<b>{esc(metric_value(m))}</b></span>"
+        for m in r.metrics[:TEST_ROW_METRICS]
     )
+    chips = [chip(n, "warn") for n in condition_notes(r)]
+    if r.status != Status.OK:
+        kind = STATUS_CHIP.get(r.status, "mut")
+        chips.insert(0, chip(status_label(r.status), kind, tr(r.reason)))
+    reason = why.get(r.bench_id) or tr(T("report.no_test_score"))
+    score = _score_badge(scores.get((r.domain, r.bench_id)), reason) if scores else ""
+    summary = (
+        f'<span class="t-name">{esc(title)}<span class="chips">{"".join(chips)}</span></span>'
+        f'<span class="t-vals">{values}</span>{score}'
+    )
+    body = _details(r, tr(bench.what) if bench else "", ratios)
+    return (
+        f'<details class="test" id="b-{esc(r.bench_id)}"><summary>{summary}</summary>'
+        f"<div>{body}</div></details>"
+    )
+
+
+# --- page --------------------------------------------------------------------------------------------
 
 
 def to_html(record: RunRecord, reg: Registry, peers: Peers = NO_PEERS, cmd: str = "bench") -> str:
     items = entries(record, peers, reg)
     domains = [d for d in reg.domains if any(r.domain == d.id for r in record.results)]
     ratios = _ratios(record, peers)
-    links = [("problems", tr(T("dashboard.to_fix"))), *((d.id, tr(d.title)) for d in domains)]
-    parts = [
-        f"<header><h1>{esc(tr(T('report.title', name=record.meta.label or record.meta.host)))}</h1>"
-        f'<p class="mut">{esc(pc_name(record))} · {esc(tr(T(f"level.{record.meta.level}")))} · '
-        f"{esc(record.meta.started_at[:16].replace('T', ' '))} · "
-        f"bench-suite {esc(record.meta.tool_version)}</p></header>",
-        hero(record, peers, items[0].scores if items else None),
-        "<nav>" + "".join(f'<a href="#{i}">{esc(name)}</a>' for i, name in links) + "</nav>",
-        performance_section(record, peers, reg, items),
-        f'<h2 id="problems">{esc(tr(T("dashboard.to_fix")))}</h2>',
-        problems(record, cmd),
-        f"<h2>{esc(tr(T('dashboard.this_pc')))}</h2>{_machine_card(record)}",
+    links = [("scores", t("dashboard.by_module")), ("problems", t("dashboard.to_fix"))]
+    links += [(d.id, esc(tr(d.title))) for d in domains]
+    meta = [
+        pcs.summary(record).cpu or record.meta.host,
+        tr(T(f"level.{record.meta.level}")),
+        record.meta.started_at[:16].replace("T", " "),
+        f"bench-suite {record.meta.tool_version}",
     ]
+    name = record.meta.label or record.meta.host
+    parts = [
+        f'<header class="top"><h1>{esc(tr(T("report.title", name=name)))}</h1>'
+        f'<p class="mut">{esc(" · ".join(meta))}</p></header>',
+        hero(record, peers, own_scores(record, peers, reg)),
+        '<nav class="toc">' + "".join(f'<a href="#{i}">{n}</a>' for i, n in links) + "</nav>",
+        performance_section(record, peers, reg, items),
+        f'<h2 id="problems">{t("dashboard.to_fix")}</h2>',
+        problems(record, cmd),
+    ]
+    tests = _bench_scores(record, peers, reg)
+    module = own_scores(record, peers, reg)
+    why = {n.bench_id: tr(n.reason) for n in (module.not_comparable if module else ())}
     for dom in domains:
-        parts.append(
-            f'<h2 id="{dom.id}">{esc(tr(dom.title))}</h2><div class="card">'
-            f'<p class="mut">{esc(tr(dom.summary))}</p>'
+        rows = "".join(
+            _test_row(r, reg, ratios, tests, why) for r in record.results if r.domain == dom.id
         )
-        for r in record.results:
-            if r.domain == dom.id:
-                parts += _result_html(r, reg, ratios)
-        parts.append("</div>")
-    parts.append(f'<p class="small mut">{esc(tr(T("report.legend")))}</p>')
+        value = module.domains.get(dom.id) if module is not None else None
+        badge = _score_badge(value) if value is not None else ""
+        parts.append(
+            f'<section id="{dom.id}"><h2>{esc(tr(dom.title))} {badge}</h2>'
+            f'<p class="mut small">{esc(tr(dom.summary))}</p><div class="card tests">{rows}</div>'
+            "</section>"
+        )
+    parts.append(f'<footer class="small mut">{t("report.legend")}</footer>')
     return page(f"bench-suite {record.meta.run_id}", "".join(parts))
+
+
+def _metric_rows_md(result: BenchResult) -> list[list[str]]:
+    return [
+        [tr(m.title), metric_value(m), metric_spread(m), BETTER_ARROW[m.better.value], tr(m.note)]
+        for m in result.metrics
+    ]
+
+
+def _findings_md(record: RunRecord) -> list[str]:
+    findings = sorted_findings(record.findings)
+    if not findings:
+        return [tr(T("report.no_findings"))]
+    headers = [tr(T(f"report.col.{c}")) for c in ("severity", "area", "finding", "todo")]
+    rows = [
+        [
+            severity_label(f.severity),
+            domain_label(f.area),
+            tr(f.message) + (f" ({tr(f.evidence)})" if f.evidence else ""),
+            tr(f.recommendation),
+        ]
+        for f in findings
+    ]
+    return [md_table(headers, rows)]
+
+
+def _bench_md(r: BenchResult, reg: Registry) -> list[str]:
+    bench = next((b for b in reg.benchmarks if b.id == r.bench_id), None)
+    title = tr(bench.title) if bench else r.bench_id
+    out = [f"### {title} (`{r.bench_id}`) — {_status(r)}", ""]
+    notes = condition_notes(r)
+    if notes:
+        out += [f"> {tr(T('report.conditions', notes='; '.join(notes)))}", ""]
+    if r.metrics:
+        columns = ("metric", "value", "spread", "direction", "notes")
+        headers = [tr(T(f"report.col.{c}")) for c in columns]
+        out += [md_table(headers, _metric_rows_md(r)), ""]
+    if r.status != Status.OK:
+        return out
+    facts, long = scalar_info(r.info)
+    out += [f"- {k}: {v}" for k, v in (*facts, *long)]
+    if facts or long:
+        out.append("")
+    for name, headers, rows, total in info_tables(r.info):
+        shown = tr(T("report.rows_shown", shown=len(rows), total=total))
+        out += [f"**{name}** ({shown})", "", md_table(headers, rows), ""]
+    return out
 
 
 def to_markdown(
     record: RunRecord, reg: Registry, peers: Peers = NO_PEERS, cmd: str = "bench"
 ) -> str:
+    summary = pcs.summary(record)
     out = [f"# {tr(T('report.title', name=record.meta.label or record.meta.host))}", ""]
-    out += [f"- **{k}**: {v}" for k, v in machine_lines(record)]
-    out += ["", f"## {tr(T('report.findings'))}", ""]
-    findings = sorted_findings(record.findings)
-    if findings:
-        headers = [tr(T(f"report.col.{c}")) for c in ("severity", "area", "finding", "todo")]
-        out.append(
-            md_table(
-                headers,
-                [
-                    [
-                        severity_label(f.severity),
-                        domain_label(f.area),
-                        tr(f.message) + (f" ({tr(f.evidence)})" if f.evidence else ""),
-                        tr(f.recommendation),
-                    ]
-                    for f in findings
-                ],
-            )
-        )
-    else:
-        out.append(tr(T("report.no_findings")))
-    items = entries(record, peers, reg)
+    out += [f"- **{k}**: {v}" for k, v in (*pcs.hardware(summary), *run_lines(record))]
+    out += ["", pcs.markdown([(summary, own_scores(record, peers, reg))])]
     if any(r.metrics for r in record.results):
-        out[1:1] = score_markdown(record, peers, items)
-    guides = [*standby_markdown(record, cmd), *guides_markdown(record, cmd)]
+        out += score_markdown(record, peers, reg)
+    out += ["", f"## {tr(T('report.findings'))}", "", *_findings_md(record)]
+    guides = guides_markdown(record, cmd)
     if guides:
         out += ["", f"## {tr(T('dashboard.guides'))}", *guides]
     for dom in reg.domains:
         results = [r for r in record.results if r.domain == dom.id]
-        if not results:
-            continue
-        out += ["", f"## {tr(dom.title)}", ""]
-        for r in results:
-            bench = next((b for b in reg.benchmarks if b.id == r.bench_id), None)
-            title = tr(bench.title) if bench else r.bench_id
-            out += [f"### {title} (`{r.bench_id}`) — {_status(r)}", ""]
-            note = condition_notes(r)
-            if note:
-                out += [f"> {tr(T('report.conditions', notes=note))}", ""]
-            if r.metrics:
-                out += [md_table(_metric_headers(), _metric_rows(r)), ""]
-            if r.status != Status.OK:
-                continue
-            info = scalar_info(r.info)
-            if info:
-                out += [" · ".join(f"{k}: {v}" for k, v in info), ""]
-            for name, headers, rows, total in info_tables(r.info):
-                shown = tr(T("report.rows_shown", shown=len(rows), total=total))
-                out += [f"**{name}** ({shown})", "", md_table(headers, rows), ""]
+        if results:
+            out += ["", f"## {tr(dom.title)}", ""]
+            for r in results:
+                out += _bench_md(r, reg)
     return "\n".join(out) + "\n"
 
 

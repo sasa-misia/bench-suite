@@ -23,8 +23,11 @@ Add a row whenever a shared building block appears.
 | Is a folder on an internal or external disk | `core/drives.py` (`drive_kind`) |
 | Terminal help | `cli_help.py`, texts in `guide.*` |
 | Units and their display | `core/units.py` (`check_unit`, `format_value`) |
-| Report building blocks (tables, page, severity icon, info tables); look of the pages | `report/blocks.py`, `report/render.py` (`info_tables`); `report/style.py` |
-| Compare runs, scores | `report/score.py` (`deltas`, `scores`), chart in `report/dashboard.py` |
+| Report building blocks (tables, page, severity icon, chips, folds, info tables); look of the pages | `report/blocks.py` (`chip`, `fold`, `kv_grid`), `report/render.py` (`info_tables`); `report/style.py` |
+| Who a PC is (hardware, power, load, worst problems) and its card | `report/pcs.py` (`summary`, `card`) |
+| Scores of several PCs side by side (ranking, module grid, colour tone) | `report/matrix.py` (`Entry`, `ranking`, `score_matrix`, `tone`) |
+| Problem cards and guides in Markdown | `report/problems.py` |
+| Compare runs, scores | `report/score.py` (`deltas`, `scores`, `bench_scores`) |
 | Reference run, one complete run of each other PC | `report/peers.py` |
 | Advice for a finding | `report/guides.py` + `fix.*` in `guides.json` (a test asks for one per finding id) |
 | Saved settings (`.bench/config.json`) | `core/config.py` |

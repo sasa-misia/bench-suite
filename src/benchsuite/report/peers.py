@@ -18,7 +18,7 @@ from benchsuite.core.model import UsageError
 from benchsuite.core.paths import BenchPaths
 from benchsuite.core.registry import DomainKind, Registry
 from benchsuite.core.results import RunRecord
-from benchsuite.parameters.report import DASHBOARD_MAX_PCS
+from benchsuite.parameters.report import REPORT_OTHER_PCS
 
 SETTING = "reference"
 
@@ -29,6 +29,7 @@ class Peers:
     missing: str = ""  # the saved reference, when its folder is gone or unreadable
     others: tuple[RunRecord, ...] = ()  # one run of each other PC, same level
     unreadable: tuple[str, ...] = ()  # runs of other PCs that could not be read, with the reason
+    left_out: int = 0  # other PCs past REPORT_OTHER_PCS, not shown
 
 
 def saved(paths: BenchPaths, level: str) -> str | None:
@@ -60,16 +61,18 @@ def find(record: RunRecord, paths: BenchPaths, reg: Registry) -> Peers:
             missing = name
     if reference is None:
         return Peers(None, missing)
-    others, unreadable = _others(record, paths, reg)
-    return Peers(reference, missing, others, unreadable)
+    others, unreadable = _others(record, paths, reg, reference)
+    shown = others[:REPORT_OTHER_PCS]
+    return Peers(reference, missing, shown, unreadable, len(others) - len(shown))
 
 
 def _others(
-    record: RunRecord, paths: BenchPaths, reg: Registry
+    record: RunRecord, paths: BenchPaths, reg: Registry, reference: RunRecord
 ) -> tuple[tuple[RunRecord, ...], tuple[str, ...]]:
     """One complete run of the same level for every other PC: the one with most tests in common
     with this run (a later `--only cpu` must not hide a full run), the latest among equals.
-    The PC of a run is read from the run itself (`pc_key`), not from its folder."""
+    The PC of a run is read from the run itself (`pc_key`), not from its folder. The PC of the
+    reference is left out: the reports show it as the reference."""
     wanted = {r.bench_id for r in record.results if r.metrics}
     loaded: list[RunRecord] = []
     unreadable = []
@@ -82,15 +85,17 @@ def _others(
             # Its PC cannot be read either: said for other folders; in this PC's own folder it
             # is most likely one of its own old runs, which the report does not need.
             if folder.parent != record.path.parent:
-                unreadable.append(error_text(exc))
+                # The folder once, relative to the results: full paths make a wall of text.
+                where = f"{folder.parent.name}/{folder.name}"
+                unreadable.append(error_text(exc).replace(str(folder), where))
             continue
         if other.meta.complete and measures_performance(other, reg):
             loaded.append(other)
-    key = pc_key([record, *loaded])
+    key = pc_key([record, reference, *loaded])
     best: dict[str, tuple[int, RunRecord]] = {}
     for other in loaded:
         pc = key(other)
-        if pc == key(record):
+        if pc in (key(record), key(reference)):
             continue
         common = sum(
             1
@@ -100,7 +105,7 @@ def _others(
         if pc not in best or common > best[pc][0]:
             best[pc] = (common, other)
     chosen = sorted((r for _, r in best.values()), key=lambda r: r.path.name, reverse=True)
-    return tuple(chosen[: DASHBOARD_MAX_PCS - 1]), tuple(unreadable)
+    return tuple(chosen), tuple(unreadable)
 
 
 def pc_key(runs: list[RunRecord]) -> Callable[[RunRecord], str]:
