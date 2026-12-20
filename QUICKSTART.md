@@ -18,6 +18,18 @@ installare, niente privilegi di amministratore. Aprire un terminale **nella cart
 
 Se PowerShell blocca gli script: `powershell -ExecutionPolicy Bypass -File .\bench.ps1 help`.
 
+### Quale livello
+
+- **standard** su ogni PC da confrontare: è il livello del confronto. Si confronta solo standard
+  con standard.
+- **quick** per un controllo veloce dello stesso PC (prima/dopo una modifica): i numeri sono
+  meno stabili, non servono a confrontare PC diversi.
+- **deep** non serve per la panoramica: misura le stesse cose più a lungo (ore, download grandi).
+  Usarlo per un problema preciso, limitato al modulo che interessa:
+  - il PC rallenta dopo minuti di lavoro (calore): `run --level deep --domains cpu,gpu`;
+  - crepitii audio rari, che compaiono dopo un po': `run --level deep --only audio.dsp_rt`;
+  - rendering 3D o AI locale grande come lavoro principale: `run --level deep --domains render,ai`.
+
 ## 2. Prima di una run
 
 - Chiudere i programmi pesanti (browser, giochi, Docker): la suite elenca chi consuma di più.

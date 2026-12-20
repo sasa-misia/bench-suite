@@ -109,8 +109,10 @@ Where: report "Cosa sistemare". Defined in: `src/benchsuite/report/guides.py`, t
 
 ### Level
 
-Depth of a run: `quick` (health check, minutes, no large downloads), `standard` (the reference
-comparison between PCs), `deep` (sustained loads, large downloads). Each includes the lower ones.
+Depth of a run: `quick` (health check of one PC, minutes, no large downloads), `standard` (the
+reference comparison between PCs), `deep` (the same measures for longer, plus sustained loads
+and large downloads: for a specific problem, limited with `--domains` or `--only`, not for an
+overview). Each includes the lower ones.
 
 Where: `--level`, run folder name. Defined in: `src/benchsuite/core/model.py` (`Level`).
 

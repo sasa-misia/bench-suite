@@ -3,6 +3,14 @@
 User-visible changes, newest first. One line per change, with its PR/MR. Internal refactors and
 changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) need no entry.
 
+## 0.2.6 — 2026-12-20
+
+- Help, README and quick guide say which level to run: `standard` on every PC to compare,
+  `quick` for a quick check of one PC (10-15 minutes, measured on four PCs), `deep` only for a
+  specific problem (slowdowns under sustained load, rare audio dropouts), limited with
+  `--domains` or `--only`. The README no longer gives standard as 20-40 minutes: no full
+  standard run has been timed yet, the plan at the start shows the estimate.
+
 ## 0.2.5 — 2026-12-20
 
 - `audio.dsp_rt` runs the same engine, written in C and built with zig, on Windows, Linux and

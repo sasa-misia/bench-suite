@@ -313,7 +313,7 @@
       "description": "bench-suite: repeatable PC benchmarks for real workloads, and diagnosis.",
       "lang": "interface language (default: the saved setting, else the system's)",
       "run": "run the benchmarks",
-      "level": "quick (minutes), standard (the comparison between PCs), deep (hours, large downloads)",
+      "level": "quick (10-15 min: a health check of this PC), standard (the comparison between PCs), deep (hours: only for a specific problem, best with --domains or --only)",
       "domains": "domains to run, e.g. cpu,audio,ai",
       "only": "exact benchmark ids, e.g. cpu.compress,storage.diskspd",
       "exclude": "domains or ids to skip",
@@ -394,7 +394,7 @@
   },
   "guide": {
     "title": "bench-suite — how well does this PC perform, and what can be fixed",
-    "start": "Quick start\n  {cmd} scan --open                    state of the PC: hardware, programs, space (2-3 min)\n  {cmd} run --level quick --open       quick check of every module (about 12 min)\n  {cmd} run --level standard --open    the comparison between PCs (longer, downloads the tools)\n  {cmd} compare previous latest --open what changed between the last two runs\n\n  Before a run: close heavy programs, plug in the power supply, do not use the PC and do not\n  let it go to sleep. --open shows the report in the browser at the end.",
+    "start": "Quick start\n  {cmd} scan --open                    state of the PC: hardware, programs, space (2-3 min)\n  {cmd} run --level quick --open       quick check of every module (10-15 min)\n  {cmd} run --level standard --open    the comparison between PCs (longer, downloads the tools)\n  {cmd} run --level deep --only <id>   only for a specific problem, hours (QUICKSTART.md)\n  {cmd} compare previous latest --open what changed between the last two runs\n\n  Before a run: close heavy programs, plug in the power supply, do not use the PC and do not\n  let it go to sleep. --open shows the report in the browser at the end.",
     "commands": "Commands",
     "modules": "Modules (for --domains and --exclude)",
     "more": "More help\n  {cmd} help audio            the tests of a module\n  {cmd} help audio.dsp_rt     what a test measures, its duration, what it downloads\n  {cmd} help run              all the options of a command\n  {cmd} list                  every test, with the downloads it needs\n  --lang it | en              language, on any command",

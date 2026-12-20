@@ -39,9 +39,9 @@ Oppure doppio clic su `bench.cmd` (esegue il livello standard e apre il report).
 
 | Comando | Cosa fa |
 | --- | --- |
-| `run --level quick` | controllo di salute in pochi minuti, senza download grandi |
-| `run --level standard` | il confronto di riferimento tra PC (20–40 minuti) |
-| `run --level deep` | carichi sostenuti e download grandi (Blender, LLM 8B): un'ora o più |
+| `run --level quick` | controllo di salute di questo PC in 10–15 minuti, senza download grandi; numeri troppo instabili per confrontare PC diversi |
+| `run --level standard` | il confronto di riferimento tra PC: il livello da usare su ogni PC (la durata stimata è nel piano all'avvio) |
+| `run --level deep` | le stesse misure, più lunghe, e download grandi (Blender, LLM 8B): ore. Solo per un problema preciso, con `--domains` o `--only` (vedi la [guida rapida](QUICKSTART.md#quale-livello)) |
 | `run --domains audio,cpu` | solo alcuni domini; `--only id1,id2` singoli benchmark; `--exclude` |
 | `run --label "dopo-bios"` | etichetta nel nome della cartella dei risultati |
 | `run --drive D` | unità su cui fare i test di archiviazione |

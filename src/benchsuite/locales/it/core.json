@@ -313,7 +313,7 @@
       "description": "bench-suite: benchmark ripetibili del PC su carichi reali, e diagnosi.",
       "lang": "lingua dell'interfaccia (predefinita: l'impostazione salvata, altrimenti quella di sistema)",
       "run": "esegue i benchmark",
-      "level": "quick (minuti), standard (il confronto tra PC), deep (ore, download grandi)",
+      "level": "quick (10-15 min: controllo di salute di questo PC), standard (il confronto tra PC), deep (ore: solo per un problema preciso, meglio con --domains o --only)",
       "domains": "domini da eseguire, es. cpu,audio,ai",
       "only": "id esatti dei benchmark, es. cpu.compress,storage.diskspd",
       "exclude": "domini o id da saltare",
@@ -394,7 +394,7 @@
   },
   "guide": {
     "title": "bench-suite — quanto vale questo PC, e cosa si può sistemare",
-    "start": "Guida rapida\n  {cmd} scan --open                    stato del PC: hardware, programmi, spazio (2-3 min)\n  {cmd} run --level quick --open       controllo rapido di tutti i moduli (circa 12 min)\n  {cmd} run --level standard --open    il confronto tra PC (più lungo, scarica gli strumenti)\n  {cmd} compare previous latest --open cosa è cambiato tra le ultime due run\n\n  Prima di una run: chiudere i programmi pesanti, collegare l'alimentatore, non usare il PC e\n  non lasciarlo andare in sospensione. --open mostra il report nel browser alla fine.",
+    "start": "Guida rapida\n  {cmd} scan --open                    stato del PC: hardware, programmi, spazio (2-3 min)\n  {cmd} run --level quick --open       controllo rapido di tutti i moduli (10-15 min)\n  {cmd} run --level standard --open    il confronto tra PC (più lungo, scarica gli strumenti)\n  {cmd} run --level deep --only <id>   solo per un problema preciso, ore (QUICKSTART.md)\n  {cmd} compare previous latest --open cosa è cambiato tra le ultime due run\n\n  Prima di una run: chiudere i programmi pesanti, collegare l'alimentatore, non usare il PC e\n  non lasciarlo andare in sospensione. --open mostra il report nel browser alla fine.",
     "commands": "Comandi",
     "modules": "Moduli (per --domains e --exclude)",
     "more": "Altro aiuto\n  {cmd} help audio            i test di un modulo\n  {cmd} help audio.dsp_rt     cosa misura un test, quanto dura, cosa scarica\n  {cmd} help run              tutte le opzioni di un comando\n  {cmd} list                  tutti i test, con i download necessari\n  --lang it | en              lingua, su qualsiasi comando",
