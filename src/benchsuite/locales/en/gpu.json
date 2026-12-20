@@ -11,7 +11,7 @@
   "bench": {
     "gpu.compute": {
       "title": "GPU FP32 compute and memory bandwidth",
-      "what": "WebGPU compute shaders (D3D12/Vulkan/Metal): FP32 GFLOPS with independent FMAs (the theoretical limit of shader and AI compute on the GPU) and GB/s of a copy between two buffers larger than any cache (the limit of heavy textures and geometry)."
+      "what": "WebGPU compute shaders (D3D12/Vulkan/Metal): FP32 GFLOPS with independent FMAs (the theoretical limit of shader and AI compute on the GPU) and GB/s of a copy between two buffers larger than any cache (the limit of heavy textures and geometry). Both results are checked against the CPU: a driver that skips part of the work gives a failure, not a number."
     },
     "gpu.raster": {
       "title": "Game-like rendering (1080p, 1440p, 4K)",
@@ -42,8 +42,19 @@
         "copy_bandwidth_gbs": "GPU memory bandwidth (copy)"
       },
       "note": {
-        "fma": "WebGPU/{backend}, {chains} independent vec4 chains per thread",
+        "fma": "WebGPU/{backend}, {chains} independent vec4 chains per thread, result checked against the CPU",
         "copy": "WebGPU/{backend}, {size_mb:.0f} MB buffers, read + write"
+      },
+      "fail": {
+        "wrong_fma": "the GPU returned wrong FMA results (largest relative error {error:.3g}, tolerance {tol:.3g}): the driver did not run the whole computation, so no GFLOPS figure is reported",
+        "wrong_copy": "the GPU copy returned wrong data ({wrong} of {checked} values checked differ), so no bandwidth figure is reported",
+        "timing": "the GPU worked {gpu_ms:.1f} ms but the wait measured only {wall_ms:.1f} ms: the timing is not reliable, so no figure is reported"
+      },
+      "finding": {
+        "wrong": {
+          "recommendation": "Update the GPU driver from the maker's site and run `--only gpu.compute` again; if it repeats, compare with another benchmark of the same GPU.",
+          "source": "Results checked against the CPU (tolerance in parameters/gpu.py) and GPU timestamps; a value from work the GPU did not do would be invented."
+        }
       }
     },
     "frames": {

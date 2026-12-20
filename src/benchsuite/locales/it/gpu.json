@@ -11,7 +11,7 @@
   "bench": {
     "gpu.compute": {
       "title": "Calcolo FP32 e banda memoria della GPU",
-      "what": "Shader di calcolo WebGPU (D3D12/Vulkan/Metal): GFLOPS FP32 con FMA indipendenti (il limite teorico del calcolo di shader e AI su GPU) e GB/s di una copia tra due buffer più grandi di ogni cache (il limite di texture e geometria pesanti)."
+      "what": "Shader di calcolo WebGPU (D3D12/Vulkan/Metal): GFLOPS FP32 con FMA indipendenti (il limite teorico del calcolo di shader e AI su GPU) e GB/s di una copia tra due buffer più grandi di ogni cache (il limite di texture e geometria pesanti). Entrambi i risultati sono verificati con la CPU: un driver che salta parte del lavoro dà un errore, non un numero."
     },
     "gpu.raster": {
       "title": "Render in stile gioco (1080p, 1440p, 4K)",
@@ -42,8 +42,19 @@
         "copy_bandwidth_gbs": "Banda memoria GPU (copia)"
       },
       "note": {
-        "fma": "WebGPU/{backend}, {chains} catene vec4 indipendenti per thread",
+        "fma": "WebGPU/{backend}, {chains} catene vec4 indipendenti per thread, risultato verificato con la CPU",
         "copy": "WebGPU/{backend}, buffer da {size_mb:.0f} MB, lettura + scrittura"
+      },
+      "fail": {
+        "wrong_fma": "la GPU ha restituito risultati FMA sbagliati (errore relativo massimo {error:.3g}, tolleranza {tol:.3g}): il driver non ha eseguito tutto il calcolo, quindi nessun valore di GFLOPS",
+        "wrong_copy": "la copia sulla GPU ha restituito dati sbagliati ({wrong} valori diversi su {checked} controllati), quindi nessun valore di banda",
+        "timing": "la GPU ha lavorato {gpu_ms:.1f} ms ma l'attesa ne ha misurati solo {wall_ms:.1f}: il tempo non è affidabile, quindi nessun valore"
+      },
+      "finding": {
+        "wrong": {
+          "recommendation": "Aggiorna il driver della GPU dal sito del produttore e ripeti `--only gpu.compute`; se si ripete, confronta con un altro benchmark della stessa GPU.",
+          "source": "Risultati verificati con la CPU (tolleranza in parameters/gpu.py) e con i timestamp della GPU; un valore da lavoro che la GPU non ha fatto sarebbe inventato."
+        }
       }
     },
     "frames": {

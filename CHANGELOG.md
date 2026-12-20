@@ -21,6 +21,13 @@ changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) ne
 - The audio score of a PC comes only from `audio.dsp_rt`. `audio.device_stream` runs only on a
   device named with `--audio-device`, uses its ASIO driver when it has one, is compared only on
   the same device and counts in no score; the same for `audio.loopback`.
+## 0.2.4 — 2026-12-20
+
+- `gpu.compute` checks its results against the CPU and its timing against the GPU's own
+  timestamps: a measure that fails a check is left out with a finding saying why, not shown as
+  a number. A Radeon 780M had shown 12 and 24 TFLOPS, two to three times its theoretical
+  maximum. Both kernels changed (independent FMA chains, a copy of real data instead of zeros),
+  so older `gpu.compute` results are not compared with new ones.
 - Tests no longer depend on whether the PC running them is on battery.
 
 ## 0.2.3 — 2026-12-15
