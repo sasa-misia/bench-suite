@@ -35,7 +35,8 @@ released. A fact not verified says so.
 | PORT-02 | ffmpeg for Linux/macOS (BtbN tar.xz builds) so `render.video_encode` is portable | idea | `tar.xz` now supported by core.fetch |
 | PORT-03 | Localised Windows: English perf-counter names in `audio.dsp_rt` (PDH English API) | idea | untested on non-English Windows |
 | AUD-01 | Per-driver DPC/ISR latency via ETW (LatencyMon-like) | idea | today only % DPC/interrupt time per core |
-| AUD-02 | ASIO path for `audio.device_stream` (PortAudio with ASIO SDK) | idea | WASAPI exclusive used today |
+| AUD-02 | ASIO path for `audio.device_stream` (PortAudio with ASIO SDK) | done | the ASIO build of the sounddevice wheel, first choice on Windows (0.2.5) |
+| AUD-04 | Verify `audio.dsp_rt` on a real Linux PC and Mac: real-time grant, timer, driver time; compare a dual-boot PC's numbers across systems | planned | compiled for both, run only on Windows; PORT-01 |
 | AI-01 | `ai.whisper` (whisper.cpp speech-to-text) and image generation | idea | |
 | AI-02 | `ai.llm` at quick when the model is already installed | idea | needs "optional tools" in the core |
 | CPU-01 | x64 7-Zip on Windows (7za from the extra package) | idea | 7zr.exe is a 32-bit build |
@@ -45,7 +46,7 @@ released. A fact not verified says so.
 | SYS-01 | Detect audio interface and other devices on the same USB hub, Wi-Fi power saving and roaming options, antivirus exclusions | idea | gaps found reviewing two hand-made audio guides |
 | UX-01 | Office/browser responsiveness domain | idea | |
 | I18N-01 | Translate argparse's built-in messages ("usage:", "error:") | idea | gettext domain of argparse |
-| AUD-03 | DSP load still drifts on hybrid laptop CPUs under background load (median ~40%, mean up to 53%) | partial | feedback loop in AudioRtProbe; the off-target finding reports it |
+| AUD-03 | DSP load still drifts on hybrid laptop CPUs under background load (median ~40%, mean up to 53%) | partial | feedback loop in the audio engine (`native/portable/audiort.c`); the off-target finding reports it |
 
 ## Open questions
 

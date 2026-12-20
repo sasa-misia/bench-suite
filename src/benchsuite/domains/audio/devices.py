@@ -8,6 +8,7 @@ native API of each OS. The chosen API, mode and any rejected mode are recorded i
 from __future__ import annotations
 
 import importlib
+import os
 import sys
 from dataclasses import dataclass
 from types import ModuleType
@@ -50,7 +51,12 @@ class Mode:
 
 def load_sounddevice() -> ModuleType:
     """The sounddevice module; BenchUnsupported with the fix when it or PortAudio is missing.
-    The Windows and macOS wheels bundle PortAudio; on Linux it is a system library."""
+    The Windows and macOS wheels bundle PortAudio; on Linux it is a system library. On Windows
+    the wheel's ASIO build is chosen (SD_ENABLE_ASIO, read by sounddevice at import, set
+    only while importing it), so the ASIO driver of an interface is used, as a DAW would."""
+    asio = sys.platform == "win32" and "SD_ENABLE_ASIO" not in os.environ
+    if asio:
+        os.environ["SD_ENABLE_ASIO"] = "1"
     try:
         return importlib.import_module("sounddevice")
     except OSError as exc:  # sounddevice raises OSError when the PortAudio library is missing
@@ -64,6 +70,9 @@ def load_sounddevice() -> ModuleType:
         raise BenchUnsupported(
             T("audio.devices.unsupported.no_sounddevice", error=str(exc))
         ) from exc
+    finally:
+        if asio:
+            del os.environ["SD_ENABLE_ASIO"]  # child processes keep the user's environment
 
 
 def _rank(host_api: str) -> int:

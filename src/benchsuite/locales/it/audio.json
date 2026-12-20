@@ -7,8 +7,8 @@
   },
   "bench": {
     "audio.dsp_rt": {
-      "title": "Motore audio real-time (MMCSS, buffer 32-1024)",
-      "what": "Simula il motore audio di un DAW: thread MMCSS 'Pro Audio' risvegliato da un timer ad alta risoluzione a ogni buffer (48 kHz), con un carico DSP mantenuto a una quota fissa del buffer; misura scadenze mancate e p99/p99,9/massimo del tempo di completamento per buffer da 32 a 1024 campioni, quante tracce DSP parallele restano entro l'80% del buffer a 64/128/256 campioni, il jitter dei risvegli e il tempo DPC/ISR per core."
+      "title": "Motore audio real-time (buffer 32-1024)",
+      "what": "Simula il motore audio di un DAW con lo stesso codice su Windows, Linux e macOS: un thread real-time (Windows MMCSS 'Pro Audio', Linux SCHED_FIFO, macOS time constraint, come i motori audio dei sistemi) risvegliato da un timer ad alta risoluzione a ogni buffer (48 kHz), con un carico DSP mantenuto a una quota fissa del buffer; misura scadenze mancate e p99/p99,9/massimo del tempo di completamento per buffer da 32 a 1024 campioni, quante tracce DSP parallele restano entro l'80% del buffer a 64/128/256 campioni, il jitter dei risvegli e il tempo dei driver su ogni core (Windows DPC/ISR, Linux softirq/IRQ; non leggibile su macOS). Nessun dispositivo audio è coinvolto, quindi i PC si possono confrontare."
     },
     "audio.device_stream": {
       "title": "Dispositivo audio reale: underrun e jitter",
@@ -78,7 +78,9 @@
       },
       "source": {
         "latency": "Lester & Boley, AES 2007: la latenza di monitoraggio diventa percepibile a 10-15 ms; a 48 kHz un buffer di 128 campioni vale 2,7 ms per direzione.",
-        "dpc": "Resplendence LatencyMon (guida 'Interpreting results') e Microsoft Learn, 'Identifying DPC/ISR issues': poche unità % di tempo DPC/ISR per core indicano un driver."
+        "dpc": "Resplendence LatencyMon (guida 'Interpreting results') e Microsoft Learn, 'Identifying DPC/ISR issues': poche unità % di tempo DPC/ISR per core indicano un driver.",
+        "dpc_linux": "Documentazione del kernel Linux, /proc/stat: tempo per CPU in interrupt hardware (irq) e softirq, in tick da 10 ms (la quota di una CPU si muove a passi di 4 punti per campione; irq è 0 sui kernel senza contabilità del tempo IRQ). Softirq conta anche rete, timer e dischi: non è la stessa grandezza del tempo DPC di Windows, quindi è mostrato senza soglia.",
+        "dpc_darwin": "Apple, 'Mach Scheduling and Thread Interfaces': i thread audio sono risvegliati con la policy time constraint; il tempo di interrupt per core non è leggibile su macOS senza diritti di amministratore, quindi non è misurato."
       },
       "fix_rt": "Piano energetico 'Prestazioni elevate' (o 'Massime prestazioni') con l'alimentatore collegato; disattiva la sospensione selettiva USB e il risparmio energetico PCIe (Link State Power Management); aggiorna chipset, scheda audio, Wi-Fi e Bluetooth (i driver Wi-Fi/BT sono la causa più comune di picchi DPC: prova a disattivarli in Gestione dispositivi e ripeti il test); usa il driver ASIO dell'interfaccia; se i picchi restano, prova a disattivare dal BIOS gli stati C profondi (C6+) e la gestione automatica della frequenza della CPU (Intel SpeedShift/EIST, AMD CPPC/Cool'n'Quiet).",
       "evidence": {
@@ -112,8 +114,33 @@
           "evidence": "AvSetMmThreadCharacteristics ha restituito NULL",
           "recommendation": "Verifica che il servizio 'Utilità di pianificazione classi multimediali' (MMCSS) sia attivo: i DAW lo usano per i thread audio.",
           "source": "Microsoft Learn, 'Multimedia Class Scheduler Service'."
+        },
+        "rt": {
+          "message": "Windows non ha accettato il thread 'Pro Audio' (MMCSS): i thread audio sono girati a priorità normale.",
+          "evidence": "{error}",
+          "recommendation": "Verifica che il servizio 'Utilità di pianificazione classi multimediali' (MMCSS) sia attivo: i DAW lo usano per i thread audio.",
+          "source": "Microsoft Learn, 'Multimedia Class Scheduler Service'."
+        },
+        "rt_linux": {
+          "message": "Linux ha rifiutato la pianificazione real-time (SCHED_FIFO) ai thread audio: sono girati a priorità normale, come non farebbe un DAW configurato per l'audio.",
+          "evidence": "{error}",
+          "recommendation": "Dai al tuo utente i diritti real-time: aggiungilo al gruppo 'audio' (o 'pipewire') con un limite rtprio in /etc/security/limits.d/, poi esci e rientra; ripeti il test.",
+          "source": "Documentazione di PipeWire module-rt e JACK: i thread audio richiedono un limite rtprio per girare in SCHED_FIFO."
+        },
+        "rt_darwin": {
+          "message": "macOS ha rifiutato la policy time constraint ai thread audio: sono girati a priorità normale.",
+          "evidence": "{error}",
+          "recommendation": "Ripeti il test; se si ripete, annota la versione di macOS nel report: i thread di Core Audio usano questa policy.",
+          "source": "Apple, Kernel Programming Guide, 'Mach Scheduling and Thread Interfaces' (THREAD_TIME_CONSTRAINT_POLICY)."
         }
-      }
+      },
+      "kind_linux": {
+        "dpc": "softirq",
+        "isr": "interrupt hardware (IRQ)"
+      },
+      "fix_rt_linux": "Usa il governor della CPU 'performance' (cpupower frequency-set -g performance) con l'alimentatore collegato; dai al tuo utente i diritti real-time (aggiungilo al gruppo 'audio' o 'pipewire' con un limite rtprio, poi esci e rientra); prova un kernel low-latency o PREEMPT_RT; aggiorna il firmware e spegni Wi-Fi/Bluetooth per vedere se i picchi spariscono; se restano, prova a disattivare dal BIOS gli stati C profondi (C6+) e la gestione automatica della frequenza della CPU.",
+      "fix_rt_darwin": "Collega l'alimentatore e disattiva la modalità Risparmio energetico; chiudi le app che usano la CPU in sottofondo; usa il driver dell'interfaccia e un buffer più grande se le scadenze mancate restano; su un Mac Intel controlla le temperature (throttling).",
+      "no_reason": "il sistema non ha dato un motivo"
     },
     "device_stream": {
       "progress": {
@@ -191,6 +218,11 @@
     "per_buffer": "Per buffer",
     "dropout_positions_ms": "Posizioni dei dropout (ms)",
     "lags_samples": "Ritardi (campioni)",
-    "latency_stdev_ms": "Deviazione standard della latenza (ms)"
+    "latency_stdev_ms": "Deviazione standard della latenza (ms)",
+    "os": "Sistema",
+    "rt_priority": "Pianificazione real-time",
+    "rt_priority_every_thread": "Real-time su ogni thread",
+    "ladder_cpu_rank_source": "Come è stato scelto il core più veloce",
+    "dpc_source": "Fonte del tempo dei driver"
   }
 }

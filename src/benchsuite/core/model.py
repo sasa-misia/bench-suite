@@ -196,6 +196,9 @@ class Benchmark:
     tools: tuple[str, ...] = ()
     needs_admin: bool = False
     opt_in: str = ""  # name of the CLI option that must be set to run it (e.g. "audio_loopback")
+    # False: what it measures depends on a device the user chose (an audio interface), not on
+    # the PC alone; its comparisons are shown, but it stays out of the module and PC scores.
+    scored: bool = True
     est_minutes: Mapping[str, float] = field(default_factory=dict)  # by level, for the plan
     # Extra tools needed only at some levels, e.g. {"deep": ("llama-3.1-8b-q4km",)}.
     level_tools: Mapping[str, tuple[str, ...]] = field(default_factory=dict)

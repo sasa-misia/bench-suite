@@ -113,14 +113,18 @@ def test_different_levels_are_not_scored(paths: BenchPaths) -> None:
     assert got.overall is None and len(got.not_comparable) == 1
 
 
-def test_audio_on_different_devices_is_not_scored(paths: BenchPaths) -> None:
+def test_audio_devices_are_compared_only_alike_and_never_scored(paths: BenchPaths) -> None:
     item = _result("audio.device_stream", _metric("jitter", 1, Better.LOWER))
     hdmi = dataclasses.replace(item, info={"device": "LU28R55 (AMD High Definition Audio)"})
     speakers = dataclasses.replace(item, info={"device": "Speakers (Realtek(R) Audio)"})
     a, b = _run(paths, "a", "a_0_quick", hdmi), _run(paths, "b", "b_0_quick", speakers)
-    assert scores(a, b, registry.load()).domains == {}
+    assert not deltas(a, b)[0]
     c = _run(paths, "c", "c_0_quick", hdmi)
-    assert "audio" in scores(a, c, registry.load()).domains
+    assert deltas(a, c)[0]  # the same device: compared, shown
+    assert scores(a, c, registry.load()).domains == {}  # but the PC score is audio.dsp_rt only
+    engine = _result("audio.dsp_rt", _metric("misses", 1, Better.LOWER))
+    d, e = _run(paths, "d", "d_0_quick", engine, hdmi), _run(paths, "e", "e_0_quick", engine)
+    assert set(scores(d, e, registry.load()).domains) == {"audio"}
 
 
 def test_the_page_says_what_the_score_leaves_out(paths: BenchPaths) -> None:
@@ -315,7 +319,9 @@ def test_every_problem_has_a_guide() -> None:
 
 def test_guides_answer_real_findings_and_name_real_benchmarks() -> None:
     # `system.two_*` and the like are built from tuples: their checks are listed here.
+    # audio.mmcss_unavailable: stored by runs before 0.2.5, still answered.
     ids = _finding_ids() | {"system.two_wifi", "system.two_bluetooth", "system.tuning_harmful"}
+    ids |= {"audio.mmcss_unavailable"}
     benches = {b.id for b in registry.load().benchmarks}
     for guide in guides.GUIDES:
         assert set(guide.verify) <= benches, guide.id

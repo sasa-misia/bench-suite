@@ -46,9 +46,11 @@ GUIDES = (
     ),
     Guide(
         "windows_defaults",
-        ("audio.mmcss_unavailable", "system.tuning_*"),
+        # audio.mmcss_unavailable: the id of the same finding in runs before 0.2.5
+        ("audio.rt_priority_refused", "audio.mmcss_unavailable", "system.tuning_*"),
         ("system.settings", "audio.dsp_rt"),
     ),
+    Guide("linux_realtime", ("audio.rt_priority_refused",), ("audio.dsp_rt",), platforms=(LINUX,)),
     Guide("power_saving", ("system.power_saving_ac",), ("system.settings", "audio.dsp_rt")),
     Guide("pagefile", ("system.no_pagefile",), ("system.inventory",)),
     Guide(

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -13,16 +14,19 @@ from typing import Any
 import numpy as np
 import pytest
 
+from benchsuite.core import native, platform, registry, runner
+from benchsuite.core.context import Options
 from benchsuite.core.i18n import Text, render
 from benchsuite.core.model import BenchSkipped, BenchUnsupported, Level, Severity
 from benchsuite.domains.audio import devices, dsp_rt, rt_report, signals
 from benchsuite.domains.audio.device_stream import interval_jitter_us
 from benchsuite.parameters.audio import DROPOUT_TONE_HZ, LOOPBACK_MIN_PEAK_RATIO
+from benchsuite.report import guides
 from tests.helpers import make_context
 
 SAMPLES = Path(__file__).parent / "samples"
 RATE = 48_000
-PROBE_SOURCE = Path(__file__).parents[2] / "native" / "windows" / "AudioRtProbe.cs"
+PROBE_SOURCE = Path(__file__).parents[2] / "native" / "portable" / "audiort.c"
 
 
 def probe_sample() -> dict[str, Any]:
@@ -30,7 +34,7 @@ def probe_sample() -> dict[str, Any]:
     return data
 
 
-# --- AudioRtProbe report -------------------------------------------------------------------
+# --- audio real-time probe report ---------------------------------------------------------------
 
 
 def test_probe_sample_metrics() -> None:
@@ -43,7 +47,8 @@ def test_probe_sample_metrics() -> None:
 
 def test_probe_sample_findings() -> None:
     found = {f.id: f for f in rt_report.findings(probe_sample())}
-    # recorded run: misses at 32 and 64 samples, 868 µs timer p99.9, 14.9% DPC on one core
+    # recorded run (C engine, Windows, on battery): misses at 32, 64 and 128 samples, 1632 µs
+    # timer p99.9, 12.5% DPC on one core
     assert found["audio.deadline_misses"].severity is Severity.WARNING
     assert "64 samples" in render(found["audio.deadline_misses"].evidence, "en")
     assert "64 campioni" in render(found["audio.deadline_misses"].evidence, "it")
@@ -56,6 +61,7 @@ def _with_misses(misses: dict[int, int]) -> dict[str, Any]:
     for run in data["runs"]:
         for step in run["ladder"]:
             step["misses"] = misses.get(step["buffer"], 0)
+            step.update(load_avg_pct=data["load_pct"], load_p50_pct=data["load_pct"])
     data["timer"]["late_us_p999"] = 100.0
     data.pop("dpc")
     return data
@@ -83,10 +89,32 @@ def _with_load(avg: float, p50: float) -> dict[str, Any]:
     return data
 
 
-def test_recorded_v2_probe_has_no_load_metric() -> None:
-    keys = {m.key for m in rt_report.metrics(probe_sample())}
-    assert not any(k.endswith("_load_avg_pct") for k in keys)
-    assert all("load_avg_pct" not in row for row in rt_report.ladder_table(probe_sample()))
+def test_os_names_the_driver_time_and_the_advice() -> None:
+    linux = {**probe_sample(), "os": "linux"}
+    linux["rt_priority"] = {"api": "sched_fifo", "granted": False, "error": "SCHED_FIFO 88: EPERM"}
+    found = {f.id: f for f in rt_report.findings(linux)}
+    assert "audio.dpc_isr_high" in {f.id for f in rt_report.findings(probe_sample())}
+    assert "audio.dpc_isr_high" not in found  # no sourced threshold for Linux softirq time
+    assert "EPERM" in render(found["audio.rt_priority_refused"].evidence, "en")
+    windows = {**probe_sample(), "rt_priority": {"api": "mmcss_pro_audio", "granted": False}}
+    (refused,) = [f for f in rt_report.findings(windows) if f.id == "audio.rt_priority_refused"]
+    assert "no reason" in render(refused.evidence, "en")
+    assert guides.guide_for(refused.id, "windows").id == "windows_defaults"  # type: ignore[union-attr]
+    assert guides.guide_for(refused.id, "linux").id == "linux_realtime"  # type: ignore[union-attr]
+    darwin = {**probe_sample(), "os": "darwin"}
+    darwin.pop("dpc")
+    for finding in rt_report.findings(darwin):
+        for lang in ("en", "it"):
+            assert render(finding.recommendation, lang) and render(finding.source, lang)
+    linux_keys = {m.key for m in rt_report.metrics(linux)}
+    windows_keys = {m.key for m in rt_report.metrics(probe_sample())}
+    driver = {k for k in windows_keys if k.startswith(("dpc_", "isr_"))}
+    # the engine's metrics compare across systems; driver time is another quantity on Linux
+    assert linux_keys - windows_keys == {
+        k.replace("dpc_", "softirq_").replace("isr_", "irq_") for k in driver
+    }
+    assert windows_keys - linux_keys == driver
+    assert any("softirq" in render(m.title, "en") for m in rt_report.metrics(linux))
 
 
 def test_achieved_load_is_reported_and_checked() -> None:
@@ -121,9 +149,15 @@ def test_missing_portaudio_says_how_to_fix(monkeypatch: pytest.MonkeyPatch) -> N
     assert "libportaudio2" in render(reason, "en") and "libportaudio2" in render(reason, "it")
 
 
-def test_probe_args_match_the_csharp_options(tmp_path: Path) -> None:
+def test_probe_args_match_the_c_options(tmp_path: Path) -> None:
     args = dsp_rt.probe_args(make_context(tmp_path, Level.STANDARD))
-    known = set(re.findall(r'case "([a-z-]+)":', PROBE_SOURCE.read_text("utf-8")))
+    source = PROBE_SOURCE.read_text("utf-8")
+    table = source[
+        source.index("static const char *keys[]") : source.index(
+            "};", source.index("static const char *keys[]")
+        )
+    ]
+    known = set(re.findall(r'"([a-z-]+)"', table))
     passed = {a[2:] for a in args[::2]}
     assert passed == known
 
@@ -260,7 +294,76 @@ def test_missing_device_is_skipped() -> None:
 
 
 @pytest.mark.hardware
-@pytest.mark.skipif(sys.platform != "win32", reason="native probe is Windows-only")
 def test_dsp_rt_runs_here(tmp_path: Path) -> None:
-    out = dsp_rt.run(make_context(tmp_path, Level.QUICK))
+    """Needs zig in the real .bench (downloaded by any run of audio.dsp_rt)."""
+    bench = Path(__file__).parents[2] / ".bench"
+    if not (bench / "tools" / "zig").is_dir():
+        pytest.skip("zig not downloaded: run audio.dsp_rt once")
+    out = dsp_rt.run(make_context(tmp_path, Level.QUICK, bench_root=bench))
     assert "chains_128" in {m.key for m in out.metrics}
+
+
+# --- PC test vs device test -----------------------------------------------------------------
+
+
+def test_device_tests_run_only_on_a_named_device() -> None:
+
+    reg, info = registry.load(), platform.current()
+    plain = runner.plan(reg, Level.QUICK, info, Options(), domains=("audio",))
+    assert {b.id for b in plain.runnable} == {"system.inventory", "audio.dsp_rt"}
+    named = runner.plan(reg, Level.QUICK, info, Options(audio_device="MOTU"), domains=("audio",))
+    assert "audio.device_stream" in {b.id for b in named.runnable}
+    assert not any(b.scored for b in reg.benchmarks if b.id.startswith("audio.") and b.opt_in)
+
+
+def test_asio_build_is_chosen_on_windows_only_while_importing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: list[str | None] = []
+
+    def fake_import(_name: str) -> object:
+        seen.append(os.environ.get("SD_ENABLE_ASIO"))
+        return SimpleNamespace()
+
+    monkeypatch.delenv("SD_ENABLE_ASIO", raising=False)
+    monkeypatch.setattr(importlib, "import_module", fake_import)
+    monkeypatch.setattr(sys, "platform", "win32")
+    devices.load_sounddevice()
+    monkeypatch.setattr(sys, "platform", "linux")
+    devices.load_sounddevice()
+    assert seen == ["1", None] and "SD_ENABLE_ASIO" not in os.environ
+
+
+def test_editing_a_probe_header_rebuilds_the_probe(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+
+    portable = tmp_path / "native" / "portable"
+    portable.mkdir(parents=True)
+    (portable / "p.c").write_text('#include "p_util.h"\n', "utf-8")
+    header = portable / "p_util.h"
+    header.write_text("int a;\n", "utf-8")
+    monkeypatch.setattr(native, "repo_root", lambda: tmp_path)
+    before = native.portable_digest("p")
+    header.write_text("int b;\n", "utf-8")
+    assert native.portable_digest("p") != before
+
+
+def test_engine_version_follows_the_probe(tmp_path: Path) -> None:
+    source = PROBE_SOURCE.read_text("utf-8")
+    version = int(re.search(r"#define PROBE_VERSION (\d+)", source).group(1))  # type: ignore[union-attr]
+    assert probe_sample()["probe_version"] == version
+    ctx = make_context(tmp_path, Level.QUICK)
+    assert dsp_rt.workload(ctx, version, True)["engine"] == f"audiort-c-{version}"
+    # threads refused real-time scheduling are another workload, never compared with granted ones
+    assert dsp_rt.workload(ctx, version, False) != dsp_rt.workload(ctx, version, True)
+
+
+def test_probes_are_built_for_the_baseline_cpu_of_each_system() -> None:
+
+    assert native.zig_target("win32", "AMD64") == "x86_64-windows-gnu"
+    assert native.zig_target("linux", "aarch64") == "aarch64-linux-gnu"
+    assert native.zig_target("darwin", "arm64") == "aarch64-macos"
+    assert {"-target", "-ffp-contract=off"} <= set(native.c_flags())
+    with pytest.raises(BenchUnsupported):
+        native.zig_target("freebsd", "amd64")

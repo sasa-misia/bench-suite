@@ -24,9 +24,9 @@ M = macOS; "all" = portable.
 | `storage.small_files` | Q | all | sample libraries, source trees, antivirus cost | create/stat/read/delete files/s |
 | `storage.sequential` | Q | L, M | same as diskspd where DiskSpd does not exist | sequential MB/s (cache bypass stated) |
 | `storage.sustained_write` | S | W | recording, large copies, SLC cache exhaustion | first vs post-cache MB/s, GB before the drop |
-| `audio.dsp_rt` | Q | W | DAW at low buffer sizes | deadline misses per buffer size, DSP tracks at 64/128/256, DPC/ISR, timer jitter |
-| `audio.device_stream` | Q | all | the real audio driver path | underruns and callback jitter per buffer size |
-| `audio.loopback` | Q (opt-in) | all | real round-trip latency of the interface | latency ms/samples, dropouts |
+| `audio.dsp_rt` | Q | all | DAW at low buffer sizes; the PC's audio score, no device involved | deadline misses per buffer size, DSP tracks at 64/128/256, driver time per core, timer jitter |
+| `audio.device_stream` | Q (with `--audio-device`) | all | the chosen interface and its driver (ASIO first) | underruns and callback jitter per buffer size; compared only on the same device, never scored |
+| `audio.loopback` | Q (opt-in) | all | real round-trip latency of the interface | latency ms/samples, dropouts; never scored |
 | `gpu.compute` | Q | all | GPU compute, encoders, AI | FP32 GFLOPS, memory GB/s |
 | `gpu.raster` | Q | all | game-like rendering | avg fps, 1%/0.1% low, frame-time p99, stutters at 1080p (1440p/4K at S) |
 | `gpu.sustained` | D | all | long gaming sessions (throttling) | fps drop % |
@@ -53,8 +53,12 @@ M = macOS; "all" = portable.
   real engines (7-Zip, OpenBLAS, DuckDB, zig/clang, llama.cpp, Blender Cycles, ffmpeg).
 - **"Gaming performance" cannot be measured without games.** `gpu.raster` measures a game-like
   load comparably across PCs; `gpu.frametimes` measures the user's actual game with PresentMon.
-- **Audio problems on Windows are usually latency spikes, not CPU power.** `audio.dsp_rt` looks
-  at worst cases (p99.9, max, deadline misses) and DPC/ISR, not averages.
+- **Audio problems are usually latency spikes, not CPU power.** `audio.dsp_rt` looks at worst
+  cases (p99.9, max, deadline misses) and driver time, not averages.
+- **The PC and the audio interface are measured apart.** `audio.dsp_rt` runs the same engine on
+  every system with no device, so it compares PCs; the interface tests run only on a device the
+  user names and are compared only on the same device. To compare PCs with an interface too,
+  connect the same one to each PC (a reference interface).
 - **Results depend on the state of the machine** (power plan, AC/battery, antivirus, background
   apps): the report records it and `pcstate` shows what to change.
 - **More domains worth adding** (backlog in the roadmap): speech-to-text (whisper.cpp), image

@@ -125,9 +125,15 @@ def _grouped_geomean(pairs: Iterable[tuple[K, float]]) -> dict[K, float]:
 
 def score(items: Iterable[MetricDelta], reg: Registry) -> tuple[float | None, dict[str, float]]:
     """Overall and per-module scores. The state of the PC is not a performance, and the network
-    measures the connection: neither counts in the overall score."""
+    measures the connection: neither counts in the overall score. Benchmarks of a device the
+    user chose (`Benchmark.scored` False) count in no score: they say how that device behaves."""
     kinds = {d.id: d.kind for d in reg.domains}
-    used = [d for d in items if kinds.get(d.domain) not in (None, DomainKind.STATE)]
+    unscored = {b.id for b in reg.benchmarks if not b.scored}
+    used = [
+        d
+        for d in items
+        if kinds.get(d.domain) not in (None, DomainKind.STATE) and d.bench_id not in unscored
+    ]
     benches = _grouped_geomean(((d.domain, d.bench_id), d.ratio) for d in used if d.ratio)
     domains = _grouped_geomean((domain, value) for (domain, _), value in benches.items())
     scored = {d: v * REFERENCE_SCORE for d, v in domains.items()}
