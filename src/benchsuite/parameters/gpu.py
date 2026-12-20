@@ -19,6 +19,23 @@ FMA_ITERS = 1024
 FMA_CHAINS = 8
 FMA_LANES = 4
 FLOP_PER_FMA = 2
+# Every chain is its own contracting recurrence x <- x*a + (1 - a) on its 4 lanes, with
+# a = 1 - m*FMA_DECAY_STEP and m = k + chain, k = 1..FMA_DECAY_KINDS by invocation: the
+# values stay finite (fixed point 1) and have the closed form x_n = a^n (x_0 - 1) + 1, which the
+# CPU checks. Each chain contracts at its own rate, so a compiler that merges chains or drops
+# iterations changes the result by far more than the tolerance (half the iterations: over 20%
+# of the sum for every invocation; a^1024 = e^(-m/4)).
+FMA_DECAY_STEP = 2.0**-12
+FMA_DECAY_KINDS = 16
+# Tolerance of the check, relative to the expected sum: float32 rounding is at most 2^-24 of
+# |x| <= 9 per step, so 1024 steps x 8 chains add at most 4.4e-3, under 0.06% of the smallest
+# sum (8, every x_n >= 1) in the worst case (bound derived here, not measured); 0.5% leaves
+# margin for a driver that runs fma() as a multiply and an add.
+FMA_RESULT_RTOL = 0.005
+# The timed wall clock must cover the GPU's own time between the first and the last dispatch
+# (timestamp queries): a wait that returned early would show a GPU time longer than the wall
+# time. 5% covers the timestamp tick and the two clocks' rates (an assumption, stated here).
+TIMING_CHECK_TOL = 0.05
 FMA_WORKGROUPS = 4096
 # Each timed sample submits enough dispatches to last about this long (driver overhead and
 # clock ramp become negligible). Maintainer decision 2026-12-13.
@@ -27,8 +44,15 @@ COMPUTE_RUNS = {"quick": 3, "standard": 5, "deep": 10}
 # Copy kernel: reads one buffer and writes another (vec4<f32>); bytes moved = 2 x size.
 # 256 MB per buffer is far beyond any GPU cache (largest LLC/Infinity Cache: 128 MB).
 COPY_BUFFER_MB = {"quick": 256, "standard": 512, "deep": 512}
+# The copy is checked on COPY_CHECK_SLICES slices of COPY_CHECK_MB each (start, middle, end of
+# the buffer): reading back all 512 MB would double the host memory the test needs.
+COPY_CHECK_SLICES = 3
+COPY_CHECK_MB = 1
 BYTES_PER_MB = 1_000_000
 BYTES_PER_VEC4 = 16
+BYTES_PER_F32 = 4
+# float32 has a 24-bit significand: every integer below 2^24 is exact.
+F32_EXACT_INTEGERS = 1 << 24
 MAX_WORKGROUPS_PER_DIM = 65_535  # WebGPU default limit maxComputeWorkgroupsPerDimension
 
 # --- gpu.raster (game-like offscreen render loop) --------------------------------------------
