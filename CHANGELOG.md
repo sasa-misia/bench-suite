@@ -18,7 +18,7 @@ changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) ne
   reason, including tests measured on one PC only. Runs of other PCs that cannot be read are
   counted in one line, the list folded, with short paths.
 - One page, no downloads, light and dark theme, printable (folds print open). New unit
-  `MT/s` for memory speed.
+  `MT/s` for memory speed. (#10)
 
 ## 0.2.6 — 2026-12-20
 
