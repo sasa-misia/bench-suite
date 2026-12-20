@@ -79,6 +79,20 @@ def metric_spread(m: Metric) -> str:
     return text + (" " + render(T("report.unstable")) if s.unstable else "")
 
 
+def spread_short(m: Metric) -> tuple[str, str]:
+    """The spread in a few characters for a table cell, and the full sentence for its tooltip."""
+    s = m.summary
+    full = metric_spread(m)
+    if s.n < 2:
+        return render(T("report.one_sample")), full
+    if s.series:
+        return render(T("report.series_short", n=s.n)), full
+    if s.ci_low is None or s.ci_high is None or s.median == 0:
+        return "", full
+    half = max(s.median - s.ci_low, s.ci_high - s.median) / abs(s.median) * 100.0
+    return f"±{half:.1f}%", full
+
+
 def sorted_findings(findings: Sequence[Finding]) -> list[Finding]:
     return sorted(findings, key=lambda f: (SEVERITY_ORDER[f.severity], f.area, f.id))
 
@@ -105,6 +119,15 @@ def esc(text: object) -> str:
 SEVERITY_MARK = {Severity.CRITICAL: "!", Severity.WARNING: "!", Severity.INFO: "i", None: "✓"}
 
 
+def severity_mark(severity: Severity) -> str:
+    """The icon of a severity alone, its word kept for screen readers and as a tooltip."""
+    word = esc(severity_label(severity))
+    return (
+        f'<span class="sev sev-{severity.value}" title="{word}"><i aria-hidden="true">'
+        f'{SEVERITY_MARK[severity]}</i><span class="sr">{word}</span></span>'
+    )
+
+
 def severity_icon(severity: Severity | None, text: str = "") -> str:
     """Icon and word of a severity (None = nothing wrong): colour never speaks alone."""
     name = severity.value if severity else "none"
@@ -113,6 +136,35 @@ def severity_icon(severity: Severity | None, text: str = "") -> str:
     else:
         word = esc(text or (severity_label(severity) if severity else ""))
     return f'<span class="sev sev-{name}"><i aria-hidden="true">{SEVERITY_MARK[severity]}</i>{word}</span>'
+
+
+CHIP_MARK = {
+    "good": "✓", "warn": "!", "crit": "!", "info": "i", "mut": "·", "ref": "★", "up": "▲",
+    "down": "▼",
+}  # fmt: skip
+
+
+def chip(text: str, kind: str = "mut", tip: str = "") -> str:
+    """A small labelled badge: an icon and a word, so the colour never speaks alone. `kind` is
+    one of CHIP_MARK; `text` and `tip` are plain text."""
+    title = f' title="{esc(tip)}"' if tip else ""
+    return (
+        f'<span class="chip chip-{kind}"{title}><i aria-hidden="true">{CHIP_MARK[kind]}</i>'
+        f"{esc(text)}</span>"
+    )
+
+
+def fold(summary: str, body: str, css: str = "") -> str:
+    """Details the reader opens when needed (closed by default, open when printed).
+    `summary` and `body` are already-escaped HTML."""
+    cls = f' class="{css}"' if css else ""
+    return f"<details{cls}><summary>{summary}</summary><div>{body}</div></details>"
+
+
+def kv_grid(items: Sequence[tuple[str, str]]) -> str:
+    """Label/value pairs as a compact grid; plain text in, escaped here."""
+    cells = "".join(f"<div><dt>{esc(k)}</dt><dd>{esc(v)}</dd></div>" for k, v in items)
+    return f'<dl class="kv">{cells}</dl>'
 
 
 def page(title: str, body: str) -> str:

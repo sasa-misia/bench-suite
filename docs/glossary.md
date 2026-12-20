@@ -205,6 +205,10 @@ domain, then overall (120 = 20% better). Never absolute. Domains about the state
 no score; the network has one but stays out of the overall score. Tests of a device the user
 chose (`Benchmark.scored` False: the audio interface) are compared but count in no score.
 
+Each test has its own score (the geometric mean of its metric ratios), shown on its row. In the
+reports blue ▲ is better than the reference, orange ▼ worse, grey the same within the noise
+floor (`NOISE_FLOOR_PCT`, applied to the score: an assumption, a score has no CI).
+
 Where: report and comparison. Defined in: `src/benchsuite/report/score.py` ·
 See: [decision 0004](decisions/0004-relative-scores.md).
 

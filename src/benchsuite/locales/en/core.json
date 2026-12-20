@@ -40,6 +40,7 @@
     "count": "",
     "days": "days",
     "MHz": "MHz",
+    "MT/s": "MT/s",
     "C": "°C",
     "chains": "chains",
     "samples": "samples",
@@ -205,8 +206,6 @@
     "finished": "Finished",
     "interrupted": "interrupted",
     "label": "Label",
-    "ram_line": "{gb} GB",
-    "ram_modules": ", {count} modules",
     "busy": "busy machine ({cpu}% CPU before the test)",
     "on_battery": "on battery",
     "conditions": "Conditions: {notes}",
@@ -233,14 +232,15 @@
     },
     "legend": "↑ higher is better · ↓ lower is better · Spread: confidence interval of the median (confidence shown), or the p5–p95 range for series of observations; \"unstable\" = variation above the threshold, repeat the measurement. Full data in run.json, raw tool output in raw/, step-by-step log in logs/run.log.",
     "standby": "PC in standby for {seconds:.0f} s: numbers not valid for comparisons",
-    "standby_unknown": "not known whether the PC was in standby"
+    "standby_unknown": "not known whether the PC was in standby",
+    "one_sample": "1 sample",
+    "series_short": "p5–p95, {n} obs.",
+    "no_test_score": "no score: the state of the PC, a device test, or no value to compare"
   },
   "compare": {
-    "title": "Comparison: reference «{ref}»",
     "page_title": "bench-suite comparison",
     "versus": "{cand} compared with {ref}",
     "different_workload": "different workload (level or parameters)",
-    "not_comparable": "Not compared: {items}",
     "verdict": {
       "better": "{delta:+.1f}% better",
       "worse": "{delta:+.1f}% worse",
@@ -261,7 +261,21 @@
       "same": "≈ (was 0)"
     },
     "in_standby": "PC in standby during the test",
-    "different_device": "measured on a different device"
+    "different_device": "measured on a different device",
+    "only_on": "measured only on {pc}",
+    "count": {
+      "better": "{count} better",
+      "worse": "{count} worse",
+      "same": "{count} the same"
+    },
+    "most_worse": "Most worse",
+    "most_better": "Most better",
+    "not_compared": "Not compared, and why",
+    "all_metrics": "All {count} compared metrics",
+    "title_n": "Comparison of {count} runs",
+    "subtitle": "Reference (= 100): {ref} · level: {levels}",
+    "who": "The PCs compared",
+    "differences": "Differences from the reference"
   },
   "cli": {
     "error": "error: {message}",
@@ -414,22 +428,14 @@
   "dashboard": {
     "score": "Overall score",
     "score_line": "**Overall score: {score:.0f}** (100 = {name})",
-    "versus": "100 = {name}. Combines {metrics} metrics.",
+    "versus": "Against {name} = 100, over {metrics} metrics.",
     "is_reference": "This run is the reference: it counts as 100 and the others are measured against it.",
     "no_reference": "No reference for this level: values are here, scores are not. The next full run becomes one, or choose it with `config reference`.",
     "reference_missing": "The reference run {run} is gone or unreadable: choose another with `config reference`.",
     "not_scored": "No test in common with the reference.",
     "reference_busy": "Note: in the reference {count} tests started while the PC was busy.",
-    "reference_line": "reference = 100 ({name})",
-    "as_table": "Show as a table",
     "not_measured": "not measured",
-    "problems": "Problems",
     "notes": "and {count} notes",
-    "tests": "Tests completed",
-    "failed": "{count} failed",
-    "none_failed": "none failed",
-    "busy": "Tests on a busy PC",
-    "busy_note": "other programs were using the CPU",
     "by_module": "Performance by module",
     "score_legend": "100 = reference, 120 = 20% better. The Network module measures the connection and is not part of the overall score. Counters at zero, such as missed deadlines, cannot be expressed as a ratio: read them in the tables.",
     "to_fix": "What to fix",
@@ -440,13 +446,58 @@
     "undo": "To go back:",
     "verify": "To verify:",
     "sources": "Sources: {items}",
-    "this_pc": "This PC",
     "guides": "Guides to fix it",
     "only_outside_overall": "The modules in common, such as the network, are not part of the overall score: see them below.",
     "excluded": "{count} tests left out of the score: {items}.",
-    "unreadable": "{count} runs of other PCs could not be read: {items}",
+    "unreadable": "{count} runs of other PCs could not be read (older format or damaged)",
     "advice": "In short, for what was found here:",
-    "standby_note": "{count} tests with the PC in standby: numbers not valid",
-    "standby_notice": "During these tests the PC was in standby: {items}. What they report, or do not find, may come from that. Repeat them: `{cmd}`"
+    "standby_notice": "During these tests the PC was in standby: {items}. What they report, or do not find, may come from that. Repeat them: `{cmd}`",
+    "how_to_read": "How the score is computed",
+    "excluded_short": "{count} tests left out",
+    "reference_busy_short": "reference busy in {count} tests",
+    "left_out": "{count} other PCs not shown: compare them with the compare command."
+  },
+  "pc": {
+    "modules": "{count} modules",
+    "power": {
+      "ac": "on mains power",
+      "battery": "on battery",
+      "mixed": "partly on battery",
+      "unknown": "no battery reported",
+      "battery_tip": "On battery many PCs slow down: numbers not comparable with runs on mains power.",
+      "ac_part": "mains in {count}/{total} tests",
+      "unknown_tip": "The system reported no battery (a desktop, or it does not say): power source not known."
+    },
+    "busy": "busy in {count}/{total} tests",
+    "busy_tip": "Other programs were using the CPU when these tests started: their numbers can be lower.",
+    "quiet": "PC idle during the tests",
+    "standby": "standby in {count} tests",
+    "failed": "{count} of {total} tests failed",
+    "no_hw": "Hardware not recorded (run without system.inventory).",
+    "tests": "{ok}/{total} tests completed",
+    "col": {
+      "pc": "PC",
+      "cpu": "CPU",
+      "gpu": "GPU",
+      "ram": "RAM",
+      "power": "Power",
+      "busy": "Busy tests",
+      "score": "Score",
+      "problems": "Main problems"
+    },
+    "quiet_part": "idle in {count}/{total} tests"
+  },
+  "matrix": {
+    "overall": "Overall",
+    "reference": "reference",
+    "this_run": "this run",
+    "aside": "Not part of the overall score",
+    "legend": "100 = the reference. Blue ▲ = better, orange ▼ = worse, grey = within ±{noise:.0f}% of 100 (the noise floor of one metric, applied to the score). 120 = 20% better. The dashed line marks 100. * = not part of the overall score (the network measures the connection, not the PC). — = not measured or not compared: the reason is in its tooltip.",
+    "not_compared": "measured, but not compared (see the reasons below)",
+    "no_overall": "no overall score: no performance test compared (the reasons are below)"
+  },
+  "problem": {
+    "evidence": "Evidence",
+    "solution": "What to do"
   }
 }

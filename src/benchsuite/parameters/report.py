@@ -17,9 +17,17 @@ LABEL_MAX_CHARS = 48
 HELP_MAX_WIDTH = 100
 HELP_NAME_WIDTH = 26
 
-# Score chart of the dashboard. PCs shown together: the validated colours stay distinguishable
-# up to four series. The axis always reaches at least this score, so the reference line (100)
-# has context; the longest bar takes this share of the width, the rest is for its number.
-DASHBOARD_MAX_PCS = 4
+# Score grid of the dashboards (one row per PC). Maintainer request 2026-12-20: every PC of the
+# studio visible at once; past this many other PCs a run report says how many it left out.
+REPORT_OTHER_PCS = 8
+# Each column's bars reach at least this score, so the reference tick (100) has context.
 CHART_MIN_SCALE = 120.0
-CHART_BAR_PCT = 88.0
+# Worst problems listed on each PC's card (the rest are in its report).
+PC_TOP_PROBLEMS = 3
+# An info value longer than this (characters) is a note: listed under "details", not inline.
+INFO_NOTE_CHARS = 60
+# Biggest differences listed per PC in a comparison, each way (worse, better).
+COMPARE_TOP_DELTAS = 3
+# Values shown on the closed row of a test, the rest when it is opened. Assumption: a benchmark
+# lists its headline metrics first (rule in docs/adding-a-benchmark.md since this change).
+TEST_ROW_METRICS = 2

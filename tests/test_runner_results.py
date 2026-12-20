@@ -121,7 +121,7 @@ def test_reports_and_comparison(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert len(items) == 1 and items[0].ratio == pytest.approx(1.5)
     assert score(items, reg) == (pytest.approx(150), {"demo": pytest.approx(150)})
     out = compare_mod.write([a, b], reg, BenchPaths(tmp_path / ".bench"))
-    assert "<span>150</span>" in out[0].read_text(encoding="utf-8")
+    assert "<b>150</b>" in out[0].read_text(encoding="utf-8")
 
 
 def test_resolve_latest_and_previous(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

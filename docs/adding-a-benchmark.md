@@ -42,6 +42,10 @@ def run(ctx: Context) -> Outcome:
   OS at a given level. Record every workload parameter (sizes, threads, dictionary, scale
   factor, resolution) in `info` under `workload` (a flat dict); `bench compare` refuses to
   compare metrics whose workload differs. A different workload is a different key.
+- **Headline first**: list the metrics a user compares first; the report shows the first two on
+  the test's closed row (`TEST_ROW_METRICS`), the rest when it is opened. In `info`, short facts
+  become a grid, texts longer than `INFO_NOTE_CHARS` (assumptions, conventions) a list, and
+  lists of flat records tables, all under the test's details.
 - **Never invent**: a value that could not be measured is absent (no metric), never 0. Raise
   `BenchUnsupported("why")` when this platform/hardware cannot run it, `BenchSkipped("why")` when a
   precondition is missing (no audio device, not enough free space). Any other exception marks the

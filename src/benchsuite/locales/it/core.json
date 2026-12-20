@@ -40,6 +40,7 @@
     "count": "",
     "days": "giorni",
     "MHz": "MHz",
+    "MT/s": "MT/s",
     "C": "°C",
     "chains": "catene",
     "samples": "campioni",
@@ -205,8 +206,6 @@
     "finished": "Fine",
     "interrupted": "interrotta",
     "label": "Etichetta",
-    "ram_line": "{gb} GB",
-    "ram_modules": ", {count} moduli",
     "busy": "sistema occupato ({cpu}% di CPU prima del test)",
     "on_battery": "a batteria",
     "conditions": "Condizioni: {notes}",
@@ -233,14 +232,15 @@
     },
     "legend": "↑ più alto è meglio · ↓ più basso è meglio · Dispersione: intervallo di confidenza della mediana (con la confidenza indicata), oppure l'intervallo p5–p95 per le serie di osservazioni; «instabile» = variabilità oltre la soglia, ripetere la misura. Dati completi in run.json, output grezzi in raw/, registro passo per passo in logs/run.log.",
     "standby": "PC in standby per {seconds:.0f} s: numeri non validi per i confronti",
-    "standby_unknown": "non si sa se il PC fosse in standby"
+    "standby_unknown": "non si sa se il PC fosse in standby",
+    "one_sample": "1 campione",
+    "series_short": "p5–p95, {n} oss.",
+    "no_test_score": "nessun punteggio: stato del PC, test di un dispositivo o nessun valore da confrontare"
   },
   "compare": {
-    "title": "Confronto: riferimento «{ref}»",
     "page_title": "Confronto bench-suite",
     "versus": "{cand} rispetto a {ref}",
     "different_workload": "carico di lavoro diverso (livello o parametri)",
-    "not_comparable": "Non confrontati: {items}",
     "verdict": {
       "better": "{delta:+.1f}% meglio",
       "worse": "{delta:+.1f}% peggio",
@@ -261,7 +261,21 @@
       "same": "≈ (era 0)"
     },
     "in_standby": "PC in standby durante il test",
-    "different_device": "misurato su un dispositivo diverso"
+    "different_device": "misurato su un dispositivo diverso",
+    "only_on": "misurato solo su {pc}",
+    "count": {
+      "better": "{count} meglio",
+      "worse": "{count} peggio",
+      "same": "{count} uguali"
+    },
+    "most_worse": "Dove va peggio",
+    "most_better": "Dove va meglio",
+    "not_compared": "Non confrontati, e perché",
+    "all_metrics": "Tutte le {count} metriche confrontate",
+    "title_n": "Confronto tra {count} run",
+    "subtitle": "Riferimento (= 100): {ref} · livello: {levels}",
+    "who": "I PC a confronto",
+    "differences": "Differenze dal riferimento"
   },
   "cli": {
     "error": "errore: {message}",
@@ -414,22 +428,14 @@
   "dashboard": {
     "score": "Punteggio complessivo",
     "score_line": "**Punteggio complessivo: {score:.0f}** (100 = {name})",
-    "versus": "100 = {name}. Combina {metrics} metriche.",
+    "versus": "Rispetto a {name} = 100, su {metrics} metriche.",
     "is_reference": "Questa run è il riferimento: vale 100 e le altre si misurano su di lei.",
     "no_reference": "Nessun riferimento per questo livello: i valori ci sono, i punteggi no. Lo diventa la prossima run completa, oppure si sceglie con `config reference`.",
     "reference_missing": "La run di riferimento {run} non c'è più o non è leggibile: sceglierne un'altra con `config reference`.",
     "not_scored": "Nessun test in comune con il riferimento.",
     "reference_busy": "Attenzione: nel riferimento {count} test sono partiti a PC occupato.",
-    "reference_line": "riferimento = 100 ({name})",
-    "as_table": "Mostra come tabella",
     "not_measured": "non misurato",
-    "problems": "Problemi",
     "notes": "e {count} osservazioni",
-    "tests": "Test riusciti",
-    "failed": "{count} falliti",
-    "none_failed": "nessuno fallito",
-    "busy": "Test a PC occupato",
-    "busy_note": "altri programmi usavano la CPU",
     "by_module": "Prestazioni per modulo",
     "score_legend": "100 = riferimento, 120 = 20% meglio. Il modulo Rete misura la connessione e non entra nel punteggio complessivo. I contatori a zero, come le scadenze mancate, non si possono esprimere come rapporto: si leggono nelle tabelle.",
     "to_fix": "Cosa sistemare",
@@ -440,13 +446,58 @@
     "undo": "Per tornare indietro:",
     "verify": "Per verificare:",
     "sources": "Fonti: {items}",
-    "this_pc": "Questo PC",
     "guides": "Guide per risolvere",
     "only_outside_overall": "I moduli in comune, come la rete, non fanno parte del punteggio complessivo: sono qui sotto.",
     "excluded": "{count} test esclusi dal punteggio: {items}.",
-    "unreadable": "{count} run di altri PC non leggibili: {items}",
+    "unreadable": "{count} run di altri PC non leggibili (formato vecchio o danneggiate)",
     "advice": "In breve, per ciò che è stato trovato qui:",
-    "standby_note": "{count} test con il PC in standby: numeri non validi",
-    "standby_notice": "Durante questi test il PC era in standby: {items}. Ciò che segnalano, o non trovano, può dipendere da questo. Ripeterli: `{cmd}`"
+    "standby_notice": "Durante questi test il PC era in standby: {items}. Ciò che segnalano, o non trovano, può dipendere da questo. Ripeterli: `{cmd}`",
+    "how_to_read": "Come si calcola il punteggio",
+    "excluded_short": "{count} test esclusi",
+    "reference_busy_short": "riferimento occupato in {count} test",
+    "left_out": "Altri {count} PC non mostrati: confrontarli con il comando compare."
+  },
+  "pc": {
+    "modules": "{count} moduli",
+    "power": {
+      "ac": "rete elettrica",
+      "battery": "a batteria",
+      "mixed": "in parte a batteria",
+      "unknown": "nessuna batteria segnalata",
+      "battery_tip": "A batteria molti PC rallentano: numeri non confrontabili con run alla rete elettrica.",
+      "ac_part": "rete elettrica in {count}/{total} test",
+      "unknown_tip": "Il sistema non ha segnalato una batteria (un fisso, o non lo dice): alimentazione non nota."
+    },
+    "busy": "occupato in {count}/{total} test",
+    "busy_tip": "Altri programmi usavano la CPU quando questi test sono partiti: i loro numeri possono essere più bassi.",
+    "quiet": "PC libero durante i test",
+    "standby": "standby in {count} test",
+    "failed": "{count} test su {total} falliti",
+    "no_hw": "Hardware non registrato (run senza system.inventory).",
+    "tests": "{ok}/{total} test completati",
+    "col": {
+      "pc": "PC",
+      "cpu": "CPU",
+      "gpu": "GPU",
+      "ram": "RAM",
+      "power": "Alimentazione",
+      "busy": "Test a PC occupato",
+      "score": "Punteggio",
+      "problems": "Problemi principali"
+    },
+    "quiet_part": "libero in {count}/{total} test"
+  },
+  "matrix": {
+    "overall": "Totale",
+    "reference": "riferimento",
+    "this_run": "questa run",
+    "aside": "Non entra nel punteggio complessivo",
+    "legend": "100 = il riferimento. Blu ▲ = meglio, arancio ▼ = peggio, grigio = entro ±{noise:.0f}% da 100 (la soglia di rumore di una metrica, applicata al punteggio). 120 = 20% meglio. La linea tratteggiata segna 100. * = non entra nel totale (la rete misura la connessione, non il PC). — = non misurato o non confrontato: il motivo è nel suggerimento.",
+    "not_compared": "misurato, ma non confrontato (i motivi sono più sotto)",
+    "no_overall": "nessun punteggio complessivo: nessun test di prestazioni confrontato (i motivi sono più sotto)"
+  },
+  "problem": {
+    "evidence": "Evidenza",
+    "solution": "Cosa fare"
   }
 }

@@ -201,11 +201,11 @@ def test_a_finding_with_a_guide_keeps_its_own_advice_once(paths: BenchPaths) -> 
     assert render.to_html(run, registry.load()).count("<li>DO</li>") == 1
 
 
-def test_more_runs_than_colours_become_more_charts(paths: BenchPaths) -> None:
+def test_every_run_is_a_row_of_one_score_grid(paths: BenchPaths) -> None:
     item = _result("cpu.compress", _metric("a", 1))
     runs = [_run(paths, "pc", f"{i}_0_quick", item) for i in range(7)]
     page = compare.to_html(runs, registry.load())
-    assert "--pc5)" not in page and page.count('class="bars"') == 2
+    assert page.count('class="card matrix"') == 1 and page.count('<th scope="row">') == 7
 
 
 def test_reference_and_other_pcs(paths: BenchPaths) -> None:
@@ -221,7 +221,8 @@ def test_reference_and_other_pcs(paths: BenchPaths) -> None:
     found = peers.find(ref, paths, reg)
     assert found.reference == ref
     assert [o.meta.run_id for o in found.others] == [new.meta.run_id]
-    assert [o.meta.host for o in peers.find(old, paths, reg).others] == ["one"]
+    # The reference's PC is the reference row of the reports, never also an "other" PC.
+    assert peers.find(old, paths, reg).others == ()
     (ref.path / results.RUN_FILE).unlink()
     gone = peers.find(new, paths, reg)
     assert gone.reference is None and "2026-01-01" in gone.missing  # said, not ignored
