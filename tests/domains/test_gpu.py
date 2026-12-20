@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from benchsuite.parameters.gpu import (
     FMA_CHAINS,
     FMA_ITERS,
     FMA_LANES,
+    FMA_RESULT_RTOL,
     FMA_WORKGROUPS,
     WORKGROUP_SIZE,
 )
@@ -138,10 +140,61 @@ def test_frametimes_skips_when_game_not_running(tmp_path: Path) -> None:
 
 def test_fma_shader_has_one_fma_per_chain_per_iteration() -> None:
     code = compute.fma_shader()
-    assert len(re.findall(r"[xy]\d+ = fma\(", code)) == FMA_CHAINS
+    assert len(re.findall(r"x\d+ = fma\(", code)) == FMA_CHAINS
     assert compute.fma_flops_per_dispatch() == (
         FMA_WORKGROUPS * WORKGROUP_SIZE * FMA_ITERS * FMA_CHAINS * FMA_LANES * FLOP_PER_FMA
     )
+
+
+def _simulate_f32(invocations: int, iters: int) -> np.ndarray:
+    """The shader's recurrence step by step in float32 (multiply, round, add, round)."""
+    a = compute.fma_rates(invocations).astype(np.float32)
+    b = np.float32(1.0) - a
+    x = np.broadcast_to(compute.fma_starts().astype(np.float32), a.shape)
+    for _ in range(iters):
+        x = x * a + b
+    return x.sum(axis=1, dtype=np.float32)
+
+
+def test_fma_closed_form_matches_the_recurrence_within_the_tolerance() -> None:
+    error = compute.relative_error(_simulate_f32(32, FMA_ITERS), compute.fma_expected(32))
+    assert error < FMA_RESULT_RTOL / 10
+
+
+def test_fma_check_catches_dropped_iterations_and_chains() -> None:
+    expected = compute.fma_expected(32)
+    assert compute.relative_error(compute.fma_expected(32, FMA_ITERS // 2), expected) > (
+        FMA_RESULT_RTOL
+    )
+    one_chain_less = expected * (FMA_CHAINS - 1) / FMA_CHAINS
+    assert compute.relative_error(one_chain_less, expected) > FMA_RESULT_RTOL
+
+
+def test_fma_check_catches_merged_chains() -> None:
+    """A compiler that runs one chain (the first one's rate) on the summed starts."""
+    invocations = 32
+    a = compute.fma_rates(invocations)[:, :1, :]
+    starts = compute.fma_starts().sum(axis=0)[None, None, :]
+    merged = (a**FMA_ITERS * (starts - FMA_CHAINS) + FMA_CHAINS)[:, 0, :]
+    assert compute.relative_error(merged, compute.fma_expected(invocations)) > FMA_RESULT_RTOL
+
+
+def test_fma_check_rejects_non_finite_values() -> None:
+    got = compute.fma_expected(4)
+    got[1, 2] = np.nan
+    assert compute.relative_error(got, compute.fma_expected(4)) == math.inf
+
+
+def test_copy_check_slices_cover_start_middle_end_inside_the_buffer() -> None:
+    size = 64 * 1_000_000
+    slices = compute.check_slices(size)
+    assert len(slices) == 3 and slices[0][0] == 0
+    assert slices[-1][0] + slices[-1][1] == size // 4
+
+
+def test_copy_pattern_is_exact_and_finite() -> None:
+    values = compute.copy_pattern((1 << 24) - 2, 4)
+    assert values.tolist() == [(1 << 24) - 2, (1 << 24) - 1, 0, 1]
 
 
 def test_dispatch_grid_respects_the_dimension_limit() -> None:
@@ -171,6 +224,9 @@ def test_view_projection_puts_the_grid_centre_on_screen() -> None:
 def test_gpu_compute_runs_here(tmp_path: Path) -> None:
     out = compute.run(make_context(tmp_path, Level.QUICK))
     assert {m.key for m in out.metrics} == {"fp32_fma_gflops", "copy_bandwidth_gbs"}
+    assert out.info["checked"]["fma"]["relative_error"] <= FMA_RESULT_RTOL
+    assert out.info["checked"]["copy"]["timing_checked"] in (True, False)
+    assert not out.findings
 
 
 @pytest.mark.hardware
@@ -182,3 +238,31 @@ def test_scene_timing_methods_here(timestamps: bool) -> None:
     run = scene.render(sc, 0.0, 40)
     assert len(run.frame_ms) >= 40 and all(t > 0 for t in run.frame_ms)
     assert run.method == (scene.METHOD_TIMESTAMP if timestamps else scene.METHOD_PACING)
+
+
+class _Queue:
+    def __init__(self, data: np.ndarray) -> None:
+        self.data = data
+
+    def read_buffer(self, _buffer: object, offset: int = 0, size: int | None = None) -> bytes:
+        raw = self.data.tobytes()
+        return raw[offset : None if size is None else offset + size]
+
+
+def _gpu_returning(data: np.ndarray) -> compute.Gpu:
+    device = type("Device", (), {"queue": _Queue(data)})()
+    return compute.Gpu(wgpu=np, adapter=None, device=device, info={})
+
+
+def test_wrong_gpu_results_fail_instead_of_giving_a_number() -> None:
+    invocations = 8
+    right = compute.fma_expected(invocations).astype(np.float32)
+    assert compute.check_fma(_gpu_returning(right), None, invocations) <= FMA_RESULT_RTOL
+    with pytest.raises(compute.WrongResult):
+        compute.check_fma(_gpu_returning(right * 2), None, invocations)
+    size = 8 * 1_000_000
+    copied = compute.copy_pattern(0, size // 4)
+    compute.check_copy(_gpu_returning(copied), None, size)
+    copied[-1] += 1
+    with pytest.raises(compute.WrongResult):
+        compute.check_copy(_gpu_returning(copied), None, size)
