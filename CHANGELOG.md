@@ -3,7 +3,23 @@
 User-visible changes, newest first. One line per change, with its PR/MR. Internal refactors and
 changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) need no entry.
 
-## Unreleased
+## 0.2.7 — 2026-12-21
+
+- New test `audio.driver_latency` (Windows, quick and up, not scored): which driver runs too
+  long. A kernel trace (ETW) of every DPC and interrupt for 10/30/120 s gives, per driver, the
+  longest run and how many passed 0.5, 1 and 2 ms, and per 2 s window the longest DPC and ISR
+  (the first second after the prompt is left out). Findings name a driver above 0.5 ms with a
+  step-by-step guide, say when the slowest module only hosts other drivers (Wdf01000, ndis,
+  storport) and when the hypervisor is on (Hyper-V, VBS, WSL: compare only with PCs where it
+  is on too). A small C probe compiled on the PC, no LatencyMon to install.
+- Tests that need administrator rights ask for them with the Windows prompt, only for their
+  own step: the driver trace, the full system verification (DISM, and sfc at deep, one prompt)
+  and PresentMon when this user may not trace. Just before the prompt the terminal says that
+  bench-suite asks, which program runs, what it does and for how long, and which publisher the
+  prompt will show, read from the program's signature (“Unknown” for the probes compiled on the
+  PC). No, or no answer in 2 minutes, skips that test with the reason; the run goes on. The
+  plan at the start lists the tests that will ask.
+- New unit `/min` (events per minute).
 
 - Reports and comparisons are dashboards. At the top: the score, this PC's card (hardware,
   mains or battery, busy tests, standby, failed tests, worst problems) and every PC side by

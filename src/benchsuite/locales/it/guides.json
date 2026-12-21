@@ -311,6 +311,17 @@
         "Esci e rientra, ricontrolla `ulimit -r`, poi ripeti il test."
       ],
       "undo": "Togli l'utente dal gruppo (`sudo gpasswd -d $USER audio`) e cancella il file creato."
+    },
+    "driver_latency": {
+      "title": "Un driver che tiene occupata la CPU",
+      "why": "I driver rispondono all'hardware con brevi interventi (DPC e interrupt) che su quel core nessuno può interrompere. Un driver che ci mette troppo in una volta ritarda il thread audio, che perde il suo buffer: crepitii anche con la CPU poco carica. Il test dice quale driver è.",
+      "steps": [
+        "Leggi il driver indicato nel problema e il suo dispositivo: la raccomandazione elenca i casi tipici (rete, Wi-Fi, video, disco, USB, ACPI).",
+        "Scarica il driver più recente dal produttore del dispositivo o del PC e installalo; sui portatili aggiorna anche il BIOS.",
+        "Per conferma, disattiva quel dispositivo in Gestione dispositivi (Win+X > Gestione dispositivi > tasto destro > Disabilita dispositivo), poi ripeti il test.",
+        "Se il driver non si può aggiornare e il dispositivo non serve mentre fai musica, tienilo disattivato durante le sessioni."
+      ],
+      "undo": "In Gestione dispositivi tasto destro sul dispositivo > Abilita dispositivo; un driver installato si ripristina da Proprietà > Driver > Ripristina driver."
     }
   }
 }

@@ -116,7 +116,6 @@
       "fix_etw": "esegui bench da un terminale come amministratore, oppure aggiungi l'utente al gruppo 'Performance Log Users' (net localgroup \"Performance Log Users\" %USERNAME% /add, poi esci e rientra nella sessione)",
       "skip": {
         "not_running": "il processo {process} non è in esecuzione: avvia il gioco, entra in partita e poi lancia la cattura",
-        "no_etw": "PresentMon non può leggere gli eventi ETW: {fix}",
         "permissions": "PresentMon: permessi insufficienti ({code}): {fix}",
         "no_csv": "PresentMon non ha registrato frame: il gioco non stava presentando (in pausa, minimizzato o nel launcher?)",
         "capture": "PresentMon: {reason}"
@@ -135,7 +134,8 @@
         "pc_latency_ms": "Latenza input-display (mediana)",
         "gpu_busy_ms": "GPU occupata per frame (mediana)",
         "cpu_busy_ms": "CPU occupata per frame (mediana)"
-      }
+      },
+      "purpose": "PresentMon, che registra i frame time di {process} per {seconds:.0f} s dagli eventi di Windows stesso; non cambia nulla"
     }
   },
   "field": {

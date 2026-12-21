@@ -69,6 +69,15 @@ data, dev, ai, network). Each is a package discovered automatically.
 Where: `--domains`, report sections. Defined in: `src/benchsuite/core/registry.py` (`DomainInfo`) ·
 See: [domains](domains.md).
 
+### Driver latency (latenza dei driver)
+
+How long one driver's deferred procedure call (DPC) or interrupt handler (ISR) runs at once, per
+driver, from a kernel trace: another quantity than driver time (a share of the CPU). One run of
+more than about 0.5 ms can make audio crackle at small buffers.
+
+Where: `audio.driver_latency`. Defined in: `native/windows/etwdpc.c`,
+`src/benchsuite/domains/audio/driver_latency.py`.
+
 ### Driver time (tempo dei driver)
 
 Share of a CPU spent in interrupt handlers and in the work they defer: Windows ISR and DPC time,
@@ -77,6 +86,16 @@ has its own metric keys and no threshold). Long bursts of it delay audio callbac
 
 Where: `audio.dsp_rt` metrics and findings. Defined in: `native/portable/audiort_sampler.h`,
 `src/benchsuite/domains/audio/rt_report.py`.
+
+## E
+
+### Elevation (richiesta di amministratore)
+
+A test that needs administrator rights for one step (`Benchmark.asks_admin`) asks for them with
+the Windows prompt (UAC) for that program only; the terminal first says which program and what
+it does. No or no answer skips the test with the reason. Never clicked by an agent.
+
+Where: plan at the start, progress lines. Defined in: `src/benchsuite/core/elevate.py`.
 
 ## F
 

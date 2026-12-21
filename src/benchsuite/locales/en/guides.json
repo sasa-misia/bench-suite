@@ -311,6 +311,17 @@
         "Sign out and back in, check `ulimit -r` again, then repeat the test."
       ],
       "undo": "Remove the user from the group (`sudo gpasswd -d $USER audio`) and delete the file you created."
+    },
+    "driver_latency": {
+      "title": "A driver that holds the CPU",
+      "why": "Drivers answer the hardware in short bursts (DPCs and interrupts) that nothing can interrupt on that core. One driver that takes too long at once delays the audio thread, which then misses its buffer: crackles even with a lightly loaded CPU. The test names the driver.",
+      "steps": [
+        "Read the driver named in the problem and its device: the recommendation lists the usual ones (network, Wi-Fi, graphics, disk, USB, ACPI).",
+        "Download the latest driver from the maker of the device or of the PC and install it; for laptops also update the BIOS.",
+        "To confirm, disable that device in Device Manager (Win+X > Device Manager > right click > Disable device), then repeat the test.",
+        "If the driver cannot be updated and the device is not needed while making music, keep it disabled during sessions."
+      ],
+      "undo": "In Device Manager right click the device > Enable device; an installed driver can be rolled back from its Properties > Driver > Roll Back Driver."
     }
   }
 }

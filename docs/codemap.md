@@ -38,6 +38,7 @@ Add a row whenever a shared building block appears.
 | Digital signature of files (Windows) | `core/signatures.py` (`read`) |
 | Arrays and module path of Windows PowerShell | `core/proc.py` (`as_list`, `windows_powershell_env`) |
 | Compile a portable C probe | `core/native.py` (`build_c`, zig as an `os_tools` entry of the benchmark) |
+| Run one program as administrator (Windows prompt), read its JSON | `core/elevate.py` (`run_as_admin`, `run_json_as_admin`) |
 
 ## Hot spots (touched by most changes)
 

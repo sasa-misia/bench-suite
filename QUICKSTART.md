@@ -5,7 +5,10 @@ Lo stesso contenuto, sempre aggiornato, è nel terminale: `.\bench.ps1 help`.
 ## 1. Avviare
 
 Serve solo la cartella del progetto e, la prima volta, la connessione a Internet. Niente da
-installare, niente privilegi di amministratore. Aprire un terminale **nella cartella del progetto**.
+installare, niente privilegi di amministratore: i pochi test che ne hanno bisogno (verifica del
+sistema, latenza dei driver) li chiedono con la finestra di Windows solo per il loro passo, e il
+terminale dice subito prima quale programma parte e cosa fa; rispondere No salta solo quel test.
+Aprire un terminale **nella cartella del progetto**.
 
 | Voglio… | Windows | Linux / macOS |
 | --- | --- | --- |

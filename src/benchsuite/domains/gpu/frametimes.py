@@ -1,7 +1,8 @@
 """gpu.frametimes (opt-in): frame times of a game the user is playing, captured with PresentMon.
 
 PresentMon reads the Windows ETW present events: it needs administrator rights or membership
-of the "Performance Log Users" group. Without them the benchmark is skipped with the fix.
+of the "Performance Log Users" group. Without them PresentMon alone is started with the Windows
+administrator prompt (`core.elevate`); No on the prompt skips the benchmark with the reason.
 """
 
 from __future__ import annotations
@@ -10,7 +11,7 @@ from pathlib import Path
 
 import psutil
 
-from benchsuite.core import proc
+from benchsuite.core import elevate, proc
 from benchsuite.core.context import Context
 from benchsuite.core.i18n import T
 from benchsuite.core.model import BenchSkipped, Better, Metric, Outcome
@@ -63,27 +64,40 @@ def run(ctx: Context) -> Outcome:
     name = process_name(ctx.options.game_process)
     if not _running(name):
         raise BenchSkipped(T("gpu.frametimes.skip.not_running", process=name))
-    if not _may_trace(ctx):
-        raise BenchSkipped(T("gpu.frametimes.skip.no_etw", fix=T("gpu.frametimes.fix_etw")))
     seconds = ctx.options.capture_seconds or ctx.param(CAPTURE_SECONDS)
     csv_path = ctx.raw_dir / "presentmon.csv"
     csv_path.parent.mkdir(parents=True, exist_ok=True)
     ctx.progress(T("gpu.frametimes.progress.capture", process=name, seconds=seconds))
-    result = proc.run(
-        [
+    args = [
+        "--process_name", name,
+        "--output_file", str(csv_path),
+        "--timed", str(round(seconds)),
+        "--terminate_after_timed",
+        "--no_console_stats",
+        "--session_name", PRESENTMON_SESSION,
+        "--stop_existing_session",
+    ]  # fmt: skip
+    if _may_trace(ctx):
+        _capture(ctx, args, seconds)
+    else:
+        code = elevate.run_as_admin(
             ctx.tools.path(TOOL),
-            "--process_name",
-            name,
-            "--output_file",
-            csv_path,
-            "--timed",
-            str(round(seconds)),
-            "--terminate_after_timed",
-            "--no_console_stats",
-            "--session_name",
-            PRESENTMON_SESSION,
-            "--stop_existing_session",
-        ],
+            args,
+            is_admin=False,
+            purpose=T("gpu.frametimes.purpose", process=name, seconds=seconds),
+            say=ctx.progress,
+            timeout_s=seconds + PRESENTMON_GRACE_S,
+            log_to=ctx.raw_dir / "presentmon.log",
+        )
+        if code != 0:
+            raise proc.ProcessError(f"PresentMon (as administrator) exited with {code}")
+    return outcome_from_csv(csv_path, seconds)
+
+
+def _capture(ctx: Context, args: list[str], seconds: float) -> None:
+    """PresentMon with this user's own rights (administrator or Performance Log Users)."""
+    result = proc.run(
+        [ctx.tools.path(TOOL), *args],
         timeout_s=seconds + PRESENTMON_GRACE_S,
         log_to=ctx.raw_dir / "presentmon.log",
         check=False,
@@ -100,7 +114,6 @@ def run(ctx: Context) -> Outcome:
     if result.returncode != 0:
         tail = (result.stderr or result.stdout).strip()[-ERROR_TAIL_CHARS:]
         raise proc.ProcessError(f"PresentMon exited with {result.returncode}: {tail}")
-    return outcome_from_csv(csv_path, seconds)
 
 
 def outcome_from_csv(csv_path: Path, seconds: float) -> Outcome:

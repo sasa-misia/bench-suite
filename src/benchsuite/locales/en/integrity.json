@@ -74,7 +74,6 @@
       "xinput_1_3": "XInput 1.3 (controllers, older games)"
     },
     "system_scan": {
-      "needs_admin": "needs a terminal opened as administrator",
       "no_package_manager": "needs dpkg or rpm",
       "progress": {
         "image": "scanning the Windows component store (2-10 minutes)",
@@ -87,7 +86,9 @@
       "sip_off": "System Integrity Protection is off",
       "metric": {
         "damaged": "Damaged or altered components"
-      }
+      },
+      "purpose": "the Windows component store scan (DISM /ScanHealth), a few minutes; it repairs nothing",
+      "purpose_sfc": "the Windows component store scan (DISM /ScanHealth) and the check of every protected file (sfc /verifyonly), up to half an hour; they repair nothing"
     }
   },
   "field": {

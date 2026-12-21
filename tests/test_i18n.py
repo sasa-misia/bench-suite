@@ -21,6 +21,7 @@ SRC = Path(__file__).resolve().parents[1] / "src" / "benchsuite"
 DYNAMIC_PREFIXES = (
     # audio/rt_report.py _os_key: the same key with a suffix per system
     "audio.dsp_rt.kind",
+    "audio.driver_latency.metric.",
     "audio.dsp_rt.source.dpc",
     "audio.dsp_rt.fix_rt",
     "audio.dsp_rt.finding.rt",
@@ -169,7 +170,7 @@ def test_render_and_fallbacks() -> None:
     assert render(T("common.yes"), "it") == "sì"
     assert render(T("common.yes"), "en") == "yes"
     assert render("data stays verbatim", "it") == "data stays verbatim"
-    nested = T("runner.tool_problem", tool="x", problem=T("runner.needs_admin"))
+    nested = T("runner.tool_problem", tool="x", problem=T("runner.admin_declined"))
     assert "amministratore" in render(nested, "it")
     with pytest.raises(i18n.CatalogError):
         render(T("no.such.key"), "en")
@@ -195,5 +196,5 @@ def test_language_resolution(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
 
 
 def test_texts_survive_a_json_round_trip() -> None:
-    text = T("runner.tool_problem", tool="7zip", problem=T("runner.needs_admin"))
+    text = T("runner.tool_problem", tool="7zip", problem=T("runner.admin_declined"))
     assert i18n.from_json(i18n.to_json(text)) == text

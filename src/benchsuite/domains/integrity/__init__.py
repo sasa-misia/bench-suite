@@ -31,6 +31,7 @@ BENCHMARKS = [
         domain="integrity",
         min_level=Level.STANDARD,
         run=system_scan.run,
+        asks_admin=True,  # Windows: DISM and sfc, started with the administrator prompt
         est_minutes={"standard": 8.0, "deep": 25.0},
     ),
 ]

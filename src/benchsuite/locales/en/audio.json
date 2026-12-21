@@ -17,6 +17,10 @@
     "audio.loopback": {
       "title": "Round-trip latency and dropouts (loopback cable)",
       "what": "With an output cabled to an input of the same interface: real round-trip latency (exponential sweep and correlation, repeated at least 10 times) and interruptions in a recorded continuous tone. Makes sound: only on request."
+    },
+    "audio.driver_latency": {
+      "title": "Driver latency (DPC/ISR per driver, administrator)",
+      "what": "Traces the Windows kernel for a few seconds on an idle PC (ETW, nothing installed) and measures how long each driver's deferred procedure calls (DPC) and interrupt handlers (ISR) run: the same view as LatencyMon. A single call that runs longer than a fraction of the audio buffer makes audio crackle even on a fast PC, and here the report names the driver. Needs a terminal opened as administrator; otherwise it is skipped."
     }
   },
   "audio": {
@@ -196,6 +200,41 @@
           "source": "Second-order sinusoidal predictor detector (residual above {noise_k:g}σ of the noise and above {fraction:.0%} of the amplitude)."
         }
       }
+    },
+    "driver_latency": {
+      "progress": {
+        "run": "kernel trace of DPCs and interrupts per driver ({seconds:.0f} s)"
+      },
+      "unknown_module": "(address in no loaded driver)",
+      "metric": {
+        "dpc_long": "DPCs longer than {limit:.0f} µs",
+        "isr_long": "Interrupt handlers longer than {limit:.0f} µs",
+        "dpc_window_max": "Longest DPC per {seconds:.0f} s window",
+        "isr_window_max": "Longest interrupt handler (ISR) per {seconds:.0f} s window"
+      },
+      "note": {
+        "worst": "slowest driver: {driver}, longest call {longest:.0f} µs",
+        "worst_hypervisor": "slowest driver: {driver}, longest call {longest:.0f} µs; the hypervisor is on (Hyper-V, VBS or WSL): times can include moments Windows was not running, compare only with PCs where it is also on"
+      },
+      "evidence": {
+        "driver": "{driver}: longest DPC {dpc_max:.0f} µs, longest ISR {isr_max:.0f} µs, {long} calls over the limit"
+      },
+      "finding": {
+        "slow": {
+          "message": "A driver runs too long at once and can make audio crackle: {driver}",
+          "evidence": "{items} (limit: {limit:.0f} µs per call)",
+          "recommendation": "Update that driver from the maker of the device or of the PC (not from Windows Update only), then repeat this test. To confirm the culprit, disable the device for a test in Device Manager (Wi-Fi, Bluetooth, webcam, card reader) and repeat. ACPI.sys or intelppm.sys point to BIOS and power settings; ndis.sys and Wi-Fi drivers to the network adapter; nvlddmkm.sys or amdkmdag.sys to the graphics driver; storport.sys or stornvme.sys to the disk; USBXHCI.SYS to USB devices. Wdf01000.sys, ndis.sys, storport.sys or ntoskrnl.exe run other drivers' code: disable devices one at a time to find which, or record a stack trace with Windows Performance Recorder.",
+          "source": "Threshold {limit:.0f} µs: about 40% of a 64-sample buffer at 48 kHz (1333 µs); while a DPC or interrupt handler runs, nothing else runs on that core, the audio thread included. Microsoft's driver guidance asks for much less (DPCs under 100 µs, ISRs under 25 µs); this limit is where audio is affected.",
+          "message_host": "A driver runs too long at once and can make audio crackle: {driver}, which runs the code of the drivers it hosts (KMDF, NDIS, Storport), so the one to blame is among them"
+        },
+        "partial": {
+          "message": "The kernel trace lost some events: the slowest calls may be missing.",
+          "evidence": "lost events: {lost}, lost buffers: {buffers}, unreadable events: {invalid}",
+          "recommendation": "Repeat the test with the PC idle; if events are lost again, close programs that also trace the kernel (LatencyMon, Process Monitor, performance tools).",
+          "source": "Windows ETW: the session reports the events it could not deliver."
+        }
+      },
+      "purpose": "a kernel trace of DPCs and interrupts per driver for {seconds:.0f} s; it reads and changes nothing on the PC"
     }
   },
   "field": {

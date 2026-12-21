@@ -30,11 +30,11 @@ released. A fact not verified says so.
 | --- | --- | --- | --- |
 | BASE-01 | Clean reference runs (quick, standard) on an idle machine, numbers checked against public references | planned | the `measurement-reviewer` agent helps |
 | RUN-01 | Keep the PC awake during a run and record standby in the conditions | done | checked on Windows 11 with Modern Standby: 664 s without input, screen timeout 600 s, no standby. A real suspend (lid) and Linux/macOS not tried: PORT-01 |
-| INT-01 | `integrity.system_scan` on Windows never run: needs an administrator terminal (DISM state, sfc lines in CBS.log are tested on written samples) | planned | also dpkg/rpm and csrutil on real systems |
+| INT-01 | `integrity.system_scan` on Windows never run: now asks with the Windows prompt (0.2.7); DISM ran elevated once (standard, state read: Repairable), sfc (deep) not yet run elevated: its CBS.log lines are tested on written samples only | planned | also dpkg/rpm and csrutil on real systems |
 | PORT-01 | Run the suite on Linux and macOS; fix what breaks (storage.sequential, ping parsers, zig/7zz tar.xz, Blender cache redirect) | planned | the check runs on Linux on request (`ci` label) |
 | PORT-02 | ffmpeg for Linux/macOS (BtbN tar.xz builds) so `render.video_encode` is portable | idea | `tar.xz` now supported by core.fetch |
 | PORT-03 | Localised Windows: English perf-counter names in `audio.dsp_rt` (PDH English API) | idea | untested on non-English Windows |
-| AUD-01 | Per-driver DPC/ISR latency via ETW (LatencyMon-like) | idea | today only % DPC/interrupt time per core |
+| AUD-01 | Per-driver DPC/ISR latency via ETW (LatencyMon-like) | done | `audio.driver_latency` (0.2.7), elevated through the Windows prompt; run on one PC (Hyper-V/WSL on) |
 | AUD-02 | ASIO path for `audio.device_stream` (PortAudio with ASIO SDK) | done | the ASIO build of the sounddevice wheel, first choice on Windows (0.2.5) |
 | AUD-04 | Verify `audio.dsp_rt` on a real Linux PC and Mac: real-time grant, timer, driver time; compare a dual-boot PC's numbers across systems | planned | compiled for both, run only on Windows; PORT-01 |
 | AI-01 | `ai.whisper` (whisper.cpp speech-to-text) and image generation | idea | |

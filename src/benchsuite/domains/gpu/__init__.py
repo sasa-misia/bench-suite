@@ -36,6 +36,7 @@ BENCHMARKS = [
         platforms=frozenset({"windows"}),
         tools=("presentmon",),
         opt_in="game_process",
+        asks_admin=True,  # PresentMon, when this user may not trace ETW
         est_minutes={"quick": 1.0, "standard": 1.5, "deep": 2.5},
     ),
 ]
