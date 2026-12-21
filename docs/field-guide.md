@@ -59,8 +59,10 @@ If PowerShell refuses to run scripts, prefix every command with
 
 - The first run downloads its tools (pinned, checked, into `.bench\`): it needs Internet, and
   asks before downloads above 200 MB. Answer yes, or pass `--yes` if the user agreed.
-- The full system-file verification (`integrity.system_scan`) needs a terminal started as
-  administrator; otherwise it is skipped and says so. Ask the user before elevating.
+- A few tests (`integrity.system_scan`, `audio.driver_latency`, `gpu.frametimes` when needed)
+  ask for administrator rights with the Windows prompt, only for their own step; the terminal
+  says just before which program runs and what it does. Tell the user to answer it: you
+  cannot, and must not try. No, or no answer in 2 minutes, skips that test with the reason.
 - Compare like with like: same level, both on the power supply. `standard` is the level for
   comparing PCs; `quick` is for finding problems.
 - An antivirus (Bitdefender, for one) may block the small measuring programs the tool compiles:

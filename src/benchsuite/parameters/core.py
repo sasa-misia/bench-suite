@@ -21,6 +21,12 @@ QUIET_CPU_PCT = 10.0
 QUIET_SAMPLE_S = 1.0
 QUIET_MAX_WAIT_S = {"quick": 5.0, "standard": 20.0, "deep": 60.0}
 
+# How long a probe started with "run as administrator" may wait for the user to answer the
+# Windows prompt (UAC) before the benchmark is skipped. Maintainer decision 2026-12-20.
+ELEVATION_ANSWER_S = 120.0
+# Windows error of a prompt the user answered No (ERROR_CANCELLED).
+ERROR_CANCELLED = 1223
+
 # Default timeout of an external process started by a benchmark, seconds.
 PROCESS_TIMEOUT_S = 1800.0
 

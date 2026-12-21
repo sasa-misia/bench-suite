@@ -14,11 +14,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from benchsuite.core import proc
+from benchsuite.core import elevate, proc
 from benchsuite.core.context import Context
 from benchsuite.core.i18n import T
 from benchsuite.core.model import (
-    BenchSkipped,
     BenchUnsupported,
     Better,
     Finding,
@@ -89,12 +88,33 @@ def package_files(output: str) -> PackageFiles:
 
 
 def _windows(ctx: Context) -> Outcome:
-    if not ctx.platform.is_admin:
-        raise BenchSkipped(T("integrity.system_scan.needs_admin"))
-    ctx.progress(T("integrity.system_scan.progress.image"))
-    data = proc.powershell_json(
-        repo_root() / "native" / "windows" / "integrity_image.ps1",
-        timeout_s=IMAGE_SCAN_TIMEOUT_S,
+    """One administrator prompt for both scans (core/elevate.py); sfc only at SFC_LEVELS."""
+    sfc = ctx.level.value in SFC_LEVELS
+    ctx.progress(
+        T("integrity.system_scan.progress.files" if sfc else "integrity.system_scan.progress.image")
+    )
+    if not os.environ.get("SYSTEMROOT"):
+        # It chooses the PowerShell that runs as administrator: never guessed.
+        raise RuntimeError("SYSTEMROOT is not set: cannot locate Windows PowerShell")
+    root = Path(os.environ["SYSTEMROOT"])
+    since = datetime.now().replace(microsecond=0)
+    script = repo_root() / "native" / "windows" / "integrity_image.ps1"
+    data = elevate.run_json_as_admin(
+        root / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe",
+        [
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            str(script),
+            *(["-Sfc"] if sfc else []),
+        ],
+        out=ctx.raw_dir / "image.json",
+        out_flag="-Out",
+        is_admin=ctx.platform.is_admin,
+        purpose=T("integrity.system_scan.purpose_sfc" if sfc else "integrity.system_scan.purpose"),
+        say=ctx.progress,
+        timeout_s=IMAGE_SCAN_TIMEOUT_S + (SFC_TIMEOUT_S if sfc else 0),
         log_to=ctx.raw_dir / "image.log",
     )
     state = data.get("state")
@@ -106,9 +126,9 @@ def _windows(ctx: Context) -> Outcome:
         severity = Severity.WARNING if state == REPAIRABLE else Severity.CRITICAL
         findings.append(finding("component_store", severity, text, str(state), REPAIR_WINDOWS))
     damaged = 0 if state == HEALTHY else 1
-    if ctx.level.value in SFC_LEVELS:
+    if sfc:
         try:
-            problems = _sfc(ctx)
+            problems = _sfc_result(root, since)
         except (RuntimeError, OSError) as exc:
             # The result of the component store stays valid: it is reported with this failure.
             findings += not_read("integrity.system_scan", [f"sfc: {exc}"])
@@ -120,23 +140,16 @@ def _windows(ctx: Context) -> Outcome:
             findings.append(
                 finding("protected_files", Severity.CRITICAL, text, evidence, REPAIR_WINDOWS)
             )
-    return _outcome(damaged, {"component_store": state}, findings)
+    # sfc's exit code is kept as read: its result is what it wrote to CBS.log
+    return _outcome(damaged, {"component_store": state, "sfc_exit": data.get("sfc_exit")}, findings)
 
 
-def _sfc(ctx: Context) -> list[str]:
-    ctx.progress(T("integrity.system_scan.progress.files"))
-    root = Path(os.environ.get("SYSTEMROOT", "C:\\Windows"))
-    since = datetime.now().replace(microsecond=0)
-    proc.run(
-        [root / "System32" / "sfc.exe", "/verifyonly"],
-        timeout_s=SFC_TIMEOUT_S,
-        check=False,  # a non-zero exit also means "problems found": the log says which
-        log_to=ctx.raw_dir / "sfc.log",
-    )
+def _sfc_result(root: Path, since: datetime) -> list[str]:
+    """What sfc wrote to CBS.log (readable without rights) since the scan started."""
     log = (root / "Logs" / "CBS" / "CBS.log").read_text(encoding="utf-8", errors="replace")
     lines, problems = sfc_problems(log, since)
     if not lines:
-        raise RuntimeError("sfc wrote no result in CBS.log: see sfc.log in the run folder")
+        raise RuntimeError("sfc wrote no result in CBS.log: see image.log in the run folder")
     return problems
 
 

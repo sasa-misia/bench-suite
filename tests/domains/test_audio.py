@@ -310,7 +310,8 @@ def test_device_tests_run_only_on_a_named_device() -> None:
 
     reg, info = registry.load(), platform.current()
     plain = runner.plan(reg, Level.QUICK, info, Options(), domains=("audio",))
-    assert {b.id for b in plain.runnable} == {"system.inventory", "audio.dsp_rt"}
+    pc_tests = {b.id for b in plain.runnable} - {"audio.driver_latency"}  # Windows only
+    assert pc_tests == {"system.inventory", "audio.dsp_rt"}
     named = runner.plan(reg, Level.QUICK, info, Options(audio_device="MOTU"), domains=("audio",))
     assert "audio.device_stream" in {b.id for b in named.runnable}
     assert not any(b.scored for b in reg.benchmarks if b.id.startswith("audio.") and b.opt_in)
@@ -344,9 +345,9 @@ def test_editing_a_probe_header_rebuilds_the_probe(
     header = portable / "p_util.h"
     header.write_text("int a;\n", "utf-8")
     monkeypatch.setattr(native, "repo_root", lambda: tmp_path)
-    before = native.portable_digest("p")
+    before = native.c_digest("p")
     header.write_text("int b;\n", "utf-8")
-    assert native.portable_digest("p") != before
+    assert native.c_digest("p") != before
 
 
 def test_engine_version_follows_the_probe(tmp_path: Path) -> None:

@@ -7,8 +7,8 @@ come sistemarlo**.
 
 - **Gira su qualsiasi PC**: il launcher scarica tutto ciò che serve (uv, Python, librerie,
   strumenti, modelli) nella cartella locale `.bench/`, non tracciata. Niente installazioni di
-  sistema, niente privilegi di amministratore (con l'amministratore si abilitano alcuni controlli
-  in più).
+  sistema, niente privilegi di amministratore: i pochi test che ne hanno bisogno li chiedono con
+  la finestra di Windows, solo per il loro passo, dicendo prima nel terminale cosa fanno.
 - **Numeri oggettivi e affidabili**: ogni misura è ripetuta; il report mostra mediana,
   intervallo di confidenza e segnala le misure instabili. Prima di ogni test il runner
   aspetta che la macchina sia a riposo e registra le condizioni (carico di fondo, batteria, RAM).

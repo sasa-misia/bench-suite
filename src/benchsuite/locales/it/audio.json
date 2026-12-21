@@ -17,6 +17,10 @@
     "audio.loopback": {
       "title": "Latenza andata-ritorno e dropout (cavo di loopback)",
       "what": "Con un'uscita collegata a un ingresso della stessa interfaccia: latenza andata-ritorno reale (sweep esponenziale e correlazione, ripetuta almeno 10 volte) e interruzioni in un tono continuo registrato. Produce suono: solo su richiesta."
+    },
+    "audio.driver_latency": {
+      "title": "Latenza dei driver (DPC/ISR per driver, amministratore)",
+      "what": "Traccia il kernel di Windows per qualche secondo a PC fermo (ETW, nulla da installare) e misura quanto durano le chiamate differite (DPC) e i gestori di interrupt (ISR) di ogni driver: la stessa vista di LatencyMon. Una sola chiamata più lunga di una parte del buffer audio fa crepitare l'audio anche su un PC veloce, e qui il report dice quale driver è. Serve un terminale aperto come amministratore; altrimenti il test viene saltato."
     }
   },
   "audio": {
@@ -196,6 +200,41 @@
           "source": "Rilevatore a predittore sinusoidale del 2° ordine (residuo oltre {noise_k:g}σ del rumore e oltre il {fraction:.0%} dell'ampiezza)."
         }
       }
+    },
+    "driver_latency": {
+      "progress": {
+        "run": "traccia del kernel di DPC e interrupt per driver ({seconds:.0f} s)"
+      },
+      "unknown_module": "(indirizzo fuori da ogni driver caricato)",
+      "metric": {
+        "dpc_long": "DPC oltre {limit:.0f} µs",
+        "isr_long": "Gestori di interrupt oltre {limit:.0f} µs",
+        "dpc_window_max": "DPC più lungo per finestra di {seconds:.0f} s",
+        "isr_window_max": "Gestore di interrupt (ISR) più lungo per finestra di {seconds:.0f} s"
+      },
+      "note": {
+        "worst": "driver più lento: {driver}, chiamata più lunga {longest:.0f} µs",
+        "worst_hypervisor": "driver più lento: {driver}, chiamata più lunga {longest:.0f} µs; l'hypervisor è attivo (Hyper-V, VBS o WSL): i tempi possono includere momenti in cui Windows non girava, confronta solo con PC dove è attivo anch'esso"
+      },
+      "evidence": {
+        "driver": "{driver}: DPC più lunga {dpc_max:.0f} µs, ISR più lungo {isr_max:.0f} µs, {long} chiamate oltre il limite"
+      },
+      "finding": {
+        "slow": {
+          "message": "Un driver resta in esecuzione troppo a lungo e può far crepitare l'audio: {driver}",
+          "evidence": "{items} (limite: {limit:.0f} µs per chiamata)",
+          "recommendation": "Aggiorna quel driver dal sito del produttore del dispositivo o del PC (non solo da Windows Update), poi ripeti questo test. Per confermare il colpevole, disattiva per prova il dispositivo in Gestione dispositivi (Wi-Fi, Bluetooth, webcam, lettore di schede) e ripeti. ACPI.sys o intelppm.sys indicano BIOS e risparmio energetico; ndis.sys e i driver Wi-Fi la scheda di rete; nvlddmkm.sys o amdkmdag.sys il driver video; storport.sys o stornvme.sys il disco; USBXHCI.SYS i dispositivi USB. Wdf01000.sys, ndis.sys, storport.sys o ntoskrnl.exe eseguono il codice di altri driver: disattiva i dispositivi uno alla volta per trovare quale, o registra una traccia con Windows Performance Recorder.",
+          "source": "Soglia {limit:.0f} µs: circa il 40% di un buffer da 64 campioni a 48 kHz (1333 µs); mentre una DPC o un gestore di interrupt gira, su quel core non gira nient'altro, thread audio compreso. Le indicazioni di Microsoft per i driver chiedono molto meno (DPC sotto 100 µs, ISR sotto 25 µs); questo limite è dove l'audio ne risente.",
+          "message_host": "Un driver resta in esecuzione troppo a lungo e può far crepitare l'audio: {driver}, che esegue il codice dei driver che ospita (KMDF, NDIS, Storport), quindi il responsabile è tra questi"
+        },
+        "partial": {
+          "message": "La traccia del kernel ha perso alcuni eventi: le chiamate più lente potrebbero mancare.",
+          "evidence": "eventi persi: {lost}, buffer persi: {buffers}, eventi illeggibili: {invalid}",
+          "recommendation": "Ripeti il test a PC fermo; se perde ancora eventi, chiudi i programmi che tracciano anch'essi il kernel (LatencyMon, Process Monitor, strumenti di prestazioni).",
+          "source": "ETW di Windows: la sessione riporta gli eventi che non ha potuto consegnare."
+        }
+      },
+      "purpose": "una traccia del kernel di DPC e interrupt per driver per {seconds:.0f} s; legge e non cambia nulla sul PC"
     }
   },
   "field": {

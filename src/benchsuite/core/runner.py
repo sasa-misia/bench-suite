@@ -214,6 +214,9 @@ class Runner:
                 self.say(T("runner.kept_awake_no_screen"))
             else:
                 self.say(T("runner.kept_awake"))
+            asking = [b.title for b in the_plan.runnable if b.asks_admin]
+            if asking and not self.platform.is_admin and self.platform.os == "windows":
+                self.say(T("runner.admin_prompt_ahead", benches=asking), logging.WARNING)
             return self._run(the_plan, run_dir, now, preflight or {})
 
     def _run(
@@ -345,8 +348,6 @@ class Runner:
             missing.append(self.self_download_declined[bench.id])
         if missing:
             return _result(bench, Status.SKIPPED, T("runner.missing", items=missing))
-        if bench.needs_admin and not self.platform.is_admin:
-            return _result(bench, Status.SKIPPED, T("runner.needs_admin"))
         usage, waited = conditions.wait_quiet(QUIET_MAX_WAIT_S[self.level.value])
         cond = conditions.snapshot(usage, waited)
         self.log.info("%s conditions %s", bench.id, cond)

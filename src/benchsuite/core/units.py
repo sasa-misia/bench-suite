@@ -42,6 +42,7 @@ _UNITS: dict[str, Unit] = {
         Unit("%", 1, "percent"),
         Unit("count", 0, "count"),
         Unit("days", 1, "days"),
+        Unit("per_min", 1, "events per minute"),
         Unit("per_1k", 1, "events per 1000 occurrences (e.g. stutters per 1000 frames)"),
         Unit("MHz", 0, "megahertz"),
         Unit("MT/s", 0, "10^6 transfers per second (memory speed)"),

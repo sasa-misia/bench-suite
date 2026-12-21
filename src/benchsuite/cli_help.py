@@ -105,8 +105,8 @@ def bench_help(b: Benchmark, reg: Registry, info: PlatformInfo, store: ToolStore
             if lv.includes(b.min_level) and lv.value in b.est_minutes
         ]
         facts.append(T("guide.fact.minutes", times=times))
-    if b.needs_admin:
-        facts.append(T("runner.needs_admin"))
+    if b.asks_admin:
+        facts.append(T("runner.asks_admin"))
     if b.opt_in:
         facts.append(T("runner.needs_option", option="--" + b.opt_in.replace("_", "-")))
     for tool in dict.fromkeys(b.tools_for(Level.DEEP, info.os)):

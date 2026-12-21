@@ -13,7 +13,7 @@ M = macOS; "all" = portable.
 | `pcstate.anomalies` | Q | all (signatures and settings: W) | is something unwanted running? | programs to check with the reasons, altered Windows settings; facts, not an antivirus verdict |
 | `integrity.components` | Q | W | crashes, devices that stop working | essential files and drivers present and validly signed, volumes, PATH |
 | `integrity.libraries` | Q | W | programs that do not open | shared libraries, programs whose required libraries are missing |
-| `integrity.system_scan` | S | all (admin on W) | damaged operating system | component store, protected files (D), package files on Linux, SIP on macOS |
+| `integrity.system_scan` | S | all (asks admin on W) | damaged operating system | component store, protected files (D), package files on Linux, SIP on macOS |
 | `cpu.compress` | Q | all | archives, package installs, asset pipelines | zlib/xz MB/s on 1 and all cores, scaling |
 | `cpu.7zip` | Q | all | standard CPU rating comparable with public results | compress/decompress MIPS 1T and nT |
 | `cpu.blas` | Q | all | scientific, DSP and ML math | FP64/FP32 matmul GFLOPS 1T and nT |
@@ -30,6 +30,7 @@ M = macOS; "all" = portable.
 | `gpu.compute` | Q | all | GPU compute, encoders, AI | FP32 GFLOPS, memory GB/s |
 | `gpu.raster` | Q | all | game-like rendering | avg fps, 1%/0.1% low, frame-time p99, stutters at 1080p (1440p/4K at S) |
 | `gpu.sustained` | D | all | long gaming sessions (throttling) | fps drop % |
+| `audio.driver_latency` | Q (unscored) | W (asks admin) | which driver delays audio (what LatencyMon shows) | per driver: longest DPC and ISR, count over 0.5/1/2 ms; per 2 s window: longest DPC/ISR, long ones per minute; hypervisor on or off |
 | `gpu.frametimes` | Q (opt-in) | W | a real game the user runs | PresentMon fps, lows, stutters, latency |
 | `render.video_encode` | Q | W | video export and streaming | x264/x265/SVT-AV1 fps, hardware encoders at 4K |
 | `render.blender` | D | all | 3D rendering, comparable with opendata.blender.org | samples/min per scene, CPU and GPU |

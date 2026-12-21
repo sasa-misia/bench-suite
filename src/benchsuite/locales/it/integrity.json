@@ -74,7 +74,6 @@
       "xinput_1_3": "XInput 1.3 (controller, giochi meno recenti)"
     },
     "system_scan": {
-      "needs_admin": "richiede un terminale aperto come amministratore",
       "no_package_manager": "richiede dpkg o rpm",
       "progress": {
         "image": "analizzo l'archivio componenti di Windows (2-10 minuti)",
@@ -87,7 +86,9 @@
       "sip_off": "La protezione dell'integrità di sistema è disattivata",
       "metric": {
         "damaged": "Componenti danneggiati o alterati"
-      }
+      },
+      "purpose": "la scansione dell'archivio dei componenti di Windows (DISM /ScanHealth), qualche minuto; non ripara nulla",
+      "purpose_sfc": "la scansione dell'archivio dei componenti di Windows (DISM /ScanHealth) e il controllo di ogni file protetto (sfc /verifyonly), fino a mezz'ora; non riparano nulla"
     }
   },
   "field": {

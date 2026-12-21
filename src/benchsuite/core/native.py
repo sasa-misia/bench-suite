@@ -48,8 +48,11 @@ def run_json(exe: Path, args: list[str], *, timeout_s: float, log_to: Path | Non
         raise proc.ProcessError(f"{exe.name} printed invalid JSON: {exc}") from exc
 
 
-def portable_source(name: str) -> Path:
-    return repo_root() / "native" / "portable" / f"{name}.c"
+def c_source(name: str) -> Path:
+    """`native/portable/<name>.c` (every system) or `native/windows/<name>.c` (Windows only)."""
+    native = repo_root() / "native"
+    portable = native / "portable" / f"{name}.c"
+    return portable if portable.is_file() else native / "windows" / f"{name}.c"
 
 
 # Machine names reported by `platform.machine()` -> zig's architecture names.
@@ -74,9 +77,9 @@ def c_flags() -> list[str]:
     return ["-target", zig_target(), "-O2", "-ffp-contract=off"]
 
 
-def portable_digest(name: str) -> str:
+def c_digest(name: str) -> str:
     """Hash of `<name>.c`, its `<name>_*.h` headers (in name order) and the compiler flags."""
-    src = portable_source(name)
+    src = c_source(name)
     h = hashlib.sha256(" ".join(c_flags()).encode())
     for path in [src, *sorted(src.parent.glob(f"{name}_*.h"))]:
         h.update(path.name.encode())
@@ -84,13 +87,24 @@ def portable_digest(name: str) -> str:
     return h.hexdigest()[:12]
 
 
-def build_c(name: str, paths: BenchPaths, zig: Path, *, log_dir: Path) -> Path:
-    """Compile `native/portable/<name>.c` with `zig cc` and `c_flags()` once per source version
-    (the .c, the `<name>_*.h` headers it includes and the flags: any change rebuilds it)."""
-    src = portable_source(name)
-    digest = portable_digest(name)
+def build_c(
+    name: str,
+    paths: BenchPaths,
+    zig: Path,
+    *,
+    log_dir: Path,
+    libs: tuple[str, ...] = (),
+    exe_name: str = "",
+) -> Path:
+    """Compile `c_source(name)` with `zig cc` and `c_flags()` once per source version (the .c,
+    the `<name>_*.h` headers it includes and the flags: any change rebuilds it). `libs`: extra
+    system libraries, e.g. ("advapi32",). `exe_name`: the file name to give the program, when
+    the user sees it (the Windows administrator prompt shows it for an unsigned program)."""
+    src = c_source(name)
+    digest = c_digest(name)
     out_dir = paths.tools / "native-c" / f"{sys.platform}-{platform.machine()}" / digest
-    exe = out_dir / (f"{name}.exe" if os.name == "nt" else name)
+    stem = exe_name or name
+    exe = out_dir / (f"{stem}.exe" if os.name == "nt" else stem)
     if exe.is_file():
         return exe
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -100,7 +114,7 @@ def build_c(name: str, paths: BenchPaths, zig: Path, *, log_dir: Path) -> Path:
         "ZIG_LOCAL_CACHE_DIR": str(paths.root / "cache" / "zig-local"),
     }
     proc.run(
-        [zig, "cc", *c_flags(), "-o", exe, src, "-lm", "-lpthread"],
+        [zig, "cc", *c_flags(), "-o", exe, src, "-lm", "-lpthread", *(f"-l{lib}" for lib in libs)],
         env=env,
         log_to=log_dir / f"{name}.build.log",
     )

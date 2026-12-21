@@ -47,7 +47,8 @@
     "GB": "GB",
     "MB": "MB",
     "rows/s": "righe/s",
-    "per_1k": "ogni 1000"
+    "per_1k": "ogni 1000",
+    "per_min": "/min"
   },
   "field": {
     "name": "Nome",
@@ -168,7 +169,6 @@
   "runner": {
     "not_on_platform": "non disponibile su {os}",
     "needs_option": "richiede l'opzione {option}",
-    "needs_admin": "richiede privilegi di amministratore",
     "download_line": "{tool} {version}: {mb:,.0f} MB ({license}, {homepage})",
     "self_download_line": "{bench}: {mb:,.0f} MB scaricati dal benchmark stesso",
     "offline_no_download": "modalità offline: non scaricato",
@@ -194,7 +194,15 @@
     "kept_awake_no_screen": "Il PC resta sveglio fino alla fine; lo schermo può comunque spegnersi. Non chiudere il coperchio: sospenderebbe comunque il PC.",
     "standby_unknown": "        impossibile sapere se il PC era in standby durante questo test (dettagli in run.log)",
     "on_battery": "        a batteria: numeri più bassi che con l'alimentatore, non confrontabili",
-    "no_machine_id": "NOTA: il sistema non fornisce un identificativo di questa installazione: i risultati vanno in {folder}, una cartella che un altro PC con lo stesso nome condividerebbe. Il log della run dice perché."
+    "no_machine_id": "NOTA: il sistema non fornisce un identificativo di questa installazione: i risultati vanno in {folder}, una cartella che un altro PC con lo stesso nome condividerebbe. Il log della run dice perché.",
+    "admin_prompt_ahead": "Resta vicino al PC: {benches} possono chiedere i diritti di amministratore con la finestra di Windows, ognuno subito prima del passo che ne ha bisogno; il terminale dice quale programma parte e cosa fa. Rispondi No, o lascia senza risposta per 2 minuti, per saltare quel test.",
+    "asks_admin": "chiede i diritti di amministratore con la finestra di Windows, solo per il passo che ne ha bisogno",
+    "admin_declined": "diritti di amministratore non concessi nella finestra di Windows",
+    "admin_no_answer": "nessuna risposta alla finestra di amministratore di Windows, o la sonda non ha finito ({error})",
+    "admin_prompt_now": "Ora Windows chiederà i diritti di amministratore. È bench-suite a chiederli, solo per questo test: {program} — {purpose}. {publisher} Rispondi Sì per misurare, No per saltare il test.",
+    "admin_publisher": "La finestra mostra l'autore “{signer}”.",
+    "admin_unsigned": "La finestra mostra “Autore: Sconosciuto” perché {program} non è firmato (bench-suite compila le proprie sonde su questo PC).",
+    "admin_publisher_unread": "Non è stato possibile leggere la firma del programma ({error}), quindi qui non si sa quale autore mostrerà la finestra."
   },
   "report": {
     "title": "Report bench-suite — {name}",

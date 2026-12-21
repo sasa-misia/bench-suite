@@ -23,7 +23,8 @@ verification as of 2026-12-13:
 | `audio.dsp_rt` | C engine built with zig cc: MMCSS, high-resolution waitable timer, DPC/ISR (PDH) | same engine, not yet run: SCHED_FIFO (needs an rtprio limit), clock_nanosleep, timer slack 1 ns, softirq/irq (/proc/stat, own metrics, no threshold) | same engine, not yet run: time-constraint threads, mach_wait_until; no driver time; not pinned |
 | `audio.device_stream`, `.loopback` (only with `--audio-device` / `--audio-loopback`) | ASIO, then WASAPI | ALSA/PulseAudio via PortAudio | CoreAudio via PortAudio |
 | `gpu.*` (wgpu) | D3D12 | Vulkan | Metal |
-| `gpu.frametimes` | PresentMon | — | — |
+| `audio.driver_latency` | C probe built with zig cc: ETW system logger (DPC, interrupt), modules from NtQuerySystemInformation; asks admin | — | — |
+| `gpu.frametimes` | PresentMon (asks admin when the user may not trace) | — | — |
 | `render.video_encode` | NVENC/AMF/QSV | NVENC/QSV | VideoToolbox |
 | `ai.llm` | CPU + Vulkan builds | CPU + Vulkan builds | Metal build |
 

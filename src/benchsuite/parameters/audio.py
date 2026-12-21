@@ -88,6 +88,36 @@ TIMER_LATE_WARN_US = 500.0
 DPC_CPU_WARN_PCT = 10.0
 DPC_TOTAL_WARN_PCT = 2.0
 
+# --- audio.driver_latency (Windows, administrator: kernel trace) ---------------------------
+# Trace length per level, cut into windows of the same length at every level (the worst call
+# of a window grows with its length): each window gives one worst DPC and ISR, so the result has
+# repeated observations (quick 5, standard 15, deep 60; the probe takes up to 64). Maintainer
+# decision 2026-12-20, window fixed after the measurement review 2026-12-21.
+DRIVER_TRACE_SECONDS = {"quick": 10.0, "standard": 30.0, "deep": 120.0}
+DRIVER_WINDOW_S = 2.0
+# Seconds traced but left out before the first window: the switch back from the administrator
+# prompt's secure desktop redraws the screen (the first window had ~40% more events).
+DRIVER_SETTLE_S = 1.0
+# One DPC or ISR running longer than this stalls the audio thread on that core for as long:
+# the same budget as TIMER_LATE_WARN_US (~40% of a 64-sample buffer at 48 kHz).
+# Microsoft's driver guidance asks for far less (DPCs under 100 us, ISRs under 25 us: "well
+# behaved"); this is the limit where audio is affected, not where a driver misbehaves.
+DRIVER_EXEC_WARN_US = TIMER_LATE_WARN_US
+# Execution times counted per driver: the warning threshold, then 1 and 2 ms (a 48- and a
+# 96-sample buffer at 48 kHz, where a single call alone misses the deadline).
+DRIVER_OVER_US = (DRIVER_EXEC_WARN_US, 1000.0, 2000.0)
+# Name of the kernel trace session: ours only, so a leftover can be stopped by name.
+DRIVER_TRACE_SESSION = "bench-suite-driver-latency"
+DRIVER_TRACE_TIMEOUT_MARGIN_S = 60.0  # start, module list, stop: seconds beyond the trace
+DRIVER_TRACE_STOP_TIMEOUT_S = 30.0  # stopping a leftover session takes well under a second
+DRIVER_TABLE_ROWS = 15  # drivers kept in the result, slowest first
+# Modules that run the DPCs and interrupts of the drivers they host (KMDF, NDIS, Storport, the
+# kernel itself): the time is real, but the driver to blame is one of their clients.
+DRIVER_HOST_MODULES = frozenset(
+    {"wdf01000.sys", "ndis.sys", "storport.sys", "ataport.sys", "ntoskrnl.exe", "hal.dll"}
+)
+SECONDS_PER_MIN = 60.0
+
 # --- audio.device_stream (portable, sounddevice) -------------------------------------------
 STREAM_BUFFERS = {
     "quick": (64, 128, 256, 512),

@@ -194,7 +194,9 @@ class Benchmark:
     run: RunFn
     platforms: frozenset[str] = PLATFORMS
     tools: tuple[str, ...] = ()
-    needs_admin: bool = False
+    # Runs without administrator rights by asking Windows for them (UAC) for its probe only
+    # (core/elevate.py): the user answers the prompt; No or no answer skips it with the reason.
+    asks_admin: bool = False
     opt_in: str = ""  # name of the CLI option that must be set to run it (e.g. "audio_loopback")
     # False: what it measures depends on a device the user chose (an audio interface), not on
     # the PC alone; its comparisons are shown, but it stays out of the module and PC scores.

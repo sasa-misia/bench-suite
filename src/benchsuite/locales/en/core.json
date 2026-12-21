@@ -47,7 +47,8 @@
     "GB": "GB",
     "MB": "MB",
     "rows/s": "rows/s",
-    "per_1k": "per 1000"
+    "per_1k": "per 1000",
+    "per_min": "/min"
   },
   "field": {
     "name": "Name",
@@ -168,7 +169,6 @@
   "runner": {
     "not_on_platform": "not available on {os}",
     "needs_option": "needs the option {option}",
-    "needs_admin": "needs administrator rights",
     "download_line": "{tool} {version}: {mb:,.0f} MB ({license}, {homepage})",
     "self_download_line": "{bench}: {mb:,.0f} MB downloaded by the benchmark itself",
     "offline_no_download": "offline mode: not downloaded",
@@ -194,7 +194,15 @@
     "kept_awake_no_screen": "The PC stays awake until the end; the screen may still turn off. Do not close the lid: it would suspend the PC anyway.",
     "standby_unknown": "        cannot tell whether the PC was in standby during this test (details in run.log)",
     "on_battery": "        on battery: numbers lower than with the power supply, not comparable",
-    "no_machine_id": "NOTE: the system does not give an id of this installation: results go to {folder}, a folder that another PC with the same name would share. The run log says why."
+    "no_machine_id": "NOTE: the system does not give an id of this installation: results go to {folder}, a folder that another PC with the same name would share. The run log says why.",
+    "admin_prompt_ahead": "Stay near the PC: {benches} may ask for administrator rights with the Windows prompt, each just before the step that needs them; the terminal says which program runs and what it does. Answer No, or leave it unanswered for 2 minutes, to skip that test.",
+    "asks_admin": "asks for administrator rights with the Windows prompt, only for the step that needs them",
+    "admin_declined": "administrator rights not granted on the Windows prompt",
+    "admin_no_answer": "no answer on the Windows administrator prompt, or the probe did not finish ({error})",
+    "admin_prompt_now": "Windows will now ask for administrator rights. It is bench-suite asking, for this test only: {program} — {purpose}. {publisher} Answer Yes to measure, No to skip this test.",
+    "admin_publisher": "The prompt shows the publisher “{signer}”.",
+    "admin_unsigned": "The prompt shows “Publisher: Unknown” because {program} is not signed (bench-suite compiles its own probes on this PC).",
+    "admin_publisher_unread": "The program's signature could not be read ({error}), so the publisher shown on the prompt is not known here."
   },
   "report": {
     "title": "bench-suite report — {name}",
