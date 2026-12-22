@@ -122,6 +122,7 @@ def _macos(path: Path) -> DriveKind:
         mount = next(p for p in (path, *path.parents) if os.path.ismount(p))
         out = subprocess.run(
             ["/usr/sbin/diskutil", "info", "-plist", str(mount)],
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             timeout=DRIVE_QUERY_TIMEOUT_S,
             check=True,

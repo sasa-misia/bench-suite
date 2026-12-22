@@ -1,0 +1,167 @@
+// The window: a bar on the left with the pages and the state of the PC, one page on the right.
+import { AboutSlint, ScrollView, Spinner } from "std-widgets.slint";
+import { Theme, Tr, Words, Muted, Heading, Card, Action, Dot } from "theme.slint";
+import { Setup, SetupPage } from "setup.slint";
+import { Progress, ProgressPage } from "progress.slint";
+import { Runs, RunsPage } from "runs.slint";
+export { Theme, Tr, Setup, Progress, Runs }
+
+export global Shell {
+    in-out property <string> page: "loading";  // loading, setup, run, runs, about
+    in property <bool> ready;
+    in property <bool> has-run;
+    in property <string> pc-status;
+    in property <string> pc-title;
+    in property <string> pc-about;
+    in property <string> loading;
+    in property <string> error;
+    in property <string> version;
+    in property <string> folder;
+    in property <string> clean-result;
+    in property <string> language;
+    callback go(string);
+    callback set-language(string);
+    callback retry();
+    callback refresh();
+    callback clean();
+    callback open-home();
+}
+
+component NavItem inherits Rectangle {
+    in property <string> text;
+    in property <string> page;
+    in property <bool> enabled: true;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-item-selected: Shell.page == root.page;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { Shell.go(root.page); }
+    height: 40px;
+    border-radius: 10px;
+    opacity: enabled ? 1 : 0.4;
+    background: Shell.page == root.page ? Theme.tint : (touch.has-hover ? Theme.soft : transparent);
+    Rectangle {
+        x: 0; width: 4px; height: 20px; border-radius: 2px;
+        background: Shell.page == root.page ? Theme.brand : transparent;
+    }
+    Words { x: 16px; text: root.text; font-weight: Shell.page == root.page ? 700 : 400; }
+    touch := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { Shell.go(root.page); } }
+}
+
+component Language inherits Rectangle {
+    in property <string> code;
+    accessible-role: button;
+    accessible-label: root.code;
+    accessible-action-default => { Shell.set-language(root.code); }
+    width: 40px;
+    height: 28px;
+    border-radius: 8px;
+    background: Shell.language == root.code ? Theme.tint : transparent;
+    Muted { text: root.code == "it" ? "IT" : "EN"; font-weight: 700; color: Shell.language == root.code ? Theme.accent : Theme.mut; }
+    TouchArea { enabled: !Progress.running; mouse-cursor: pointer; clicked => { Shell.set-language(root.code); } }
+}
+
+component AboutPage inherits VerticalLayout {
+    spacing: 14px;
+    Heading { text: "bench-suite " + Shell.version; }
+    Card {
+        VerticalLayout {
+            padding: 18px;
+            spacing: 12px;
+            Words { text: Tr.t("app.about.what", Tr.lang); wrap: word-wrap; }
+            Muted { text: Tr.t("app.about.folder", Tr.lang) + "\n" + Shell.folder; wrap: word-wrap; font-size: 13px; }
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: start;
+                Action { text: Tr.t("app.about.open_folder", Tr.lang); clicked => { Shell.open-home(); } }
+                Action { text: Tr.t("app.about.clean", Tr.lang); enabled: !Progress.running; clicked => { Shell.clean(); } }
+            }
+            if Shell.clean-result != "": Muted { text: Shell.clean-result; wrap: word-wrap; }
+        }
+    }
+    HorizontalLayout { alignment: start; AboutSlint { width: 220px; height: 110px; } }
+    Rectangle { vertical-stretch: 1; }
+}
+
+component LoadingPage inherits VerticalLayout {
+    alignment: center;
+    spacing: 16px;
+    if Shell.error == "": HorizontalLayout { alignment: center; Spinner { indeterminate: true; } }
+    Words {
+        text: Shell.error == "" ? Tr.t("app.loading.title", Tr.lang) : Tr.t("app.loading.failed", Tr.lang);
+        font-size: 18px; font-weight: 700; horizontal-alignment: center; wrap: word-wrap;
+    }
+    Muted {
+        text: Shell.error == "" ? Shell.loading : Shell.error;
+        horizontal-alignment: center; wrap: word-wrap; font-size: 13px;
+    }
+    if Shell.error != "": HorizontalLayout { alignment: center; Action { primary: true; text: Tr.t("app.loading.retry", Tr.lang); clicked => { Shell.retry(); } } }
+}
+
+export component App inherits Window {
+    title: "bench-suite";
+    icon: @image-url("icon.png");
+    preferred-width: 1120px;
+    preferred-height: 760px;
+    min-width: 860px;
+    min-height: 540px;
+    background: Theme.page;
+    default-font-family: "Segoe UI";
+    HorizontalLayout {
+        Rectangle {
+            width: 212px;
+            background: Theme.card;
+            Rectangle { x: parent.width - 1px; width: 1px; background: Theme.line; }
+            VerticalLayout {
+                padding: 14px;
+                spacing: 6px;
+                HorizontalLayout {
+                    padding: 6px;
+                    padding-bottom: 14px;
+                    spacing: 10px;
+                    Image { source: @image-url("icon.png"); width: 30px; height: 30px; }
+                    Words { text: "bench-suite"; font-size: 17px; font-weight: 700; }
+                }
+                NavItem { page: "setup"; text: Tr.t("app.nav.setup", Tr.lang); enabled: Shell.ready; }
+                NavItem { page: "run"; text: Tr.t("app.nav.run", Tr.lang); enabled: Shell.has-run; }
+                NavItem { page: "runs"; text: Tr.t("app.nav.runs", Tr.lang); enabled: Shell.ready && !Progress.running; } // reading them would load the CPU
+                NavItem { page: "about"; text: Tr.t("app.nav.about", Tr.lang); enabled: Shell.ready; }
+                Rectangle { vertical-stretch: 1; }
+                if Shell.ready: Rectangle {
+                    border-radius: 10px;
+                    background: Theme.soft;
+                    accessible-role: button;
+                    accessible-label: Shell.pc-title + ". " + Shell.pc-about;
+                    accessible-action-default => { if (!Progress.running) { Shell.refresh(); } }
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 4px;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            VerticalLayout { alignment: center; Dot { status: Shell.pc-status; } }
+                            Words { text: Shell.pc-title; font-weight: 600; font-size: 13px; wrap: word-wrap; horizontal-stretch: 1; }
+                        }
+                        if Shell.pc-about != "": Muted { text: Shell.pc-about; wrap: word-wrap; }
+                    }
+                    TouchArea { enabled: !Progress.running; mouse-cursor: pointer; clicked => { Shell.refresh(); } }
+                }
+                HorizontalLayout {
+                    spacing: 4px;
+                    padding-top: 6px;
+                    Language { code: "it"; }
+                    Language { code: "en"; }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+            }
+        }
+        VerticalLayout {
+            padding: 24px;
+            horizontal-stretch: 1;
+            if Shell.page == "loading": LoadingPage { }
+            if Shell.page == "setup": SetupPage { }
+            if Shell.page == "run": ProgressPage { }
+            if Shell.page == "runs": RunsPage { }
+            if Shell.page == "about": AboutPage { }
+        }
+    }
+}

@@ -375,7 +375,10 @@
       "clean_downloads": "cancella anche strumenti, modelli e cache scaricati (si riscaricano quando servono)",
       "help": "guida rapida, o aiuto su un comando, modulo o test",
       "help_topic": "un comando, modulo o test, es. run, audio, audio.dsp_rt",
-      "epilog": "Moduli: {modules}\n\nEsempi\n  {cmd} scan --open               stato del PC\n  {cmd} run --level quick --open  controllo rapido di tutti i moduli\n  {cmd} <comando> --help          opzioni ed esempi di un comando\n  {cmd} <modulo o test> --help    cosa misura, es. {cmd} audio --help"
+      "epilog": "Moduli: {modules}\n\nEsempi\n  {cmd} scan --open               stato del PC\n  {cmd} run --level quick --open  controllo rapido di tutti i moduli\n  {cmd} <comando> --help          opzioni ed esempi di un comando\n  {cmd} <modulo o test> --help    cosa misura, es. {cmd} audio --help",
+      "events": "avanzamento in righe JSON per la app, che risponde sullo standard input",
+      "json": "stampa i dati in JSON, per i programmi",
+      "pc": "controlla se il PC è pronto per una prova adesso: memoria libera, CPU occupata, alimentazione"
     },
     "examples": {
       "run": "Esempi\n  {cmd} run --level quick --open\n  {cmd} run --level standard --domains audio,cpu --label studio\n  {cmd} run --only audio.dsp_rt",
@@ -387,7 +390,8 @@
       "fetch": "Esempio\n  {cmd} fetch --level standard",
       "clean": "Esempio\n  {cmd} clean",
       "config": "Esempi\n  {cmd} config lang it\n  {cmd} config reference latest\n  {cmd} config reference",
-      "help": "Esempi\n  {cmd} help audio\n  {cmd} help audio.dsp_rt\n  {cmd} audio --help"
+      "help": "Esempi\n  {cmd} help audio\n  {cmd} help audio.dsp_rt\n  {cmd} audio --help",
+      "pc": "Esempio\n  {cmd} pc"
     }
   },
   "preflight": {

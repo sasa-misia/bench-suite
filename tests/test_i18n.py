@@ -15,6 +15,7 @@ from benchsuite.core.model import Level, Severity, Status
 from benchsuite.core.units import unit_ids
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "benchsuite"
+APP = SRC.parents[1] / "native" / "app"
 
 # Keys built at run time from a prefix (an id, an enum value): the prefix is enough to count
 # their catalog entries as used. Each entry says where the dynamic key is built.
@@ -45,6 +46,10 @@ DYNAMIC_PREFIXES = (
     "fix.",  # resolution guides (report/guides.py)
     "system.setting.",  # names of Windows settings (domains/system/settings.py)
     "system.finding.",  # domains/system/health.py finding()
+    # native/app/src/controller.rs and running.rs
+    "app.level.",
+    "app.pc.",
+    "app.status.",
     "preflight.status.",
     "preflight.advice.",  # core/preflight.py level and advice kind
 )
@@ -100,9 +105,20 @@ def _literal_keys() -> dict[str, str]:
     return found
 
 
+def _app_keys() -> dict[str, str]:
+    """Every `"app.…"` literal of the desktop app (Rust and Slint), with its file. Rust's own unit
+    tests, at the end of a file, are left out: one asks for a key that does not exist."""
+    found: dict[str, str] = {}
+    for path in [*(APP / "src").glob("*.rs"), *(APP / "ui").glob("*.slint")]:
+        code = path.read_text(encoding="utf-8").split("#[cfg(test)]\nmod tests")[0]
+        found.update({key: path.name for key in re.findall(r'"(app\.[a-z_.]*[a-z_])"', code)})
+    return found
+
+
 def test_keys_used_in_code_exist() -> None:
     base = _flat_keys(i18n.FALLBACK)
-    missing = {k: f for k, f in _literal_keys().items() if k not in base}
+    used = _literal_keys() | _app_keys()
+    missing = {k: f for k, f in used.items() if k not in base}
     assert not missing, f"keys used in code but not in the catalogs: {missing}"
 
 
@@ -114,12 +130,15 @@ def test_registered_items_have_their_texts() -> None:
     needed += [f"tool.{t}" for t in reg.tools]
     needed += [f"status.{s.value}" for s in Status] + [f"level.{lv.value}" for lv in Level]
     needed += [f"severity.{s.value}" for s in Severity] + [f"unit.{u}" for u in unit_ids()]
+    # texts of the app chosen by a value of the engine
+    needed += [f"app.level.{lv.value}" for lv in Level] + [f"app.status.{s.value}" for s in Status]
+    needed += [f"app.pc.{s}" for s in ("ok", "warning", "critical")]
     missing = [k for k in needed if k not in base]
     assert not missing, f"missing catalog entries: {missing}"
 
 
 def test_no_unused_keys() -> None:
-    used = set(_literal_keys())
+    used = set(_literal_keys()) | set(_app_keys())
     unused = [
         k for k in _flat_keys(i18n.FALLBACK) if k not in used and not k.startswith(DYNAMIC_PREFIXES)
     ]

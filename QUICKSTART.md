@@ -8,7 +8,13 @@ Serve solo la cartella del progetto e, la prima volta, la connessione a Internet
 installare, niente privilegi di amministratore: i pochi test che ne hanno bisogno (verifica del
 sistema, latenza dei driver) li chiedono con la finestra di Windows solo per il loro passo, e il
 terminale dice subito prima quale programma parte e cosa fa; rispondere No salta solo quel test.
-Aprire un terminale **nella cartella del progetto**.
+
+**Con la finestra (Windows)**: aprire `bench-suite.exe`, scegliere livello e moduli, premere Avvia. La
+prima apertura scarica Python e le librerie. L'exe non è firmato: se Windows mostra "PC protetto",
+*Ulteriori informazioni* → *Esegui comunque*; un antivirus può chiedere conferma. Per togliere
+tutto basta cancellare l'exe e la cartella `bench-suite` accanto (dentro ci sono i risultati).
+
+**Dal terminale**: aprirlo **nella cartella del progetto**.
 
 | Voglio… | Windows | Linux / macOS |
 | --- | --- | --- |

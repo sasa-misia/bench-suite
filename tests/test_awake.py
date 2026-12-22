@@ -88,7 +88,10 @@ def test_reading_noise_is_not_a_standby(monkeypatch: pytest.MonkeyPatch) -> None
     assert awake.standby_since(awake.Mark(START, now - 30)) == pytest.approx(30, abs=0.1)
 
 
-def test_a_helper_that_cannot_start_is_reported_not_raised() -> None:
+def test_a_helper_that_cannot_start_is_reported_not_raised(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(awake, "INHIBITOR_START_S", 30.0)  # a busy PC starts Python slowly
     assert awake._start_inhibitor(["no-such-program-here"]) is None
     assert awake._start_inhibitor([sys.executable, "-c", "raise SystemExit(1)"]) is None
 

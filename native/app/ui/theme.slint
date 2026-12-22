@@ -1,0 +1,144 @@
+// The look shared by every page: colours (those of the reports), texts and the small controls.
+import { Palette } from "std-widgets.slint";
+
+export global Theme {
+    in-out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+    out property <color> page: dark ? #0f1114 : #f6f7f9;
+    out property <color> card: dark ? #191b1f : #ffffff;
+    out property <color> soft: dark ? #24272c : #f1f3f6;
+    out property <color> line: dark ? #30343a : #e4e7ec;
+    out property <color> fg: dark ? #efefef : #191919;
+    out property <color> mut: dark ? #9ca3ad : #5f6670;
+    out property <color> accent: dark ? #338ced : #257de0;
+    out property <color> tint: dark ? #1b2a3a : #eaf2fc;
+    out property <brush> brand: @linear-gradient(100deg, #257de0 0%, #00a88a 100%);
+    out property <color> good: #0aac23;
+    out property <color> warn: #fbb315;
+    out property <color> crit: #dc3c3d;
+}
+
+// Texts come from the project's catalogs (locales/<lang>/app.json). The second argument is
+// always `Tr.lang`: it makes every text change when the language does.
+export global Tr {
+    in property <int> lang;
+    pure callback t(string, int) -> string;
+}
+
+export component Words inherits Text {
+    color: Theme.fg;
+    font-size: 14px;
+    vertical-alignment: center;
+}
+
+export component Muted inherits Text {
+    color: Theme.mut;
+    font-size: 12px;
+    vertical-alignment: center;
+}
+
+export component Heading inherits Text {
+    color: Theme.fg;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+export component Card inherits Rectangle {
+    background: Theme.card;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.line;
+}
+
+export component Action inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary;
+    in property <bool> enabled: true;
+    callback clicked <=> touch.clicked;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { touch.clicked(); }
+    height: 40px;
+    min-width: label.preferred-width + 40px;
+    horizontal-stretch: 0;
+    border-radius: 10px;
+    border-width: primary ? 0px : 1px;
+    border-color: focus.has-focus ? Theme.accent : Theme.line;
+    background: primary ? Theme.brand : (touch.has-hover ? Theme.soft : Theme.card);
+    opacity: !enabled ? 0.45 : touch.pressed ? 0.8 : 1.0;
+    label := Text {
+        text: root.text;
+        color: root.primary ? white : Theme.fg;
+        font-size: 14px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.primary && focus.has-focus: Rectangle {
+        x: 3px; y: 3px; width: parent.width - 6px; height: parent.height - 6px;
+        border-radius: 8px; border-width: 1px; border-color: white;
+    }
+    focus := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == Key.Space) {
+                touch.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    touch := TouchArea { enabled: root.enabled; mouse-cursor: pointer; }
+}
+
+// 0 empty, 1 some of them, 2 full.
+export component Tick inherits Rectangle {
+    in property <int> state;
+    in property <bool> enabled: true;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    border-width: state == 0 ? 1.5px : 0px;
+    border-color: Theme.mut;
+    background: state == 0 ? transparent : Theme.accent;
+    opacity: enabled ? 1.0 : 0.35;
+    if root.state == 2: Path {
+        width: 11px; height: 9px;
+        viewbox-width: 11; viewbox-height: 9;
+        commands: "M 1 4.5 L 4 7.5 L 10 1.5";
+        stroke: white;
+        stroke-width: 2px;
+    }
+    if root.state == 1: Rectangle { width: 10px; height: 2px; background: white; }
+}
+
+export component Dot inherits Rectangle {
+    in property <string> status;
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;
+    background: status == "ok" ? Theme.good
+        : status == "running" ? Theme.accent
+        : status == "failed" ? Theme.crit
+        : status == "skipped" || status == "warning" ? Theme.warn
+        : status == "critical" ? Theme.crit
+        : Theme.line;
+}
+
+export component Bar inherits Rectangle {
+    in property <float> value;  // 0..1
+    height: 10px;
+    border-radius: 5px;
+    background: Theme.soft;
+    accessible-role: progress-indicator;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    accessible-value: round(root.value * 100);
+    Rectangle {
+        x: 0; height: parent.height;
+        width: max(parent.height, parent.width * clamp(root.value, 0, 1));
+        border-radius: parent.border-radius;
+        background: Theme.brand;
+        animate width { duration: 400ms; easing: ease-out; }
+    }
+}

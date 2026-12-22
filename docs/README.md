@@ -17,6 +17,7 @@
 | Add or change a benchmark                          | [Adding a benchmark](adding-a-benchmark.md)                                      |
 | See every domain and what it measures              | [Domains](domains.md)                                                            |
 | Know what runs on Windows, Linux, macOS; test a platform | [Platforms](platforms.md)                                                  |
+| Change the desktop app, build the exe, drive the suite from a program | [App protocol](app-protocol.md)                          |
 | Add or change user-facing text; add a language     | [Localisation](i18n.md)                                                          |
 
 ## Conventions

@@ -51,6 +51,7 @@ from benchsuite.parameters.core import (
 
 ProgressFn = Callable[[UserText], None]
 ConfirmFn = Callable[[UserText], bool]
+EventFn = Callable[..., None]  # (kind, **plain data): progress for a program, not a person
 INVENTORY_ID = "system.inventory"
 LOG_ROOT = "bench"  # every module logs under this name; the run attaches its file to it
 
@@ -131,6 +132,7 @@ class Runner:
         label: str,
         progress: ProgressFn,
         confirm: ConfirmFn,
+        event: EventFn = lambda _kind, **_data: None,
     ):
         self.registry = registry
         self.paths = paths
@@ -140,6 +142,7 @@ class Runner:
         self.label = label
         self._progress = progress
         self.confirm = confirm
+        self.event = event
         self.tools = ToolStore(paths, registry.tools, platform.key)
         self.self_download_approved: set[str] = set()
         self.self_download_declined: dict[str, UserText] = {}
@@ -275,6 +278,8 @@ class Runner:
             self.log.info("%s not run here: %s", b.id, render(why, FALLBACK))
         save(record)
         self.say(T("runner.results_in", folder=str(run_dir)))
+        tests = [{"id": b.id, "title": render(b.title)} for b in the_plan.runnable]
+        self.event("plan", folder=str(run_dir), tests=tests)
         unavailable = self.prepare_tools(the_plan.runnable)
         total = len(the_plan.runnable)
         start = time.monotonic()
@@ -302,7 +307,15 @@ class Runner:
                         remaining=remaining,
                     )
                 )
+                self.event("test_start", id=bench.id, i=i, total=total, remaining_min=remaining)
                 result = self._run_one(bench, run_dir, unavailable)
+                self.event(
+                    "test_done",
+                    id=bench.id,
+                    status=result.status.value,
+                    reason=render(result.reason),
+                    seconds=round(result.duration_s, 1),
+                )
                 self.say(
                     T(
                         "runner.bench_done",

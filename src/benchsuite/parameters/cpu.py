@@ -43,7 +43,8 @@ DECOMPRESS_REPEATS = {"quick": 4, "standard": 6, "deep": 8}
 COMPRESS_RUNS = {"quick": 3, "standard": 5, "deep": 7}
 
 # All-cores pass: tasks per process, handed out one at a time. A pass does 3 times the
-# work of one task each, enough for a core twice as fast to do about twice the work. Maintainer decision 2026-12-22.
+# work of one task each, enough for a core twice as fast to do about twice the work.
+# Maintainer decision 2026-12-22.
 COMPRESS_TASKS_PER_PROCESS = 3
 
 # --- cpu.7zip -----------------------------------------------------------------------------

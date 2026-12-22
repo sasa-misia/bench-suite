@@ -129,3 +129,10 @@ WINDOWS_POWER_PLANS = {
     "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c": "high_performance_plan",
     "a1841308-3541-4fab-bc81-f71556f20b4a": "power_saver_plan",
 }
+
+# After a stop from the app, time given to the programs of a test to end by themselves before they
+# are closed. Maintainer decision 2026-12-22.
+STOP_GRACE_S = 3.0
+
+# Longest single wait for work in other processes, so that a stop is noticed in between.
+INTERRUPT_POLL_S = 0.5

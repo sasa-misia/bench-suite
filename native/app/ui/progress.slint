@@ -1,0 +1,126 @@
+// Second page: a run while it happens, and what came out of it.
+import { ListView } from "std-widgets.slint";
+import { Theme, Tr, Words, Muted, Heading, Card, Action, Dot, Bar } from "theme.slint";
+
+export struct StepItem { id: string, title: string, status: string, note: string }
+
+export global Progress {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <string> times;
+    in property <float> value;
+    in property <[StepItem]> steps;
+    in property <[string]> log;
+    in property <bool> running;
+    in property <bool> stopping;
+    in property <bool> has-report;
+    in property <string> question;  // empty: nothing to answer
+    callback stop();
+    callback answer(bool);
+    callback open-report();
+    callback open-folder();
+    callback again();
+}
+
+export component ProgressPage inherits VerticalLayout {
+    spacing: 14px;
+    Card {
+        height: head.preferred-height;
+        head := VerticalLayout {
+            padding: 20px;
+            spacing: 10px;
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 4px;
+                    Heading { text: Progress.title; overflow: elide; }
+                    Muted { text: Progress.subtitle; font-size: 14px; wrap: word-wrap; }
+                }
+                Text {
+                    text: round(Progress.value * 100) + "%";
+                    color: Theme.accent;
+                    font-size: 34px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+            }
+            Bar { value: Progress.value; }
+            HorizontalLayout {
+                spacing: 10px;
+                Muted { text: Progress.times; horizontal-stretch: 1; font-size: 13px; }
+                if Progress.running: Action {
+                    text: Progress.stopping ? Tr.t("app.run.stopping", Tr.lang) : Tr.t("app.run.stop", Tr.lang);
+                    enabled: !Progress.stopping;
+                    clicked => { Progress.stop(); }
+                }
+                if !Progress.running: Action { text: Tr.t("app.run.again", Tr.lang); clicked => { Progress.again(); } }
+                if !Progress.running && Progress.has-report: Action { text: Tr.t("app.run.folder", Tr.lang); clicked => { Progress.open-folder(); } }
+                if !Progress.running && Progress.has-report: Action { primary: true; text: Tr.t("app.run.report", Tr.lang); clicked => { Progress.open-report(); } }
+            }
+        }
+    }
+    if Progress.question != "": Rectangle {
+        background: Theme.tint;
+        border-radius: 12px;
+        border-width: 2px;
+        border-color: Theme.accent;
+        VerticalLayout {
+            padding: 18px;
+            spacing: 12px;
+            Words { text: Progress.question; wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: end;
+                Action { text: Tr.t("app.run.no", Tr.lang); clicked => { Progress.answer(false); } }
+                Action { primary: true; text: Tr.t("app.run.yes", Tr.lang); clicked => { Progress.answer(true); } }
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        vertical-stretch: 1;
+        Card {
+            horizontal-stretch: 3;
+            preferred-width: 0;
+            ListView {
+                x: 8px; y: 8px;
+                width: parent.width - 16px; height: parent.height - 16px;
+                for step in Progress.steps: Rectangle {
+                    height: step.note == "" ? 34px : 52px;
+                    border-radius: 8px;
+                    background: step.status == "running" ? Theme.tint : transparent;
+                    HorizontalLayout {
+                        padding-left: 12px; padding-right: 12px; spacing: 12px;
+                        VerticalLayout { alignment: center; Dot { status: step.status; } }
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            Words { text: step.title; overflow: elide; opacity: step.status == "" ? 0.6 : 1; font-weight: step.status == "running" ? 600 : 400; }
+                            if step.note != "": Muted { text: step.note; overflow: elide; }
+                        }
+                    }
+                }
+            }
+        }
+        Card {
+            horizontal-stretch: 2;
+            preferred-width: 0;
+            VerticalLayout {
+                padding: 14px;
+                spacing: 8px;
+                Words { text: Tr.t("app.run.details", Tr.lang); font-weight: 700; }
+                list := ListView {
+                    horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+                    vertical-stretch: 1;
+                    for line in Progress.log: Muted {
+                        width: list.visible-width - 10px;
+                        text: line;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+    }
+}
