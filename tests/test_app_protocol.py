@@ -103,8 +103,8 @@ import subprocess, sys
 from benchsuite.cli_output import JsonLines
 out = JsonLines(sys.stdin)
 child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
-out.event("started")
 try:
+    out.event("started")  # the stop may come before this returns
     child.wait()
     out.event("not stopped")
 except KeyboardInterrupt:

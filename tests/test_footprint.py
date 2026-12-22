@@ -8,6 +8,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import webbrowser
 from pathlib import Path
 
 import pytest
@@ -43,6 +44,7 @@ def test_internal_run_keeps_everything_in_bench(
     paths: BenchPaths, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(footprint, "drive_kind", lambda _p: DriveKind.INTERNAL)
+    monkeypatch.delenv(footprint.ENV_USER_TEMP, raising=False)  # the launcher sets it
     before = tempfile.gettempdir()
     location = footprint.locate(paths)
     assert not location.relocated and not footprint.notice(location)
@@ -53,6 +55,48 @@ def test_internal_run_keeps_everything_in_bench(
         # `pcstate` still inspects the user's real folder, not ours.
         assert expand("%TEMP%") == os.environ[footprint.ENV_USER_TEMP] == before
     assert not paths.temp.exists() and tempfile.gettempdir() == before
+
+
+def test_the_users_temporary_folder_kept_by_the_launcher_wins(
+    paths: BenchPaths, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The launcher already moved TEMP into `.bench`: that is not the folder to inspect."""
+    monkeypatch.setattr(footprint, "drive_kind", lambda _p: DriveKind.INTERNAL)
+    monkeypatch.setenv(footprint.ENV_USER_TEMP, str(tmp_path))
+    with footprint.session(paths, footprint.locate(paths), _never):
+        assert expand("%TEMP%") == str(tmp_path)
+    assert os.environ[footprint.ENV_USER_TEMP] == str(tmp_path)
+
+
+def test_programs_opened_for_the_user_get_their_own_temporary_folder(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The browser that shows a report outlives the command: it must not write into `.bench`."""
+    monkeypatch.setenv(footprint.ENV_USER_TEMP, "the-users-own")
+    monkeypatch.setenv("TEMP", "ours")
+    monkeypatch.setenv("TMPDIR", "ours")
+    monkeypatch.delenv("TMP", raising=False)
+    seen: list[dict[str, str | None]] = []
+    monkeypatch.setattr(
+        webbrowser,
+        "open",
+        lambda _u: seen.append({k: os.environ.get(k) for k in footprint.ENV_TEMP}),
+    )
+    footprint.open_for_user(tmp_path / "report.html")
+    assert seen == [{"TEMP": "the-users-own", "TMP": None, "TMPDIR": "the-users-own"}]
+    assert os.environ["TEMP"] == "ours" and "TMP" not in os.environ
+
+
+def test_clean_empties_the_launchers_folder_but_keeps_the_locks_uv_is_using(
+    paths: BenchPaths,
+) -> None:
+    paths.launcher_temp.mkdir(parents=True)
+    lock, junk = paths.launcher_temp / "uv-1.lock", paths.launcher_temp / "left.tmp"
+    lock.touch()
+    junk.write_bytes(b"x")
+    (cleaned,) = footprint.clean(paths)
+    assert (cleaned.folder, cleaned.size_bytes, cleaned.error) == (junk, 1, "")
+    assert lock.exists() and not junk.exists()
 
 
 def test_external_drive_works_on_the_internal_disk_and_says_so(

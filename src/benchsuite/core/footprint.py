@@ -5,6 +5,8 @@
 - When `.bench` is on an external drive (USB stick, SD card, network), working there would
   measure that drive instead of the PC: the temporary folder moves to the internal disk as
   `bench-suite-temp-safe-to-delete-<pid>`, while results and downloads stay on the external one.
+- Before and after a run TEMP is `.bench/cache/tmp`, set by the launcher: uv keeps its empty,
+  reused lock files there. Anything else found in it is a leftover.
 - The folder is removed when the run ends, also after an error or Ctrl+C. After a crash or a
   power cut the next run, or `bench clean`, removes what was left: `temp-locations.json` in
   `.bench` lists every folder created elsewhere *before* it is created.
@@ -17,8 +19,9 @@ import os
 import signal
 import sys
 import tempfile
+import webbrowser
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -165,6 +168,8 @@ def leftovers(paths: BenchPaths) -> list[Path]:
     other disks, and abandoned ones in this PC's temporary folder (from any copy of the tool).
     Call it holding the run lock."""
     found = [paths.temp, *outside_folders(paths)]
+    # uv, which is running this command, may hold its lock files.
+    found += [f for f in paths.launcher_temp.glob("*") if not f.match("uv-*.lock")]
     found += [f for f in user_temp_base().glob(f"{OUTSIDE_PREFIX}-*") if _abandoned(f)]
     return [f for f in dict.fromkeys(found) if f.exists()]
 
@@ -205,12 +210,9 @@ def _stop_signals_clean_up() -> Iterator[None]:
 
 
 @contextmanager
-def _temp_environment(folder: Path) -> Iterator[None]:
-    folder.mkdir(parents=True, exist_ok=True)
-    keys = (*ENV_TEMP, ENV_USER_TEMP)
-    saved = {k: os.environ.get(k) for k in keys}
-    os.environ[ENV_USER_TEMP] = saved[ENV_USER_TEMP] or tempfile.gettempdir()
-    os.environ.update(dict.fromkeys(ENV_TEMP, str(folder)))
+def _environment(values: dict[str, str]) -> Iterator[None]:
+    saved = {k: os.environ.get(k) for k in values}
+    os.environ.update(values)
     tempfile.tempdir = None  # re-read the environment
     try:
         yield
@@ -221,6 +223,21 @@ def _temp_environment(folder: Path) -> Iterator[None]:
             else:
                 os.environ[key] = value
         tempfile.tempdir = None
+
+
+def _temp_environment(folder: Path) -> AbstractContextManager[None]:
+    folder.mkdir(parents=True, exist_ok=True)
+    user_temp = os.environ.get(ENV_USER_TEMP) or tempfile.gettempdir()
+    return _environment({**dict.fromkeys(ENV_TEMP, str(folder)), ENV_USER_TEMP: user_temp})
+
+
+def open_for_user(file: Path) -> None:
+    """Show a file in the browser. It may stay open after this command, so it gets the user's own
+    temporary folder, not the one the launcher set."""
+    user_temp = os.environ.get(ENV_USER_TEMP)
+    names = [k for k in ENV_TEMP if k in os.environ] if user_temp else []
+    with _environment(dict.fromkeys(names, user_temp or "")):
+        webbrowser.open(file.as_uri())
 
 
 def _prepare(folder: Path) -> None:

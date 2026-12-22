@@ -51,17 +51,36 @@ function Get-Uv {
     return $uvExe
 }
 
-$uv = Get-Uv
-# Everything uv creates stays inside .bench\: interpreter, package cache, virtual environment.
-$env:UV_PYTHON_INSTALL_DIR = Join-Path $BenchDir "python"
-$env:UV_CACHE_DIR = Join-Path $BenchDir "cache\uv"
-$env:UV_PROJECT_ENVIRONMENT = Join-Path $BenchDir "venv"
-$env:UV_PYTHON_PREFERENCE = "only-managed"
-$env:PYTHONUTF8 = "1"
-$env:PYTHONPYCACHEPREFIX = Join-Path $BenchDir "cache\pycache"   # no __pycache__ in src\
+# A script shares the environment of the window it is run from: what is set here is put back at the
+# end, or other programs started from that window would write into .bench\ too.
+$Before = @{}
+function Set-Env([string]$Name, [string]$Value) {
+    if (-not $Before.ContainsKey($Name)) { $Before[$Name] = [Environment]::GetEnvironmentVariable($Name) }
+    [Environment]::SetEnvironmentVariable($Name, $Value)
+}
 
 Push-Location $Root
 try {
+    # uv leaves its lock files in TEMP. BENCH_USER_TEMP (core/footprint.py) keeps the user's own
+    # folder, which the checks of the PC's state look at.
+    if (-not $env:BENCH_USER_TEMP) {
+        $userTemp = if ($env:TEMP) { $env:TEMP } else { [IO.Path]::GetTempPath().TrimEnd("\") }
+        Set-Env "BENCH_USER_TEMP" $userTemp
+    }
+    $temp = Join-Path $BenchDir "cache\tmp"
+    New-Item -ItemType Directory -Force -Path $temp | Out-Null
+    Set-Env "TEMP" $temp
+    Set-Env "TMP" $temp
+
+    $uv = Get-Uv
+    # Everything uv creates stays inside .bench\: interpreter, package cache, virtual environment.
+    Set-Env "UV_PYTHON_INSTALL_DIR" (Join-Path $BenchDir "python")
+    Set-Env "UV_CACHE_DIR" (Join-Path $BenchDir "cache\uv")
+    Set-Env "UV_PROJECT_ENVIRONMENT" (Join-Path $BenchDir "venv")
+    Set-Env "UV_PYTHON_PREFERENCE" "only-managed"
+    Set-Env "PYTHONUTF8" "1"
+    Set-Env "PYTHONPYCACHEPREFIX" (Join-Path $BenchDir "cache\pycache")   # no __pycache__ in src\
+
     if ($args.Count -gt 0 -and $args[0] -eq "check") {
         & $uv run --quiet --frozen --all-extras python scripts/check.py @($args | Select-Object -Skip 1)
     } else {
@@ -69,5 +88,10 @@ try {
     }
     exit $LASTEXITCODE
 } finally {
+    foreach ($name in $Before.Keys) {
+        # $null alone would become "" and leave an empty variable on PowerShell 7.
+        $value = if ($null -eq $Before[$name]) { [NullString]::Value } else { $Before[$name] }
+        [Environment]::SetEnvironmentVariable($name, $value)
+    }
     Pop-Location
 }

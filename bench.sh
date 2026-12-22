@@ -16,6 +16,11 @@ case "$(uname -s)-$(uname -m)" in
   *) echo "Unsupported platform: $(uname -s)-$(uname -m)" >&2; exit 1 ;;
 esac
 
+# Temporary files too: uv leaves its lock files there. BENCH_USER_TEMP: see core/footprint.py.
+export BENCH_USER_TEMP="${BENCH_USER_TEMP:-${TMPDIR:-/tmp}}"
+export TMPDIR="$BENCH_DIR/cache/tmp"
+mkdir -p "$TMPDIR"
+
 UV_DIR="$BENCH_DIR/tools/uv/$UV_VERSION"
 UV="$UV_DIR/uv"
 if [ ! -x "$UV" ]; then

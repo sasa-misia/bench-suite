@@ -116,7 +116,12 @@ def zig_parts(paths: BenchPaths, out: Path) -> None:
     store = ToolStore(paths, {ZIG_ID: ZIG}, platform.current().key)
     zig = store.install(ZIG_ID, say)
     definitions = zig.parent / "lib" / "libc" / "mingw"
-    env = {**os.environ, **{f"ZIG_{k}_CACHE_DIR": str(out / "zig") for k in ("GLOBAL", "LOCAL")}}
+    temp = dict.fromkeys(("TEMP", "TMP"), str(out))
+    env = {
+        **os.environ,
+        **temp,
+        **{f"ZIG_{k}_CACHE_DIR": str(out / "zig") for k in ("GLOBAL", "LOCAL")},
+    }
 
     def run(*args: str | Path) -> None:
         subprocess.run([str(zig), *map(str, args)], cwd=out, env=env, check=True)
@@ -147,8 +152,11 @@ def main(argv: list[str]) -> int:
     bundle(generated)
     link = build / "link"
     zig_parts(paths, link)
+    temp = build / "tmp"
+    temp.mkdir(parents=True, exist_ok=True)
     env = {
         **os.environ,
+        **dict.fromkeys(("TEMP", "TMP"), str(temp)),  # rustc, the linker, the app's tests
         "PATH": f"{home / 'bin'}{os.pathsep}{os.environ['PATH']}",
         "CARGO_HOME": str(paths.root / "cache" / "cargo"),
         "CARGO_TARGET_DIR": str(build),
