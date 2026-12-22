@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypeVar
 
+import psutil
+
 from benchsuite.core import proc
 from benchsuite.core.context import Context
 from benchsuite.core.files import remove_tree
@@ -28,6 +30,7 @@ from benchsuite.parameters.storage import (
     FREE_MARGIN_BYTES,
     FREE_MARGIN_PCT,
     GB,
+    MEMORY_FILE_SYSTEMS,
     VOLUME_INFO_TIMEOUT_S,
 )
 
@@ -135,6 +138,25 @@ def require_space(target: Target, needed_bytes: int) -> Space:
     return sp
 
 
+def file_system(folder: Path) -> str | None:
+    """Type of the file system a folder is on ("ext4", "tmpfs"); None when it is not listed."""
+    here = folder.resolve()
+    mounts = [
+        p
+        for p in psutil.disk_partitions(all=True)
+        if here.is_relative_to(p.mountpoint) and p.fstype
+    ]
+    best = max(mounts, key=lambda p: len(p.mountpoint), default=None)
+    return best.fstype if best is not None else None
+
+
+def require_disk(target: Target) -> None:
+    """Refuse a folder in memory (/tmp on many Linux systems): it would measure the RAM."""
+    kind = file_system(target.base)
+    if kind in MEMORY_FILE_SYSTEMS:
+        raise BenchSkipped(T("storage.target.skip.in_memory", target=target.label, kind=kind))
+
+
 @contextmanager
 def scratch(ctx: Context, target: Target, bench_name: str) -> Iterator[Path]:
     """A fresh folder on the target, removed afterwards even on error. Outside the run's own
@@ -208,6 +230,7 @@ def run_each(ctx: Context, measure: Callable[[Target], R]) -> tuple[list[R], lis
     skipped: list[UserText] = []
     for target in resolve(ctx):
         try:
+            require_disk(target)
             done.append(measure(target))
         except BenchSkipped as exc:
             reason = skip_reason(exc)

@@ -32,6 +32,7 @@ from benchsuite.parameters.render import (
     SOURCE_NOISE_STRENGTH,
     SOURCE_RATE_FPS,
     STATS_PERIOD_S,
+    STEADY_MIN_WINDOW_S,
     STEADY_SKIP_PCT,
     SVTAV1_MIN_LEVEL,
 )
@@ -90,7 +91,7 @@ def _one_pass(
         timeout_s=FFMPEG_TIMEOUT_S,
         log_to=ctx.raw_dir / log_name,
     )
-    rate = encode_rate(parse_progress(result.stdout), STEADY_SKIP_PCT)
+    rate = encode_rate(parse_progress(result.stdout), STEADY_SKIP_PCT, STEADY_MIN_WINDOW_S)
     if rate is None or rate.frames < frames:
         raise proc.ProcessError(f"{encoder}: ffmpeg did not report a complete pass ({log_name})")
     if not rate.steady:
@@ -209,6 +210,7 @@ def workload(level: Level, cpu_frames: int, gpu_frames: int) -> dict[str, object
         "source_fps": SOURCE_RATE_FPS,
         "source_loop_frames": SOURCE_LOOP_FRAMES,
         "steady_skip_pct": STEADY_SKIP_PCT,
+        "steady_min_window_s": STEADY_MIN_WINDOW_S,
     }
 
 

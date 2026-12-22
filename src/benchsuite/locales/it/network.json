@@ -39,7 +39,8 @@
         "no_gateway": "gateway predefinito non trovato: test del router saltato",
         "no_ping": "il programma ping non è installato: test del router (ICMP) saltato, TCP e DNS misurati (su Debian/Ubuntu: sudo apt install iputils-ping)",
         "no_route": "nessuna rotta verso Internet: {error}",
-        "no_interface": "interfaccia con indirizzo {address} non trovata"
+        "no_interface": "interfaccia con indirizzo {address} non trovata",
+        "gateway_silent": "il router non risponde ai ping ma Internet funziona attraverso di lui: test del router escluso, non contato come perdita"
       },
       "progress": {
         "ping": "ping al router {gateway} ×{count}",

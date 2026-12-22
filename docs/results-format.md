@@ -10,7 +10,7 @@ Where results go and what `run.json` contains. The writer and reader are
 .bench/results/
   index.jsonl                                  one line per run (host, label, level, statuses)
   <host>-<machine id>/                          one folder per PC (`<host>` alone before 0.2.3)
-    2026-12-13_144615_standard_studio-pc/      <date>_<time>_<level>[_<label>]
+    2026-12-22_10-30_standard_full_studio-pc/  <date>_<HH-MM>_<level>_<what>[_<label>]
       run.json                                 the record (below), rewritten after each benchmark
       report.html                              self-contained report (open in any browser)
       report.md                                same content in Markdown
@@ -18,6 +18,13 @@ Where results go and what `run.json` contains. The writer and reader are
       raw/<benchmark-id>/                      tool outputs and curves (evidence)
   _comparisons/<date>_<time>_<A>_vs_<B>/       comparison.html / comparison.md
 ```
+
+`<what>` is what the run was asked for: everything (`full`), modules (`audio`, `audio-cpu`,
+`3-modules`), one test by id, several (`2-tests`), or everything but some (`partial`); in the
+language of the interface, as a label for people. The label is left out when it only repeats
+another part; `_2` is a second run with the same name in the same minute. Before 0.3.0 the name
+was `<date>_<HHMMSS>_<level>[_<label>]`; both are read. Nothing reads the scope or the label from
+the name: they are in `run.json`.
 
 `.bench/config.json` holds the saved settings: `lang`, and `reference` (one run per level, as
 `<PC folder>/<run>`), written by `bench config`.
@@ -61,10 +68,23 @@ stored in `run.json`.
                    "source": … }],
     "started_at": "…", "duration_s": 12.3,
     "conditions": { "background_cpu_pct": 3.1, "quiet": true, "on_battery": false,
+                    "power_mode": "best_performance",  // null = no such setting
+                    "control_1t_ms": 21.4, "control_nt_ms": 46.0,  // fixed work, see below
                     "standby_s": 0.0, … }  // seconds in standby during the test; null = unknown
   }]
 }
 ```
+
+## What is compared
+
+Two results of one benchmark are compared when `info.workload` is equal (or, without one, the
+level) and `info.device` is equal, metric by metric where `info.metric_workload` has an entry
+(the length of the test on one drive, the probe behind one latency); not when one was in standby or, for performance tests, when
+only one ran on battery or other programs used more than `BUSY_NOT_COMPARED_PCT` of the CPU at
+the start of either. The control measure (`core/control.py`) is a fixed calculation timed before
+every benchmark: between two runs of one PC it shows a change of state (heat, power mode,
+background programs); between two PCs it is never used. A comparison of several runs scores them
+over the metrics they have in common, and every score says how many tests it covers.
 
 ## Texts
 

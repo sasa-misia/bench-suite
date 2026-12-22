@@ -139,3 +139,7 @@ EST_MINUTES_DISKSPD = {"quick": 1.0, "standard": 3.0, "deep": 4.0}
 EST_MINUTES_SMALL_FILES = {"quick": 0.5, "standard": 1.0, "deep": 2.0}
 EST_MINUTES_SEQUENTIAL = {"quick": 0.5, "standard": 1.0, "deep": 3.0}
 EST_MINUTES_SUSTAINED = {"standard": 2.0, "deep": 8.0}
+
+# File systems that live in RAM: a "disk" test there measures the memory. Source: Linux kernel
+# documentation, filesystems/tmpfs and ramfs-rootfs-initramfs.
+MEMORY_FILE_SYSTEMS = ("tmpfs", "ramfs")

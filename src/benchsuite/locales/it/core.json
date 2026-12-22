@@ -164,7 +164,13 @@
     "no_run_file": "nessun run.json in {folder}",
     "not_enough_runs": "solo {count} run in {folder}: impossibile usare {ref}",
     "run_not_found": "run {ref} non trovata ({matches} corrispondenze) in {folder}",
-    "malformed": "{file} non è leggibile: {error}"
+    "malformed": "{file} non è leggibile: {error}",
+    "scope": {
+      "full": "completa",
+      "partial": "parziale",
+      "tests": "{count}-test",
+      "modules": "{count}-moduli"
+    }
   },
   "runner": {
     "not_on_platform": "non disponibile su {os}",
@@ -283,7 +289,11 @@
     "title_n": "Confronto tra {count} run",
     "subtitle": "Riferimento (= 100): {ref} · livello: {levels}",
     "who": "I PC a confronto",
-    "differences": "Differenze dal riferimento"
+    "differences": "Differenze dal riferimento",
+    "on_battery": "un PC era a batteria, l'altro collegato alla corrente",
+    "too_busy": "altri programmi usavano più del {limit:.0f}% della CPU all'inizio del test",
+    "some_metrics": "{bench}: {count} metriche",
+    "not_shared": "Alcune metriche di questi test sono fuori dal punteggio complessivo, perché non tutti i PC confrontati le hanno: {benches}."
   },
   "cli": {
     "error": "errore: {message}",
@@ -436,7 +446,7 @@
   "dashboard": {
     "score": "Punteggio complessivo",
     "score_line": "**Punteggio complessivo: {score:.0f}** (100 = {name})",
-    "versus": "Rispetto a {name} = 100, su {metrics} metriche.",
+    "versus": "Rispetto a {name} = 100, su {tests} test di {total} ({metrics} metriche).",
     "is_reference": "Questa run è il riferimento: vale 100 e le altre si misurano su di lei.",
     "no_reference": "Nessun riferimento per questo livello: i valori ci sono, i punteggi no. Lo diventa la prossima run completa, oppure si sceglie con `config reference`.",
     "reference_missing": "La run di riferimento {run} non c'è più o non è leggibile: sceglierne un'altra con `config reference`.",
@@ -463,7 +473,8 @@
     "how_to_read": "Come si calcola il punteggio",
     "excluded_short": "{count} test esclusi",
     "reference_busy_short": "riferimento occupato in {count} test",
-    "left_out": "Altri {count} PC non mostrati: confrontarli con il comando compare."
+    "left_out": "Altri {count} PC non mostrati: confrontarli con il comando compare.",
+    "none_shared": "Nessun test di prestazioni misurato su tutti i PC confrontati: confrontarne meno, o due alla volta."
   },
   "pc": {
     "modules": "{count} moduli",
@@ -502,10 +513,26 @@
     "aside": "Non entra nel punteggio complessivo",
     "legend": "100 = il riferimento. Blu ▲ = meglio, arancio ▼ = peggio, grigio = entro ±{noise:.0f}% da 100 (la soglia di rumore di una metrica, applicata al punteggio). 120 = 20% meglio. La linea tratteggiata segna 100. * = non entra nel totale (la rete misura la connessione, non il PC). — = non misurato o non confrontato: il motivo è nel suggerimento.",
     "not_compared": "misurato, ma non confrontato (i motivi sono più sotto)",
-    "no_overall": "nessun punteggio complessivo: nessun test di prestazioni confrontato (i motivi sono più sotto)"
+    "no_overall": "nessun punteggio complessivo: nessun test di prestazioni confrontato (i motivi sono più sotto)",
+    "coverage": "su {used} test di {total}",
+    "different_tests": "I punteggi complessivi non si basano sugli stessi test per ogni PC (il numero è accanto a ognuno): una piccola differenza può venire da questo. Il comando compare valuta tutti i PC sugli stessi test."
   },
   "problem": {
     "evidence": "Evidenza",
     "solution": "Cosa fare"
+  },
+  "state": {
+    "shift_faster": "Stesso PC, stato diverso: un calcolo fisso ripetuto prima di ogni test è andato il {pct:.0f}% più veloce che nella run di riferimento. Parte delle differenze qui sotto viene da questo, non da ciò che è stato cambiato.",
+    "shift_slower": "Stesso PC, stato diverso: un calcolo fisso ripetuto prima di ogni test è andato il {pct:.0f}% più lento che nella run di riferimento. Parte delle differenze qui sotto viene da questo, non da ciò che è stato cambiato.",
+    "power_mode_differs": "Modalità energetica diversa: {cand} qui, {ref} nel riferimento.",
+    "mode_chip": "modalità energetica: {mode}",
+    "power_mode": {
+      "best_performance": "prestazioni migliori",
+      "balanced": "bilanciata",
+      "best_efficiency": "massima efficienza",
+      "mixed": "cambiata durante la run",
+      "high_performance_plan": "piano Prestazioni elevate",
+      "power_saver_plan": "piano Risparmio di energia"
+    }
   }
 }

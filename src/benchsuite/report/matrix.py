@@ -14,6 +14,7 @@ from benchsuite.core.registry import DomainKind, Registry
 from benchsuite.core.results import RunRecord
 from benchsuite.parameters.report import CHART_MIN_SCALE
 from benchsuite.parameters.stats import NOISE_FLOOR_PCT
+from benchsuite.report import pcs
 from benchsuite.report.blocks import chip, domain_label, esc, md_table, tr
 from benchsuite.report.score import REFERENCE_SCORE, Scores
 
@@ -50,6 +51,12 @@ def _value(entry: Entry, column: str) -> float | None:
 
 def _title(column: str) -> str:
     return tr(T("matrix.overall")) if column == OVERALL else domain_label(column)
+
+
+def different_tests(items: Sequence[Entry]) -> Text | None:
+    """A warning when the overall scores of a ranking do not rest on the same number of tests."""
+    counts = {e.scores.tests for e in items if e.scores.overall is not None}
+    return T("matrix.different_tests") if len(counts) > 1 else None
 
 
 def legend() -> Text:
@@ -119,7 +126,7 @@ def ranking(items: Sequence[Entry]) -> str:
         css, arrow = tone(value)
         rows.append(
             f'<div class="rank-row {e.role}"><div>{_name(e)}<span class="mut small">{esc(e.note)}'
-            f'</span></div><div class="rank-bar {css}" style="--w:{value / scale * 100:.1f}%;'
+            f' · {esc(tr(pcs.coverage(e.scores)))}</span></div><div class="rank-bar {css}" style="--w:{value / scale * 100:.1f}%;'
             f'--ref:{ref:.1f}%"><i></i></div><b class="rank-num">{value:.0f}'
             f'<span class="arrow" aria-hidden="true">{arrow}</span></b></div>'
         )

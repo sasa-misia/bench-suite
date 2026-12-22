@@ -50,23 +50,26 @@ class Rate:
     steady: bool  # True: rate after the start-up window; False: whole-pass average
 
 
-def encode_rate(reports: list[Report], skip_pct: float) -> Rate | None:
-    """Steady encoding rate: frames between the first report past `skip_pct` of the frames
-    and the final report, divided by the time between them. Falls back to the whole-pass
-    average (ffmpeg's own final fps) when the pass is too short for two usable reports; that
-    average is 0 when the pass lasted under about a second (ffmpeg prints fps=0 until one second
-    of encoding has passed, seen with ffmpeg 9.1 on a fast laptop, 2026-12-15).
+def encode_rate(reports: list[Report], skip_pct: float, min_window_s: float) -> Rate | None:
+    """Steady encoding rate: frames between the first report past `skip_pct` of the frames and
+    the last report before the final one, at least `min_window_s` apart. The final interval is
+    left out: the encoder empties its queue there, frames come out faster than they are encoded,
+    and the shorter the pass the more it counted (7-22% on 120-frame passes, about 1% on 600;
+    saved logs, 2026-12-22). When the window is too short the rate is the whole-pass average
+    (ffmpeg's own final fps), marked as not steady; that average is 0 when the pass lasted under
+    about a second (ffmpeg prints fps=0 until one second of encoding has passed, seen with ffmpeg
+    9.1 on a fast laptop, 2026-12-15).
     None when ffmpeg did not finish (no final report) or encoded nothing."""
     finals = [r for r in reports if r.final]
     if not finals or finals[-1].frame <= 0:
         return None
     end = finals[-1]
     threshold = end.frame * skip_pct / 100
-    starts = [r for r in reports if not r.final and r.frame >= threshold and r.fps > 0]
-    if starts:
-        start = starts[0]
-        frames = end.frame - start.frame
-        seconds = end.frame / end.fps - start.frame / start.fps
-        if frames > 0 and seconds > 0:
+    inside = [r for r in reports if not r.final and r.frame >= threshold and r.fps > 0]
+    if inside:
+        first, last = inside[0], inside[-1]
+        frames = last.frame - first.frame
+        seconds = last.frame / last.fps - first.frame / first.fps
+        if frames > 0 and seconds >= min_window_s:
             return Rate(frames / seconds, end.frame, True)
     return Rate(end.fps, end.frame, False)

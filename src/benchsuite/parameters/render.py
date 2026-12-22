@@ -39,6 +39,11 @@ RUNS = {"quick": 2, "standard": 3, "deep": 5}
 # what is measured. Maintainer decision 2026-12-13.
 STEADY_SKIP_PCT = 25.0
 
+# Shortest time between the two reports the steady rate is computed from (4 report periods); the
+# final report is never one of them. Shorter passes are repeated with more frames
+# (FRAMES_GROWTH). Maintainer decision 2026-12-22.
+STEADY_MIN_WINDOW_S = 2.0
+
 # Progress reports every STATS_PERIOD_S seconds (ffmpeg `-stats_period`, default 0.5 s).
 STATS_PERIOD_S = 0.5
 

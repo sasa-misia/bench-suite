@@ -79,15 +79,19 @@ MODE_MULTI = T("cpu.7zip.mode.multi")
 
 
 def metrics_for(out: BenchOutput, suffix: str, mode: Text) -> list[Metric]:
-    """One sample per benchmark pass (row of the 7-Zip table)."""
-    note = T("cpu.7zip.note.threads_dict", threads=out.threads, dict_log2=out.passes[0].dict_log2)
+    """One sample per pass, from the rows of the requested (largest) dictionary only: above
+    -md22 7-Zip prints a row per dictionary size in each pass, and mixing them would show the
+    difference between sizes as measurement noise."""
+    largest = max(p.dict_log2 for p in out.passes)
+    passes = [p for p in out.passes if p.dict_log2 == largest]
+    note = T("cpu.7zip.note.threads_dict", threads=out.threads, dict_log2=largest)
     return [
         Metric.of(
             f"compress_{suffix}",
             T("cpu.7zip.metric.compress", mode=mode),
             "MIPS",
             Better.HIGHER,
-            [p.compress.rating_mips for p in out.passes],
+            [p.compress.rating_mips for p in passes],
             note=note,
         ),
         Metric.of(
@@ -95,7 +99,7 @@ def metrics_for(out: BenchOutput, suffix: str, mode: Text) -> list[Metric]:
             T("cpu.7zip.metric.decompress", mode=mode),
             "MIPS",
             Better.HIGHER,
-            [p.decompress.rating_mips for p in out.passes],
+            [p.decompress.rating_mips for p in passes],
             note=note,
         ),
         Metric.of(
@@ -103,7 +107,7 @@ def metrics_for(out: BenchOutput, suffix: str, mode: Text) -> list[Metric]:
             T("cpu.7zip.metric.total", mode=mode),
             "MIPS",
             Better.HIGHER,
-            [p.total_mips for p in out.passes],
+            [p.total_mips for p in passes],
             note=note,
         ),
     ]
@@ -123,9 +127,12 @@ def run(ctx: Context) -> Outcome:
     single = _bench(ctx, exe, 1, "1t")
     multi = _bench(ctx, exe, threads, "nt")
     metrics = metrics_for(single, "1t", MODE_SINGLE) + metrics_for(multi, "nt", MODE_MULTI)
-    speedup = multi.tot_rating_mips / single.tot_rating_mips
+    totals = {m.key: m.value for m in metrics}
+    speedup = totals["total_nt"] / totals["total_1t"]
+    # One dictionary, one row per pass (quick): nothing to choose, the same as before 0.3.0.
+    ladder = len({p.dict_log2 for p in multi.passes}) > 1
     metrics.append(
-        Metric.of("speedup_nt", T("cpu.7zip.metric.speedup_nt"), "x", Better.HIGHER, speedup)
+        Metric.of("speedup_nt", T("cpu.7zip.metric.speedup_nt"), "x", Better.INFO, speedup)
     )
     return Outcome(
         metrics=metrics,
@@ -137,6 +144,7 @@ def run(ctx: Context) -> Outcome:
                 "build": single.arch,
                 "passes": ctx.param(SEVENZIP_PASSES),
                 "dict_log2": ctx.param(SEVENZIP_DICT_LOG2),
+                **({"rows": "largest dictionary"} if ladder else {}),
             },
             "threads_nt": multi.threads,
             "usage_nt_pct": multi.tot_usage_pct,

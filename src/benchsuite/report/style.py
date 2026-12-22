@@ -168,6 +168,7 @@ dl.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1f
 dl.kv div { background: var(--soft); border-radius: 8px; padding: 6px 10px; }
 dl.kv dt { color: var(--mut); font-size: .76rem; }
 dl.kv dd { margin: 0; font-size: .9rem; overflow-wrap: anywhere; }
+.state-note { border-left: 3px solid var(--warn); padding: 4px 10px; margin: 8px 0; }
 ul.notes li { margin: 5px 0; max-width: 100ch; }
 .versus { margin-bottom: 12px; }
 .versus .cols { display: grid; gap: 4px 24px;

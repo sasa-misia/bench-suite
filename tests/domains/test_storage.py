@@ -138,6 +138,12 @@ def test_require_space_skips_when_too_big(tmp_path: Path) -> None:
         targets.require_space(target, 10**18)
 
 
+def test_a_folder_in_memory_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(targets, "file_system", lambda _f: "tmpfs")
+    with pytest.raises(BenchSkipped):
+        targets.run_each(make_context(tmp_path), lambda t: t)
+
+
 def test_default_target_has_no_prefix(tmp_path: Path) -> None:
     target = targets.resolve(make_context(tmp_path))[0]
     assert target.prefix == ""

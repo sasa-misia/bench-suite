@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from benchsuite.core.conditions import was_in_standby
-from benchsuite.core.i18n import T
+from benchsuite.core.i18n import T, Text
 from benchsuite.core.model import Severity, Status
 from benchsuite.core.results import RunRecord
 from benchsuite.core.units import format_value
@@ -29,6 +29,7 @@ from benchsuite.report.blocks import (
 )
 from benchsuite.report.guides import applied
 from benchsuite.report.score import Scores
+from benchsuite.report.state import mode_name, power_mode
 
 # Trademark marks and the core count the name repeats: noise in a card. Nothing else is cut.
 _NOISE = re.compile(r"\((?:R|TM|C)\)|\s+\d+-Core Processor|\s+Processor$", re.IGNORECASE)
@@ -53,6 +54,7 @@ class PcSummary:
     ram: str | None
     os: str | None
     power: str | None  # "ac", "battery", "mixed" (part of the tests on battery), None
+    power_mode: str | None  # the one set in the system settings, "mixed" when it changed
     powered: int  # tests whose power source was recorded
     busy: int  # tests started while other programs used the CPU
     measured: int  # tests whose load before the start was recorded
@@ -139,6 +141,7 @@ def summary(record: RunRecord) -> PcSummary:
         ram=_ram(hw),
         os=short_hw(os_name).removeprefix("Microsoft ") or None,
         power=_power(record),
+        power_mode=power_mode(record),
         powered=sum(1 for r in results if r.conditions.get("on_battery") is not None),
         busy=sum(1 for r in results if r.conditions.get("quiet") is False),
         measured=sum(1 for r in results if r.conditions.get("quiet") is not None),
@@ -177,6 +180,8 @@ def condition_chips(s: PcSummary) -> list[str]:
             None: chip(tr(T("pc.power.unknown")), "mut", tr(T("pc.power.unknown_tip"))),
         }[s.power]
     chips = [power]
+    if s.power_mode is not None:
+        chips.append(chip(tr(T("state.mode_chip", mode=mode_name(s.power_mode)))))
     if s.busy:
         text = tr(T("pc.busy", count=s.busy, total=s.measured))
         chips.append(chip(text, "warn", tr(T("pc.busy_tip"))))
@@ -204,11 +209,20 @@ def problem_lines(s: PcSummary) -> str:
     return f'<div class="pc-problems"><div>{counts}{extra if notes else ""}</div>{listed}</div>'
 
 
+def coverage(score: Scores) -> Text:
+    """How many tests a score rests on."""
+    return T("matrix.coverage", used=score.tests, total=score.tests_total)
+
+
 def score_block(score: Scores | None, why_no_score: str) -> str:
     """The overall score of a card; `why_no_score` (plain text) when there is none."""
     label = f'<span class="mut small">{esc(tr(T("dashboard.score")))}</span>'
     if score is not None and score.overall is not None:
-        return f'<div class="pc-score">{label}<span class="big">{score.overall:.0f}</span></div>'
+        cover = esc(tr(coverage(score)))
+        return (
+            f'<div class="pc-score">{label}<span class="big">{score.overall:.0f}</span>'
+            f'<span class="small mut">{cover}</span></div>'
+        )
     return (
         f'<div class="pc-score">{label}<span class="big mut">—</span>'
         f'<span class="small mut">{esc(why_no_score)}</span></div>'
@@ -243,7 +257,9 @@ def markdown(items: Sequence[tuple[PcSummary, Scores | None]]) -> str:
     rows = []
     for s, sc in items:
         busy = f"{s.busy}/{s.measured}" if s.measured else "—"
-        score = f"{sc.overall:.0f}" if sc is not None and sc.overall is not None else "—"
+        score = "—"
+        if sc is not None and sc.overall is not None:
+            score = f"{sc.overall:.0f} ({sc.tests}/{sc.tests_total})"
         problems = "; ".join(text for _, text in s.top) or tr(T("dashboard.nothing_serious"))
         rows.append(
             [

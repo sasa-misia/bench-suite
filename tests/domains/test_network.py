@@ -126,6 +126,30 @@ def test_throughput_outcome_without_data_reports_no_speed() -> None:
     assert "network.no_down" in {f.id for f in out.findings}
 
 
+def test_a_transfer_that_lost_a_stream_is_left_out() -> None:
+    broken = Transfer(90.0, 10**8, 5.0, (25.0,), 0, ("ConnectionResetError",))
+    good = _transfer(300.0, (25.0,))
+    runs = [RunResult(20.0, good, good), RunResult(20.0, broken, good)]
+    out = throughput_report.outcome(runs, WORKLOAD)
+    assert next(m for m in out.metrics if m.key == "down").samples == (300.0,)
+    assert out.info["download_transfers_left_out"] == 1
+
+
+def test_a_router_that_ignores_pings_is_not_a_loss(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(probes, "default_gateway", lambda _os, _log: "192.168.1.1")
+    monkeypatch.setattr(shutil, "which", lambda name: name)
+    monkeypatch.setattr(probes, "ping", lambda *_a: probes.PingReplies((), 0))
+    monkeypatch.setattr(probes, "dns_time", lambda _d: 5.0)
+    monkeypatch.setattr(latency, "TCP_INTERVAL_S", 0)
+    monkeypatch.setattr(probes, "tcp_rtt", lambda *_a: 12.0)
+    out = latency.run(make_context(tmp_path))
+    assert not out.findings and not any(m.key.startswith("gateway_") for m in out.metrics)
+    monkeypatch.setattr(probes, "tcp_rtt", lambda *_a: None)  # nothing answers: a real loss
+    assert "network.gateway_loss" in {f.id for f in latency.run(make_context(tmp_path)).findings}
+
+
 def test_rtt_series_is_a_series() -> None:
     stats = probes.rtt_stats([10.0, 12.0, 11.0], 3)
     rtt = latency.rtt_metrics("tcp_x", "TCP x", [10.0, 12.0, 11.0], stats)[0]

@@ -12,13 +12,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from benchsuite.core import config, results
-from benchsuite.core.conditions import was_in_standby
 from benchsuite.core.i18n import Text, render
 from benchsuite.core.model import UsageError
 from benchsuite.core.paths import BenchPaths
 from benchsuite.core.registry import DomainKind, Registry
 from benchsuite.core.results import RunRecord
 from benchsuite.parameters.report import REPORT_OTHER_PCS
+from benchsuite.report.score import deltas
 
 SETTING = "reference"
 
@@ -69,11 +69,10 @@ def find(record: RunRecord, paths: BenchPaths, reg: Registry) -> Peers:
 def _others(
     record: RunRecord, paths: BenchPaths, reg: Registry, reference: RunRecord
 ) -> tuple[tuple[RunRecord, ...], tuple[str, ...]]:
-    """One complete run of the same level for every other PC: the one with most tests in common
-    with this run (a later `--only cpu` must not hide a full run), the latest among equals.
+    """One complete run of the same level for every other PC: the one with most tests that
+    compare with this run (a later `--only cpu` must not hide a full run), the latest among equals.
     The PC of a run is read from the run itself (`pc_key`), not from its folder. The PC of the
     reference is left out: the reports show it as the reference."""
-    wanted = {r.bench_id for r in record.results if r.metrics}
     loaded: list[RunRecord] = []
     unreadable = []
     for folder in reversed(results.list_runs(paths)):
@@ -97,14 +96,10 @@ def _others(
         pc = key(other)
         if pc in (key(record), key(reference)):
             continue
-        common = sum(
-            1
-            for r in other.results
-            if r.metrics and r.bench_id in wanted and not was_in_standby(r.conditions)
-        )
+        common = len({d.bench_id for d in deltas(record, other, reg)[0]})
         if pc not in best or common > best[pc][0]:
             best[pc] = (common, other)
-    chosen = sorted((r for _, r in best.values()), key=lambda r: r.path.name, reverse=True)
+    chosen = sorted((r for _, r in best.values()), key=lambda r: r.meta.started_at, reverse=True)
     return tuple(chosen), tuple(unreadable)
 
 
@@ -139,5 +134,5 @@ def error_text(exc: Exception) -> str:
 
 
 def _is_level(folder: Path, record: RunRecord) -> bool:
-    """From the folder name (<date>_<time>_<level>[_label]), to avoid loading every run."""
+    """From the folder name (<date>_<time>_<level>…, old and new names), to avoid loading every run."""
     return record.meta.level in folder.name.split("_")[2:3]

@@ -98,3 +98,34 @@ STANDBY_MIN_S = 0.5
 # Linux and macOS: a helper that cannot hold the request exits at once. Maintainer decision
 # 2026-12-13.
 INHIBITOR_START_S = 0.5
+
+# Control measure (core/control.py): SHA-256 of 1 MiB, 16 times per thread, about 10 ms on one
+# core with SHA instructions and 50 ms without; 5 passes, median. Maintainer decision 2026-12-22.
+CONTROL_BLOCK_BYTES = 1 << 20
+CONTROL_BLOCKS = 16
+CONTROL_REPEATS = 5
+
+# Windows power modes (Settings > System > Power). Source: GUIDs documented by Microsoft Learn,
+# "Customize the Windows performance power slider". The all-zero one is the default, "Balanced".
+WINDOWS_POWER_MODES = {
+    "ded574b5-45a0-4f42-8737-46345c09c238": "best_performance",
+    "00000000-0000-0000-0000-000000000000": "balanced",
+    "961cc777-2547-4f9d-8174-7d86181b8a7a": "best_efficiency",
+}
+# Power profile of the firmware. Source: Linux kernel ABI, sysfs-platform_profile.
+LINUX_PLATFORM_PROFILE = "/sys/firmware/acpi/platform_profile"
+
+# Modules named one by one in the name of a run folder; more are counted ("4-modules").
+RUN_NAME_MODULES = 2
+# Start of run.json read to know when a run started: `meta` comes first, `started_at` within the
+# first few hundred characters.
+RUN_HEAD_CHARS = 4096
+
+# Windows power plans with a fixed GUID. The power mode above acts on the Balanced plan only;
+# with a plan not listed here (a maker's or the user's own) nothing is said. Source: Microsoft
+# Learn, "Power policy settings" (GUID_TYPICAL/MIN/MAX_POWER_SAVINGS in winnt.h).
+WINDOWS_BALANCED_PLAN = "381b4222-f694-41f0-9685-ff5bb260df2e"
+WINDOWS_POWER_PLANS = {
+    "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c": "high_performance_plan",
+    "a1841308-3541-4fab-bc81-f71556f20b4a": "power_saver_plan",
+}

@@ -12,7 +12,7 @@ from threadpoolctl import threadpool_info, threadpool_limits
 
 from benchsuite.core.context import Context
 from benchsuite.core.i18n import T, Text
-from benchsuite.core.model import Better, Metric, Outcome
+from benchsuite.core.model import BenchUnsupported, Better, Metric, Outcome
 from benchsuite.parameters.cpu import BLAS_MATRIX_N, BLAS_MIN_SAMPLE_S, BLAS_RUNS, BLAS_SEED
 
 GIGA = 1e9
@@ -56,7 +56,10 @@ def run(ctx: Context) -> Outcome:
     rng = np.random.default_rng(BLAS_SEED)
     libs = _blas_info()
     if not libs:
-        raise RuntimeError("numpy uses no BLAS library that threadpoolctl can detect")
+        # macOS: numpy may use Apple's Accelerate, whose threads cannot be limited or read.
+        raise BenchUnsupported(T("cpu.blas.unsupported.no_known_blas"))
+    # numpy's OpenBLAS is built for at most 24 threads on Windows (64 elsewhere): said, not hidden.
+    threads = libs[0].get("num_threads")
     metrics: list[Metric] = []
     by_mode: dict[str, float] = {}
     for name, dtype in DTYPES.items():
@@ -74,7 +77,11 @@ def run(ctx: Context) -> Outcome:
                     "GFLOPS",
                     Better.HIGHER,
                     samples,
-                    note=T("cpu.blas.note.matrix_n", n=n),
+                    note=T("cpu.blas.note.matrix_n", n=n)
+                    if limit == 1 or threads is None or threads >= ctx.platform.logical_cpus
+                    else T(
+                        "cpu.blas.note.threads", n=n, used=threads, cpus=ctx.platform.logical_cpus
+                    ),
                 )
             )
             by_mode[key] = metrics[-1].value

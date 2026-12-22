@@ -277,6 +277,9 @@ def run(ctx: Context) -> Outcome:
     }
     wifi = bool(info["interface"].get("wifi"))
     metrics, gateway_stats = _gateway(ctx, info)
+    # Windows ping: one a second and whole milliseconds; elsewhere PING_INTERVAL_S, decimals.
+    ping = {"ping": "windows" if ctx.platform.os == "windows" else "posix"}
+    info["metric_workload"] = {m.key: ping for m in metrics}
     internet: dict[str, RttStats] = {}
     for name, host, port in TCP_TARGETS:
         count = ctx.param(TCP_PROBES)
@@ -285,6 +288,15 @@ def run(ctx: Context) -> Outcome:
         rtts = [r for r in series if r is not None]
         internet[name] = probes.rtt_stats(rtts, count)
         metrics += rtt_metrics(f"tcp_{name}", f"TCP {host}:{port}", rtts, internet[name])
+    if (
+        gateway_stats is not None
+        and gateway_stats.received == 0
+        and any(s.received for s in internet.values())
+    ):
+        # The Internet is reached through this router, so it works: it only ignores pings.
+        info["gateway_note"] = T("network.latency.info.gateway_silent")
+        metrics = [m for m in metrics if not m.key.startswith("gateway_")]
+        gateway_stats = None
     if gateway_stats is None and all(s.received == 0 for s in internet.values()):
         raise BenchSkipped(T("network.latency.skip.no_network"))
     dns_metric = _dns(info)

@@ -19,7 +19,8 @@ Aprire un terminale **nella cartella del progetto**.
 | solo un test | `.\bench.ps1 run --only cpu.7zip` | `./bench.sh run --only cpu.7zip` |
 | vedere cosa è cambiato | `.\bench.ps1 compare previous latest --open` | `./bench.sh compare previous latest --open` |
 
-Se PowerShell blocca gli script: `powershell -ExecutionPolicy Bypass -File .\bench.ps1 help`.
+Se PowerShell blocca gli script (succede su un PC nuovo): usare `bench.cmd` con gli stessi comandi, per
+esempio `bench.cmd run --level quick --open`.
 
 ### Quale livello
 
@@ -41,7 +42,7 @@ Se PowerShell blocca gli script: `powershell -ExecutionPolicy Bypass -File .\ben
 
 ## 3. Leggere i risultati
 
-Il report è in `.bench/results/<nome-pc>-<id>/<data>_<ora>_<livello>/report.html` (l'id distingue due PC con lo stesso nome). In cima ci
+Il report è in `.bench/results/<nome-pc>-<id>/<data>_<ora>_<livello>_<cosa>/report.html` (l'id distingue due PC con lo stesso nome). In cima ci
 sono il punteggio (100 = run di riferimento), il confronto con gli altri PC e i problemi trovati,
 dal più grave, con la guida per risolverli. Per scegliere il riferimento:
 `.\bench.ps1 config reference latest`. Se un test fallisce il dettaglio è in

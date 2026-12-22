@@ -35,6 +35,10 @@ GIT_TIMEOUT_S = 900.0
 # --- dev.compile_c ---------------------------------------------------------------------------
 # Optimisation level of every compile (the usual release flag of C projects).
 C_OPT_FLAG = "-O2"
+# Code for the generic CPU of the architecture: zig's default is the CPU it runs on, so two PCs
+# would compile to different instructions, a different amount of work. Maintainer decision
+# 2026-12-22.
+C_CPU_FLAG = "-mcpu=baseline"
 # Single-job compiles of the SQLite amalgamation (~250k lines in one translation unit).
 SQLITE_RUNS = {"quick": 1, "standard": 3, "deep": 5}
 # Builds of the Lua sources (one job and all logical cores).

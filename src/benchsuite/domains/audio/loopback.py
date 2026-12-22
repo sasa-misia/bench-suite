@@ -122,6 +122,7 @@ def run(ctx: Context) -> Outcome:
     ]
     positions = [round(i / mode.rate * MS_PER_S) for i in events]
     info = {
+        "device": f"{outs.name} > {ins.name}",  # compared only with the same device
         "output": outs.name,
         "input": ins.name,
         "host_api": outs.host_api,

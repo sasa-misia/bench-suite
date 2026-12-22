@@ -70,6 +70,14 @@ def test_metrics_one_sample_per_pass() -> None:
     assert metrics["total_nt"].samples[0] == (20962 + 13602) / 2
 
 
+def test_a_ladder_of_dictionaries_is_not_mixed_as_noise() -> None:
+    out = parse(_sample("7zr_26.06_i7-1260p_default.txt"))
+    largest = max(p.dict_log2 for p in out.passes)
+    metrics = {m.key: m for m in metrics_for(out, "nt", MODE_MULTI)}
+    assert len(metrics["compress_nt"].samples) < len(out.passes)
+    assert metrics["compress_nt"].note.params["dict_log2"] == largest  # type: ignore[union-attr]
+
+
 def test_command_pins_threads_and_dictionary() -> None:
     assert command(Path("7zr.exe"), 3, 22, 1)[1:] == ["b", "3", "-mmt1", "-md22"]
 

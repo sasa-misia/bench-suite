@@ -224,6 +224,7 @@ def run_target(
     info.update(
         {
             "written_gb": round(written_gb, 2),
+            "planned_gb": total / GB,
             "stop_reason": data["stop_reason"],
             "cache_cliff_found": curve.cliff_index is not None,
         }
@@ -246,6 +247,10 @@ def run(ctx: Context) -> Outcome:
             "targets": [info for _, info, _ in done],
             "skipped_targets": skipped,
             "method": T("storage.sustained_write.info.method"),
+            # Less free space = a shorter test, which may end inside the fast cache.
+            "metric_workload": {
+                m.key: {"planned_gb": info["planned_gb"]} for ms, info, _ in done for m in ms
+            },
             "workload": {
                 "total_gb_max": ctx.param(SUSTAINED_TOTAL_GB),
                 "max_s": ctx.param(SUSTAINED_MAX_S),

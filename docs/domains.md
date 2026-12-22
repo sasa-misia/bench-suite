@@ -19,7 +19,7 @@ M = macOS; "all" = portable.
 | `cpu.blas` | Q | all | scientific, DSP and ML math | FP64/FP32 matmul GFLOPS 1T and nT |
 | `cpu.sustained` | S | all | long renders, exports, compiles (thermal throttling) | initial vs sustained GFLOPS, drop % |
 | `memory.bandwidth` | Q | all | data processing, integrated GPU, large projects | STREAM copy/scale/add/triad GB/s |
-| `memory.latency` | Q | W | games (CPU-bound), databases, compilers | L1/L2/L3/DRAM latency ns |
+| `memory.latency` | Q | all (compared on the same system only) | games (CPU-bound), databases, compilers | L1/L2/L3/DRAM latency ns |
 | `storage.diskspd` | Q | W | loading projects, games, libraries | CrystalDiskMark profiles: MB/s, IOPS, 4K latency p99/p99.9 |
 | `storage.small_files` | Q | all | sample libraries, source trees, antivirus cost | create/stat/read/delete files/s |
 | `storage.sequential` | Q | L, M | same as diskspd where DiskSpd does not exist | sequential MB/s (cache bypass stated) |
@@ -29,10 +29,10 @@ M = macOS; "all" = portable.
 | `audio.loopback` | Q (opt-in) | all | real round-trip latency of the interface | latency ms/samples, dropouts; never scored |
 | `gpu.compute` | Q | all | GPU compute, encoders, AI | FP32 GFLOPS, memory GB/s |
 | `gpu.raster` | Q | all | game-like rendering | avg fps, 1%/0.1% low, frame-time p99, stutters at 1080p (1440p/4K at S) |
-| `gpu.sustained` | D | all | long gaming sessions (throttling) | fps drop % |
+| `gpu.sustained` | D | all | long gaming sessions (throttling) | fps of the first seconds and of the last half, from a cool GPU |
 | `audio.driver_latency` | Q (unscored) | W (asks admin) | which driver delays audio (what LatencyMon shows) | per driver: longest DPC and ISR, count over 0.5/1/2 ms; per 2 s window: longest DPC/ISR, long ones per minute; hypervisor on or off |
-| `gpu.frametimes` | Q (opt-in) | W | a real game the user runs | PresentMon fps, lows, stutters, latency |
-| `render.video_encode` | Q | W | video export and streaming | x264/x265/SVT-AV1 fps, hardware encoders at 4K |
+| `gpu.frametimes` | Q (opt-in) | W | a real game the user runs | PresentMon fps, lows, stutters, latency; compared on the same game only, never scored |
+| `render.video_encode` | Q | all | video export and streaming | x264/x265/SVT-AV1 fps, hardware encoders at 4K |
 | `render.blender` | D | all | 3D rendering, comparable with opendata.blender.org | samples/min per scene, CPU and GPU |
 | `data.tpch` | Q | all | SQL analytics | TPC-H 22 queries total and geometric mean |
 | `data.dataframe` | Q | all | ETL with dataframes | polars stages seconds, rows/s, peak memory |
@@ -63,4 +63,4 @@ M = macOS; "all" = portable.
 - **Results depend on the state of the machine** (power plan, AC/battery, antivirus, background
   apps): the report records it and `pcstate` shows what to change.
 - **More domains worth adding** (backlog in the roadmap): speech-to-text (whisper.cpp), image
-  generation, browser/office responsiveness, per-driver DPC latency via ETW.
+  generation, browser/office responsiveness.

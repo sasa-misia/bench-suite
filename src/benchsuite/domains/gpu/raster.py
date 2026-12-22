@@ -56,7 +56,18 @@ def encode_summary(runs: Sequence[scene.RenderRun]) -> dict[str, Any]:
     }
 
 
-def workload(ctx: Context) -> dict[str, Any]:
+def scene_workload(method: str) -> dict[str, Any]:
+    """The scene and how a frame is timed. GPU time per frame and frame pacing are different
+    quantities under the same keys: two runs compare only with the same method."""
+    return {
+        "timing_method": method,
+        "instances": INSTANCES,
+        "draw_calls": DRAW_CALLS,
+        "lights": LIGHTS,
+    }
+
+
+def workload(ctx: Context, method: str) -> dict[str, Any]:
     """Every parameter that defines what the metrics measure (same keys = same workload)."""
     return {
         "resolutions": ",".join(f"{w}x{h}" for w, h in ctx.param(RESOLUTIONS)),
@@ -64,9 +75,7 @@ def workload(ctx: Context) -> dict[str, Any]:
         "min_frames": ctx.param(RASTER_MIN_FRAMES),
         "runs": ctx.param(RASTER_RUNS),
         "warmup_frames": RASTER_WARMUP_FRAMES,
-        "instances": INSTANCES,
-        "draw_calls": DRAW_CALLS,
-        "lights": LIGHTS,
+        **scene_workload(method),
         "stutter_factor": STUTTER_FACTOR,
         "timestamp_batch_frames": TIMESTAMP_BATCH_FRAMES,
         "frames_in_flight": FRAMES_IN_FLIGHT,
@@ -116,6 +125,6 @@ def run(ctx: Context) -> Outcome:
         "timing_method": ",".join(sorted(methods)),
         "encode_cpu": encode,
         "runs": per_res,
-        "workload": workload(ctx),
+        "workload": workload(ctx, ",".join(sorted(methods))),
     }
     return Outcome(metrics=metrics, info=info)

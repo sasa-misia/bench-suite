@@ -29,6 +29,7 @@ DYNAMIC_PREFIXES = (
     "bench.",  # Benchmark.title / .what (core/model.py)
     "domain.",  # DomainInfo.title / .summary (core/registry.py)
     "tool.",  # ToolSpec.title (core/model.py)
+    "state.power_mode.",  # report/state.py mode_name
     "status.",
     "level.",
     "severity.",

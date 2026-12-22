@@ -85,10 +85,14 @@
         "matmul": "{dtype} matrix product, {mode}"
       },
       "note": {
-        "matrix_n": "n = {n}"
+        "matrix_n": "n = {n}",
+        "threads": "{n}×{n} matrices; the math library used {used} threads, the CPU has {cpus}"
       },
       "progress": {
         "mode": "cpu.blas: {dtype}, {mode}"
+      },
+      "unsupported": {
+        "no_known_blas": "numpy uses a math library whose threads cannot be controlled here (Apple Accelerate on recent macOS): the test would not mean the same as on other PCs"
       }
     },
     "sustained": {
@@ -105,7 +109,8 @@
       },
       "progress": {
         "start": "cpu.sustained: {processes} processes for {duration:.0f} s",
-        "sample": "cpu.sustained: {elapsed:.0f}/{duration:.0f} s, {gflops:.0f} GFLOPS"
+        "sample": "cpu.sustained: {elapsed:.0f}/{duration:.0f} s, {gflops:.0f} GFLOPS",
+        "cooldown": "idle for {seconds:.0f} s, to start from a cooler CPU"
       },
       "info": {
         "kernel": "FP64 matmul {n}x{n}, 1 BLAS thread per process"

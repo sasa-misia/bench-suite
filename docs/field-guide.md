@@ -71,7 +71,7 @@ If PowerShell refuses to run scripts, prefix every command with
 
 ## Reading the results
 
-Each run is in `.bench\results\<PC name>-<id>\<date>_<time>_<level>[_label]\`:
+Each run is in `.bench\results\<PC name>-<id>\<date>_<time>_<level>_<what>[_<label>]\`:
 
 - `report.html` / `report.md`: problems first, most severe first, each with evidence, the
   source of its threshold and a step-by-step guide (why, steps, how to undo, how to verify).

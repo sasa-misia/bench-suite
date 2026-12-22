@@ -59,6 +59,22 @@ seconds the PC spent in standby meanwhile.
 Where: report ("Condizioni"), `run.json` `results[].conditions`.
 Defined in: `src/benchsuite/core/conditions.py`.
 
+### Control measure (misura di controllo)
+
+A fixed calculation (SHA-256, about half a second) timed before every benchmark, on one thread
+and on all. Not a score: between two runs of the same PC a difference above 15% (median of 6 tests or more) says that the
+PC was in another state, and the report warns. Never used between two PCs.
+
+Where: warning in the report and in the comparison; `conditions.control_1t_ms`, `control_nt_ms`.
+Defined in: `src/benchsuite/core/control.py`, `src/benchsuite/report/state.py`.
+
+### Coverage (copertura del punteggio)
+
+How many tests a score rests on, out of those it could use ("over 18 of 25 tests"). A comparison
+of several runs scores them over the metrics they have in common.
+
+Where: next to the score. Defined in: `src/benchsuite/report/score.py` (`Scores.tests`).
+
 ## D
 
 ### Domain
@@ -156,7 +172,7 @@ Where: `run.json` `meta.platform.machine_id`, the results folder. Defined in: `s
 
 ### Noise floor
 
-The smallest relative difference (3%) a comparison reports as a real change, together
+The smallest relative difference (10%) a comparison reports as a real change, together
 with non-overlapping confidence intervals of the medians.
 
 Where: comparison "≈". Defined in: `src/benchsuite/parameters/stats.py` (`NOISE_FLOOR_PCT`).
@@ -168,7 +184,8 @@ Where: comparison "≈". Defined in: `src/benchsuite/parameters/stats.py` (`NOIS
 A PC test measures the PC alone, the same way on every system (`audio.dsp_rt`: no audio device);
 its numbers compare PCs and make the score. A device test measures a device the user named
 (`audio.device_stream` with `--audio-device`, `audio.loopback` with `--audio-loopback`): compared
-only with runs on the same device, never in a score.
+only with runs on the same device, never in a score. A real game (`gpu.frametimes`) follows the
+same rule.
 
 Where: report, comparison. Defined in: `src/benchsuite/core/model.py` (`Benchmark.scored`) ·
 See: [domains](domains.md).
@@ -188,6 +205,13 @@ Explorer launches), Prefetch (admin only), running now; the newest change of its
 weak evidence only. A program without evidence is a removal *candidate*, never a certainty.
 
 Where: `pcstate.programs`. Defined in: `src/benchsuite/domains/pcstate/programs_logic.py`, `userassist.py`.
+
+### Power mode (modalità energetica)
+
+The Windows setting "best performance / balanced / best efficiency", separate from the power
+plan, which often stays "Balanced" whatever the mode is. On Linux the firmware's platform profile.
+
+Where: PC card, `conditions.power_mode`. Defined in: `src/benchsuite/core/power_mode.py`.
 
 ## R
 
@@ -209,7 +233,7 @@ Where: reports. Defined in: `src/benchsuite/report/peers.py`.
 
 ### Run
 
-One execution of `bench run`: a folder `.bench/results/<host>-<machine id>/<date>_<time>_<level>[_label]/`
+One execution of `bench run`: a folder `.bench/results/<host>-<machine id>/<date>_<time>_<level>_<what>[_<label>]/`
 with `run.json`, reports, logs and raw evidence.
 
 Where: `bench runs`, `compare latest previous`. Defined in: `src/benchsuite/core/results.py` ·

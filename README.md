@@ -35,7 +35,9 @@ Linux / macOS:
 ./bench.sh run --level quick --open
 ```
 
-Oppure doppio clic su `bench.cmd` (esegue il livello standard e apre il report).
+Su un PC Windows nuovo PowerShell può bloccare gli script: `bench.cmd` accetta gli stessi comandi
+(`bench.cmd run --level quick --open`) e funziona sempre. Con un doppio clic esegue il livello
+standard e apre il report.
 
 | Comando | Cosa fa |
 | --- | --- |
@@ -62,9 +64,13 @@ Oppure doppio clic su `bench.cmd` (esegue il livello standard e apre il report).
 ## Dove finiscono i risultati
 
 ```
-.bench/results/<nome-pc>-<id>/<data>_<ora>_<livello>[_<etichetta>]/
+.bench/results/<nome-pc>-<id>/<data>_<ora>_<livello>_<cosa>[_<etichetta>]/
   report.html   report.md   run.json   logs/run.log   raw/<benchmark>/
 ```
+
+`<cosa>` dice che cosa è stato eseguito: `completa`, i moduli (`audio`, `audio-cpu`), un test
+(`cpu.7zip`) o quanti (`3-moduli`, `2-test`). Esempio: `2026-12-22_10-30_quick_completa_studio`.
+Le cartelle create prima della versione 0.3.0 tengono il nome che hanno.
 
 Durante la run il terminale mostra ogni passo, il tempo trascorso e la stima del tempo residuo;
 `logs/run.log` registra tutto (condizioni misurate, comandi eseguiti, download, errori con il
@@ -80,9 +86,10 @@ Formato completo: [docs/results-format.md](docs/results-format.md). Domini e ben
   confidenza effettiva, che dipende dal numero di ripetizioni); **instabile** = la variabilità
   supera il 5%: ripetere a PC fermo e collegato alla corrente. Per le serie di osservazioni (ping,
   secondi di carico continuo) si mostra l'intervallo p5–p95, non una confidenza.
-- Nel **confronto** una differenza conta solo se supera il rumore di misura (3%) e gli
+- Nel **confronto** una differenza conta solo se supera il rumore di misura (10%) e gli
   intervalli di confidenza non si sovrappongono; si confrontano solo misure con lo stesso carico
-  di lavoro (stesso livello e parametri). Il **punteggio** è relativo a
+  di lavoro (stesso livello e parametri), non se un solo PC era a batteria o se altri programmi
+  occupavano la CPU. Per differenze più piccole ripetere le prove a PC fermo. Il **punteggio** è relativo a
   una run di riferimento: 100 = uguale, 120 = 20% meglio (media geometrica per test, modulo e
   totale). Non è una scala assoluta: due PC si confrontano con lo stesso riferimento.
 - Per vedere più PC nello stesso report basta copiare le loro cartelle in `.bench/results/`.

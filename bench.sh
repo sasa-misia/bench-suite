@@ -22,7 +22,9 @@ if [ ! -x "$UV" ]; then
   mkdir -p "$UV_DIR"
   URL="https://github.com/astral-sh/uv/releases/download/$UV_VERSION/$ASSET"
   echo "[bench] Downloading uv $UV_VERSION from $URL"
-  curl -fsSL "$URL" -o "$UV_DIR/$ASSET"
+  if command -v curl >/dev/null 2>&1; then curl -fsSL "$URL" -o "$UV_DIR/$ASSET"
+  elif command -v wget >/dev/null 2>&1; then wget -q "$URL" -O "$UV_DIR/$ASSET" # Ubuntu desktop has no curl
+  else echo "Neither curl nor wget found: install one (e.g. sudo apt install curl)" >&2; exit 1; fi
   if command -v sha256sum >/dev/null 2>&1; then GOT="$(sha256sum "$UV_DIR/$ASSET" | cut -d' ' -f1)";
   else GOT="$(shasum -a 256 "$UV_DIR/$ASSET" | cut -d' ' -f1)"; fi
   if [ "$GOT" != "$SHA" ]; then rm -f "$UV_DIR/$ASSET"; echo "Wrong uv checksum: $GOT" >&2; exit 1; fi

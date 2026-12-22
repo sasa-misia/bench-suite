@@ -136,18 +136,18 @@ def _status(r: BenchResult) -> str:
     return status_label(r.status) + (f" — {tr(r.reason)}" if r.reason else "")
 
 
-def _ratios(record: RunRecord, peers: Peers) -> Ratios:
+def _ratios(record: RunRecord, peers: Peers, reg: Registry) -> Ratios:
     """Score of each metric against the reference; {} without one or for the reference itself."""
     if peers.reference is None or peers.reference.path.resolve() == record.path.resolve():
         return {}
-    items, _ = deltas(peers.reference, record)
+    items, _ = deltas(peers.reference, record, reg)
     return {(d.bench_id, d.metric.key): d for d in items if d.ratio is not None}
 
 
 def _bench_scores(record: RunRecord, peers: Peers, reg: Registry) -> BenchScores:
     if peers.reference is None or peers.reference.path.resolve() == record.path.resolve():
         return {}
-    return bench_scores(deltas(peers.reference, record)[0], reg)
+    return bench_scores(deltas(peers.reference, record, reg)[0], reg)
 
 
 # --- one row per test ---------------------------------------------------------------------------
@@ -246,7 +246,7 @@ def _test_row(
 def to_html(record: RunRecord, reg: Registry, peers: Peers = NO_PEERS, cmd: str = "bench") -> str:
     items = entries(record, peers, reg)
     domains = [d for d in reg.domains if any(r.domain == d.id for r in record.results)]
-    ratios = _ratios(record, peers)
+    ratios = _ratios(record, peers, reg)
     links = [("scores", t("dashboard.by_module")), ("problems", t("dashboard.to_fix"))]
     links += [(d.id, esc(tr(d.title))) for d in domains]
     meta = [

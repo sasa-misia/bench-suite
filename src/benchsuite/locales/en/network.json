@@ -39,7 +39,8 @@
         "no_gateway": "default gateway not found: router test skipped",
         "no_ping": "the ping program is not installed: router (ICMP) test skipped, TCP and DNS measured (on Debian/Ubuntu: sudo apt install iputils-ping)",
         "no_route": "no route to the Internet: {error}",
-        "no_interface": "interface with address {address} not found"
+        "no_interface": "interface with address {address} not found",
+        "gateway_silent": "the router does not answer pings but the Internet works through it: router test left out, not counted as loss"
       },
       "progress": {
         "ping": "ping to the router {gateway} ×{count}",
