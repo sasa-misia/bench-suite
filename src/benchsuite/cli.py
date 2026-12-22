@@ -10,7 +10,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import webbrowser
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
@@ -207,7 +206,7 @@ def cmd_run(args: argparse.Namespace, paths: BenchPaths) -> int:
         say(f"  {path}")
     _Out.to.event("report", report=str(outputs[0]), folder=str(record.path))
     if args.open:
-        webbrowser.open(outputs[0].as_uri())
+        footprint.open_for_user(outputs[0])
     return 1 if counts[Status.FAILED] else 0
 
 
@@ -378,7 +377,7 @@ def cmd_compare(args: argparse.Namespace, paths: BenchPaths) -> int:
     for o in out:
         print(o)
     if args.open:
-        webbrowser.open(out[0].as_uri())
+        footprint.open_for_user(out[0])
     return 0
 
 
@@ -389,7 +388,7 @@ def cmd_report(args: argparse.Namespace, paths: BenchPaths) -> int:
     for o in out:
         print(o)
     if args.open:
-        webbrowser.open(out[0].as_uri())
+        footprint.open_for_user(out[0])
     return 0
 
 

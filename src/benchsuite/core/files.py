@@ -17,7 +17,10 @@ def _make_writable_and_retry(func: Callable[..., Any], path: str, _exc: object) 
 
 
 def tree_size(path: Path) -> int:
-    """Bytes of the files below `path`; files that vanish or cannot be read count as 0."""
+    """Bytes of the files below `path`, or of `path` itself when it is a file; files that vanish
+    or cannot be read count as 0."""
+    if path.is_file():
+        return path.stat().st_size
     total = 0
     for folder, _dirs, names in os.walk(path):
         for name in names:
@@ -29,8 +32,13 @@ def tree_size(path: Path) -> int:
 
 
 def remove_tree(path: Path) -> None:
-    """Delete `path` recursively, clearing read-only flags; raises OSError if it cannot."""
+    """Delete a folder with its contents, or a file, clearing read-only flags; raises OSError if
+    it cannot."""
     if not path.exists():
+        return
+    if path.is_file():
+        path.chmod(stat.S_IWRITE)
+        path.unlink()
         return
     if sys.version_info >= (3, 12):
         shutil.rmtree(path, onexc=_make_writable_and_retry)

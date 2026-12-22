@@ -3,6 +3,7 @@
 .bench/
   tools/<tool-id>/<version>/      verified, extracted tools and models
   cache/downloads/                partial and finished downloads
+  cache/tmp/                      TEMP of the launcher: uv's empty lock files
   temp-safe-to-delete/            temporary files of the running benchmark (deleted after it)
   results/<host>/<date>_<time>_<level>_<what>[_<label>]/   one folder per run (run.json, report.*, raw/)
   results/index.jsonl             one line per run, for `bench runs` and `compare latest`
@@ -43,6 +44,11 @@ class BenchPaths:
     @property
     def downloads(self) -> Path:
         return self.root / "cache" / "downloads"
+
+    @property
+    def launcher_temp(self) -> Path:
+        """TEMP as bench.ps1 and bench.sh set it, outside a run."""
+        return self.root / "cache" / "tmp"
 
     @property
     def temp(self) -> Path:

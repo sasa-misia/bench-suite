@@ -3,6 +3,15 @@
 User-visible changes, newest first. One line per change, with its PR/MR. Internal refactors and
 changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) need no entry.
 
+## 0.4.1 — 2026-12-22
+
+- Nothing is left in the PC's temporary folder: the launchers left uv's lock files (empty) in
+  `%TEMP%` at every start; now they are in `.bench/cache/tmp`.
+- `bench.ps1` run from an open PowerShell window no longer changes that window's environment
+  (`UV_CACHE_DIR` and others stayed set, so other programs used `.bench`).
+- The browser opened by `--open` keeps the PC's own temporary folder; `bench clean` also empties
+  `.bench/cache/tmp`.
+
 ## 0.4.0 — 2026-12-22
 
 - Desktop app for Windows: one exe to choose level, modules, single tests and options, follow the
