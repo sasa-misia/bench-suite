@@ -1,0 +1,348 @@
+// First page: how deep, which modules and tests, the options, and what it will cost.
+import { LineEdit, ScrollView } from "std-widgets.slint";
+import { Theme, Tr, Words, Muted, Heading, Card, Action, Tick } from "theme.slint";
+
+export struct LevelItem { id: string, title: string, about: string, minutes: string }
+export struct ModuleItem { id: string, title: string, count: string, state: int }
+export struct TestItem { id: string, title: string, about: string, note: string, checked: bool, enabled: bool }
+export struct DriveItem { path: string, checked: bool }
+
+export global Setup {
+    in property <[LevelItem]> levels;
+    in property <string> level;
+    in property <[ModuleItem]> modules;
+    in property <string> shown;  // module on the right; "options" for the options
+    in property <string> shown-title;
+    in property <string> shown-about;
+    in property <[TestItem]> tests;
+    in property <[DriveItem]> drives;
+    in property <string> summary;
+    in property <string> warning;
+    in property <bool> can-start;
+    in-out property <string> label;
+    in-out property <string> audio-device;
+    in-out property <bool> audio-loopback;
+    in-out property <string> game-process;
+    in-out property <string> capture-seconds;
+    in-out property <string> temp-dir;
+    in-out property <bool> offline;
+    callback pick-level(string);
+    callback show(string);
+    callback toggle-module(string);
+    callback toggle-test(string);
+    callback toggle-drive(string);
+    callback select-all(bool);
+    callback options-changed();
+    callback start();
+}
+
+component LevelCard inherits Rectangle {
+    in property <LevelItem> item;
+    in property <bool> chosen;
+    callback clicked <=> touch.clicked;
+    accessible-role: radio-button;
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    accessible-label: item.title + ". " + item.about;
+    accessible-action-default => { touch.clicked(); }
+    height: 104px;
+    min-width: 180px;
+    border-radius: 12px;
+    border-width: chosen ? 2px : 1px;
+    border-color: chosen ? Theme.accent : Theme.line;
+    background: chosen ? Theme.tint : (touch.has-hover ? Theme.soft : Theme.card);
+    VerticalLayout {
+        padding: 12px;
+        spacing: 3px;
+        Words { text: item.title; font-size: 16px; font-weight: 700; }
+        Muted { text: item.about; wrap: word-wrap; vertical-alignment: top; vertical-stretch: 1; }
+        Muted { text: item.minutes; color: root.chosen ? Theme.accent : Theme.mut; font-weight: 600; }
+    }
+    touch := TouchArea { mouse-cursor: pointer; }
+}
+
+component ModuleRow inherits Rectangle {
+    in property <ModuleItem> item;
+    in property <bool> shown;
+    in property <bool> has-tick: true;
+    callback open <=> touch.clicked;
+    callback toggle();
+    accessible-role: button;
+    accessible-label: item.title + " " + item.count;
+    accessible-action-default => { touch.clicked(); }
+    height: 38px;
+    border-radius: 8px;
+    background: shown ? Theme.tint : (touch.has-hover ? Theme.soft : transparent);
+    touch := TouchArea { mouse-cursor: pointer; }
+    if root.has-tick: Tick {
+        x: 10px;
+        state: item.state;
+        accessible-role: checkbox;
+        accessible-label: item.title;
+        accessible-checked: item.state == 2;
+        accessible-action-default => { root.toggle(); }
+        TouchArea { mouse-cursor: pointer; clicked => { root.toggle(); } }
+    }
+    Words {
+        x: root.has-tick ? 40px : 12px;
+        width: parent.width - self.x - 48px;
+        text: item.title;
+        overflow: elide;
+        font-weight: root.shown ? 600 : 400;
+    }
+    Muted { x: parent.width - self.width - 10px; text: item.count; }
+}
+
+component TestRow inherits Rectangle {
+    in property <TestItem> item;
+    callback toggle <=> touch.clicked;
+    accessible-role: checkbox;
+    accessible-label: item.title;
+    accessible-checked: item.checked;
+    accessible-enabled: item.enabled;
+    accessible-action-default => { touch.clicked(); }
+    border-radius: 8px;
+    background: touch.has-hover && item.enabled ? Theme.soft : transparent;
+    HorizontalLayout {
+        padding: 10px;
+        spacing: 12px;
+        VerticalLayout { alignment: start; Tick { state: item.checked ? 2 : 0; enabled: item.enabled; } }
+        VerticalLayout {
+            spacing: 3px;
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                spacing: 8px;
+                Words { text: item.title; font-weight: 600; wrap: word-wrap; horizontal-stretch: 1; opacity: item.enabled ? 1 : 0.6; }
+                Muted { text: item.note; color: item.enabled ? Theme.accent : Theme.mut; horizontal-stretch: 0; }
+            }
+            Muted { text: item.about; wrap: word-wrap; }
+        }
+    }
+    touch := TouchArea { enabled: item.enabled; mouse-cursor: item.enabled ? pointer : default; }
+}
+
+component Field inherits VerticalLayout {
+    in property <string> title;
+    in property <string> about;
+    in-out property <string> value;
+    in property <string> hint;
+    callback edited();
+    spacing: 4px;
+    Words { text: root.title; font-weight: 600; }
+    LineEdit {
+        text <=> root.value;
+        placeholder-text: root.hint;
+        accessible-label: root.title;
+        edited => { root.edited(); }
+    }
+    Muted { text: root.about; wrap: word-wrap; }
+}
+
+component Switch inherits Rectangle {
+    in property <string> title;
+    in property <string> about;
+    in-out property <bool> on;
+    callback changed-by-user();
+    accessible-role: checkbox;
+    accessible-label: root.title;
+    accessible-checked: root.on;
+    accessible-action-default => { touch.clicked(); }
+    HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout { alignment: start; Tick { state: root.on ? 2 : 0; } }
+        VerticalLayout {
+            spacing: 3px;
+            Words { text: root.title; font-weight: 600; }
+            Muted { text: root.about; wrap: word-wrap; }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.on = !root.on; root.changed-by-user(); }
+    }
+}
+
+component OptionsPanel inherits VerticalLayout {
+    spacing: 18px;
+    padding: 10px;
+    padding-right: 20px;
+    VerticalLayout {
+        spacing: 6px;
+        Words { text: Tr.t("app.option.drives", Tr.lang); font-weight: 600; }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            for d in Setup.drives: Rectangle {
+                width: 72px; height: 34px; border-radius: 8px;
+                border-width: 1px;
+                border-color: d.checked ? Theme.accent : Theme.line;
+                background: d.checked ? Theme.tint : Theme.card;
+                accessible-role: checkbox;
+                accessible-label: d.path;
+                accessible-checked: d.checked;
+                accessible-action-default => { Setup.toggle-drive(d.path); }
+                Words { text: d.path; font-weight: d.checked ? 600 : 400; }
+                TouchArea { mouse-cursor: pointer; clicked => { Setup.toggle-drive(d.path); } }
+            }
+        }
+        Muted { text: Tr.t("app.option.drives_about", Tr.lang); wrap: word-wrap; }
+    }
+    Field {
+        title: Tr.t("app.option.audio_device", Tr.lang);
+        about: Tr.t("app.option.audio_device_about", Tr.lang);
+        value <=> Setup.audio-device;
+        edited => { Setup.options-changed(); }
+    }
+    Switch {
+        title: Tr.t("app.option.audio_loopback", Tr.lang);
+        about: Tr.t("app.option.audio_loopback_about", Tr.lang);
+        on <=> Setup.audio-loopback;
+        changed-by-user => { Setup.options-changed(); }
+    }
+    Field {
+        title: Tr.t("app.option.game", Tr.lang);
+        about: Tr.t("app.option.game_about", Tr.lang);
+        hint: "game.exe";
+        value <=> Setup.game-process;
+        edited => { Setup.options-changed(); }
+    }
+    Field {
+        title: Tr.t("app.option.capture", Tr.lang);
+        about: Tr.t("app.option.capture_about", Tr.lang);
+        value <=> Setup.capture-seconds;
+        edited => { Setup.options-changed(); }
+    }
+    Field {
+        title: Tr.t("app.option.temp_dir", Tr.lang);
+        about: Tr.t("app.option.temp_dir_about", Tr.lang);
+        value <=> Setup.temp-dir;
+        edited => { Setup.options-changed(); }
+    }
+    Switch {
+        title: Tr.t("app.option.offline", Tr.lang);
+        about: Tr.t("app.option.offline_about", Tr.lang);
+        on <=> Setup.offline;
+        changed-by-user => { Setup.options-changed(); }
+    }
+}
+
+export component SetupPage inherits VerticalLayout {
+    spacing: 14px;
+    Heading { text: Tr.t("app.setup.title", Tr.lang); }
+    HorizontalLayout {
+        spacing: 12px;
+        for item in Setup.levels: LevelCard {
+            item: item;
+            horizontal-stretch: 1;
+            preferred-width: 0;
+            chosen: item.id == Setup.level;
+            clicked => { Setup.pick-level(item.id); }
+        }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        vertical-stretch: 1;
+        Card {
+            width: 270px;
+            VerticalLayout {
+                padding: 8px;
+                spacing: 4px;
+                HorizontalLayout {
+                    padding-left: 4px;
+                    spacing: 8px;
+                    all := Rectangle {
+                        height: 28px; horizontal-stretch: 1;
+                        accessible-role: button;
+                        accessible-label: all-text.text;
+                        accessible-action-default => { Setup.select-all(true); }
+                        all-text := Muted { x: 6px; text: Tr.t("app.setup.all", Tr.lang); color: Theme.accent; font-weight: 600; }
+                        TouchArea { mouse-cursor: pointer; clicked => { Setup.select-all(true); } }
+                    }
+                    none := Rectangle {
+                        height: 28px; horizontal-stretch: 1;
+                        accessible-role: button;
+                        accessible-label: none-text.text;
+                        accessible-action-default => { Setup.select-all(false); }
+                        none-text := Muted { x: parent.width - self.width - 8px; text: Tr.t("app.setup.none", Tr.lang); color: Theme.accent; font-weight: 600; }
+                        TouchArea { mouse-cursor: pointer; clicked => { Setup.select-all(false); } }
+                    }
+                }
+                ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        alignment: start;
+                        spacing: 2px;
+                        for m in Setup.modules: ModuleRow {
+                            item: m;
+                            shown: m.id == Setup.shown;
+                            open => { Setup.show(m.id); }
+                            toggle => { Setup.toggle-module(m.id); }
+                        }
+                    }
+                }
+                Rectangle { height: 1px; background: Theme.line; }
+                ModuleRow {
+                    item: { id: "options", title: Tr.t("app.setup.options", Tr.lang), count: "", state: 0 };
+                    has-tick: false;
+                    shown: Setup.shown == "options";
+                    open => { Setup.show("options"); }
+                }
+            }
+        }
+        Card {
+            horizontal-stretch: 1;
+            VerticalLayout {
+                padding: 14px;
+                spacing: 6px;
+                Words { text: Setup.shown == "options" ? Tr.t("app.setup.options", Tr.lang) : Setup.shown-title; font-size: 17px; font-weight: 700; }
+                Muted { text: Setup.shown == "options" ? Tr.t("app.setup.options_about", Tr.lang) : Setup.shown-about; wrap: word-wrap; }
+                view := ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        width: view.visible-width;
+                        alignment: start;
+                        spacing: 2px;
+                        if Setup.shown == "options": OptionsPanel { }
+                        for test in Setup.shown == "options" ? [] : Setup.tests: TestRow {
+                            item: test;
+                            toggle => { Setup.toggle-test(test.id); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Card {
+        height: Setup.warning != "" ? 88px : 68px;
+        HorizontalLayout {
+            padding: 14px;
+            spacing: 14px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 2px;
+                Words { text: Setup.summary; font-weight: 600; overflow: elide; }
+                if Setup.warning != "": Muted { text: Setup.warning; wrap: word-wrap; }
+            }
+            VerticalLayout {
+                alignment: center;
+                name := LineEdit {
+                    width: 210px;
+                    height: 40px;
+                    placeholder-text: Tr.t("app.option.label", Tr.lang);
+                    accessible-label: Tr.t("app.option.label", Tr.lang);
+                    text <=> Setup.label;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Action {
+                    primary: true;
+                    text: Tr.t("app.setup.start", Tr.lang);
+                    enabled: Setup.can-start;
+                    clicked => { Setup.start(); }
+                }
+            }
+        }
+    }
+}

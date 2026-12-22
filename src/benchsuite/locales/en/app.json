@@ -1,0 +1,124 @@
+{
+  "app": {
+    "nav": {
+      "setup": "New test",
+      "run": "Progress",
+      "runs": "Results",
+      "about": "About"
+    },
+    "loading": {
+      "title": "Getting ready",
+      "first": "First start: Python and the libraries are downloaded into this app's folder. It takes a few minutes, once.",
+      "catalog": "Looking at this PC and at the available tests…",
+      "failed": "Something went wrong",
+      "retry": "Try again"
+    },
+    "pc": {
+      "ok": "Ready",
+      "warning": "In use",
+      "critical": "Too little free memory",
+      "about": "CPU busy {cpu}%, free memory {free} GB of {total}. Click to measure again.",
+      "battery": "On battery: connect the power supply.",
+      "close_programs": "Close the programs you do not need: the numbers will be more reliable.",
+      "measuring": "Looking at the PC…"
+    },
+    "level": {
+      "quick": "A check of this PC",
+      "standard": "To compare PCs: more repeats and more tests",
+      "deep": "Only for a specific problem: choose few modules"
+    },
+    "setup": {
+      "title": "What do you want to measure?",
+      "all": "Select all",
+      "none": "Select none",
+      "options": "Options",
+      "options_about": "All optional: the tests also run without them.",
+      "start": "Start",
+      "summary": "{tests} tests · {minutes}",
+      "summary_download": "{tests} tests · {minutes} · {mb} MB to download",
+      "nothing": "Choose at least one test",
+      "admin": "Windows will ask for administrator rights for: {tests}",
+      "bad_seconds": "The capture length must be a number of seconds"
+    },
+    "minutes": "about {n} min",
+    "hours": "about {h} h {m} min",
+    "minutes_unknown": "time not known",
+    "at_least": "at least {time}",
+    "test": {
+      "not_here": "not on this system",
+      "from": "from level {level}",
+      "needs_option": "needs: {option}"
+    },
+    "option": {
+      "label": "Name of this run (optional)",
+      "drives": "Drives for the storage tests",
+      "drives_about": "None chosen: the system disk.",
+      "audio_device": "Audio device",
+      "audio_device_about": "Name, or part of it: adds the test on that device.",
+      "audio_loopback": "An output is cabled to an input",
+      "audio_loopback_about": "Measures the real round-trip latency of the audio interface.",
+      "game": "Program of a running game",
+      "game_about": "Captures its frame times while you play.",
+      "capture": "Length of the game capture, seconds",
+      "capture_about": "Empty: the usual length of the level.",
+      "temp_dir": "Folder for the temporary files",
+      "temp_dir_about": "Empty: inside this app's folder. They are deleted at the end.",
+      "offline": "Never download anything",
+      "offline_about": "Tests that miss a tool are skipped, and the report says so."
+    },
+    "run": {
+      "starting": "Starting",
+      "running": "Test {i} of {total}",
+      "hint": "Leave the PC alone until the end: what you do changes the numbers.",
+      "times": "{elapsed} elapsed · about {left} min left",
+      "times_elapsed": "{elapsed} elapsed",
+      "done": "Finished",
+      "stopped": "Stopped",
+      "failed": "The run did not finish",
+      "done_about": "Done: {ok} tests. Not done or failed: {other}. The report explains the numbers and what to fix.",
+      "stopped_about": "What was measured is saved. If something was left behind, the details say so.",
+      "failed_about": "The reason is in the details below.",
+      "stop": "Stop",
+      "stopping": "Stopping…",
+      "again": "New test",
+      "folder": "Open folder",
+      "report": "Open report",
+      "details": "Details",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "status": {
+      "ok": "done in {seconds} s",
+      "skipped": "skipped: {reason}",
+      "failed": "failed: {reason}",
+      "unsupported": "not possible here: {reason}"
+    },
+    "runs": {
+      "title": "Results",
+      "about": "Choose one to open it, or two or more to compare them: the first one you choose counts as 100.",
+      "empty": "No results yet",
+      "line": "{level} · {date} · {ok} of {total} tests done",
+      "incomplete": "stopped halfway",
+      "is_reference": "reference",
+      "reference": "Use as reference",
+      "open": "Open report",
+      "compare": "Compare",
+      "unreadable": "{count} runs cannot be read: {why}",
+      "working": "Working…",
+      "reference_saved": "Saved: from now on it counts as 100"
+    },
+    "about": {
+      "what": "Measures how this PC performs in real use and finds problems you can fix. It changes no setting of the PC, and the results stay here.",
+      "folder": "Everything is in this folder. To remove it all, delete it:",
+      "open_folder": "Open folder",
+      "clean": "Delete temporary files"
+    },
+    "error": {
+      "unpack": "Cannot write in {folder}: move the app to a folder of yours, such as Documents. ({error})",
+      "engine": "The test program did not start: {error}",
+      "answer": "The test program gave an unexpected answer: {error}",
+      "open": "Cannot open {path}: {error}",
+      "in_use": "{folder} is in use, by another window of this app or by a run: wait for it to end, then try again."
+    }
+  }
+}

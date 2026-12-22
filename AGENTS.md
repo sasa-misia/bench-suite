@@ -28,6 +28,7 @@ Read first: [README.md](README.md), [docs/README.md](docs/README.md),
 .\bench.ps1 compare previous latest      # A/B comparison of two runs
 .\bench.ps1 check                        # format + lint + types + tests + conventions + agents
 .\bench.ps1 check --fix                  # format and auto-fix first
+.bench\venv\Scripts\python scripts/build_app.py [--check]   # desktop app: the exe, or only its tests
 ```
 
 `.\bench.ps1 check` must pass before any commit: gate the commit on its exit status, never on

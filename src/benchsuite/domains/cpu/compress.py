@@ -14,6 +14,7 @@ from benchsuite.core.model import Better, Metric, Outcome
 from benchsuite.core.stats import geomean
 from benchsuite.domains.cpu import compress_work, corpus
 from benchsuite.domains.cpu.compress_work import OPS, Settings
+from benchsuite.parameters.core import INTERRUPT_POLL_S
 from benchsuite.parameters.cpu import (
     COMPRESS_RUNS,
     COMPRESS_TASKS_PER_PROCESS,
@@ -55,7 +56,12 @@ def _all_cores(pool: Pool, processes: int, op: str) -> float:
     # Several tasks per process, taken one at a time: with one each, on CPUs with fast and slow
     # cores the fast ones would sit idle waiting for the slowest.
     tasks = [op] * (processes * COMPRESS_TASKS_PER_PROCESS)
-    done = sum(pool.map(compress_work.work, tasks, chunksize=1))
+    result = pool.map_async(compress_work.work, tasks, chunksize=1)
+    # On Windows Python does not see a Ctrl+C while it waits without a limit: wait in steps. The
+    # result still arrives the moment it is ready, so the time measured does not change.
+    while not result.ready():
+        result.wait(INTERRUPT_POLL_S)
+    done = sum(result.get())
     return done / (time.perf_counter() - start) / corpus.MB
 
 

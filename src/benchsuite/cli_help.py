@@ -65,6 +65,7 @@ def guide(parser: argparse.ArgumentParser, reg: Registry) -> str:
 COMMAND_TEXT: dict[str, UserText] = {
     "run": T("cli.help.run"),
     "scan": T("cli.help.scan"),
+    "pc": T("cli.help.pc"),
     "list": T("cli.help.list"),
     "runs": T("cli.help.runs"),
     "report": T("cli.help.report"),

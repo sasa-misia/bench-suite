@@ -45,6 +45,7 @@ released. A fact not verified says so.
 | OPT-01 | `bench tune`: apply documented fixes with consent, journal, undo and before/after proof | planned | accepted in [0005](decisions/0005-optimisation-module.md) on 2026-12-15 with its four first entries; Windows first |
 | SYS-01 | Detect audio interface and other devices on the same USB hub, Wi-Fi power saving and roaming options, antivirus exclusions | idea | gaps found reviewing two hand-made audio guides |
 | UX-01 | Office/browser responsiveness domain | idea | |
+| APP-01 | Sign the exe (SmartScreen, antivirus); build the app for Linux and macOS | idea | [0006](decisions/0006-desktop-app.md); a certificate costs money: maintainer decision |
 | I18N-01 | Translate argparse's built-in messages ("usage:", "error:") | idea | gettext domain of argparse |
 | AUD-03 | DSP load still drifts on hybrid laptop CPUs under background load (median ~40%, mean up to 53%) | partial | feedback loop in the audio engine (`native/portable/audiort.c`); the off-target finding reports it |
 

@@ -3,6 +3,18 @@
 User-visible changes, newest first. One line per change, with its PR/MR. Internal refactors and
 changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) need no entry.
 
+## 0.4.0 — 2026-12-22
+
+- Desktop app for Windows: one exe to choose level, modules, single tests and options, follow the
+  progress, stop, open the reports, compare runs and choose the reference. It carries the whole
+  suite and unpacks it into a `bench-suite` folder beside itself; tools and models are still
+  downloaded when a test needs them. Built with `scripts/build_app.py`; not signed, so Windows
+  or the antivirus may ask before the first start.
+- For other programs: `run --events` (progress and questions as JSON lines), `list --json`,
+  `runs --json`, `pc --json` ([protocol](docs/app-protocol.md)).
+- `pc` checks whether the PC is ready for a run now, without starting one.
+- Ctrl+C during `cpu.compress` on all cores stops at once; before, the test ran to its end first.
+
 ## 0.3.0 — 2026-12-22
 
 Fairer comparisons. Several tests changed what they measure or record (marked *): their results

@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from benchsuite import cli
+from benchsuite.cli_output import Terminal
 from benchsuite.core import conditions, control, i18n, registry, results
 from benchsuite.core.context import Options
 from benchsuite.core.model import BenchResult, Better, Level, Metric, Status
@@ -118,7 +118,7 @@ def test_nobody_to_answer_is_a_no(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr("sys.stdin", SimpleNamespace(isatty=lambda: True))
     monkeypatch.setattr("builtins.input", closed)
-    assert cli._confirm("sure?") is False
+    assert Terminal().confirm("sure?") is False
 
 
 def test_no_shared_test_says_so() -> None:

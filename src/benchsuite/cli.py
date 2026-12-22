@@ -8,13 +8,15 @@ built, so help texts are translated too.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import webbrowser
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
-from benchsuite import __version__, cli_help
+from benchsuite import __version__, app_data, cli_help
+from benchsuite.cli_output import JsonLines, Output, Terminal
 from benchsuite.core import conditions, footprint, i18n, preflight, registry, results
 from benchsuite.core import platform as platform_mod
 from benchsuite.core.context import Options
@@ -32,36 +34,47 @@ SETTINGS = ("lang", "reference")
 LANG_CHOICES = (*i18n.SUPPORTED, i18n.AUTO)
 
 
+class _Out:
+    """Where this command talks to: the terminal, or the app with `--events`."""
+
+    to: Output = Terminal()
+
+
 def say(text: UserText) -> None:
-    print(render(text))
+    _Out.to.say(text)
 
 
 def _csv(value: str) -> tuple[str, ...]:
     return tuple(v.strip() for v in value.split(",") if v.strip())
 
 
-def _ask(prompt: str) -> str | None:
-    """The answer typed in the terminal; None when nobody can type one. On Windows the null
-    device says it is a terminal, so the end of the input counts as "nobody" too."""
-    if not sys.stdin.isatty():
-        return None
-    try:
-        return input(prompt).strip()
-    except EOFError:
-        return None
-
-
-def _confirm(question: UserText) -> bool:
-    answer = _ask(render(question) + " " + render(T("cli.confirm.prompt")) + " ")
-    if answer is None:
-        say(question)
-        say(T("cli.confirm.non_interactive"))
-        return False
-    return answer.lower() in render(T("cli.confirm.yes_words")).split(",")
-
-
 def _h(key: str) -> str:
     return render(T(f"cli.help.{key}"))
+
+
+def _run_options(r: argparse.ArgumentParser) -> None:
+    r.add_argument(
+        "--level",
+        choices=[lv.value for lv in Level],
+        default=Level.STANDARD.value,
+        help=_h("level"),
+    )
+    r.add_argument("--domains", type=_csv, default=(), help=_h("domains"))
+    r.add_argument("--only", type=_csv, default=(), help=_h("only"))
+    r.add_argument("--exclude", type=_csv, default=(), help=_h("exclude"))
+    r.add_argument("--label", default="", help=_h("label"))
+    r.add_argument("--drive", type=_csv, default=(), help=_h("drive"))
+    r.add_argument("--audio-device", default="", help=_h("audio_device"))
+    r.add_argument("--audio-loopback", action="store_true", help=_h("audio_loopback"))
+    r.add_argument("--game-process", default="", help=_h("game_process"))
+    r.add_argument("--capture-seconds", type=float, default=0.0, help=_h("capture_seconds"))
+    r.add_argument("--yes", action="store_true", help=_h("yes"))
+    r.add_argument("--offline", action="store_true", help=_h("offline"))
+    r.add_argument("--open", action="store_true", help=_h("open"))
+    r.add_argument("--force", action="store_true", help=_h("force"))
+    r.add_argument("--temp-dir", default="", metavar="DIR", help=_h("temp_dir"))
+
+    r.add_argument("--events", action="store_true", help=_h("events"))
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -81,21 +94,7 @@ def _parser() -> argparse.ArgumentParser:
     levels = [lv.value for lv in Level]
 
     r = sub.add_parser("run", parents=[common], help=_h("run"))
-    r.add_argument("--level", choices=levels, default=Level.STANDARD.value, help=_h("level"))
-    r.add_argument("--domains", type=_csv, default=(), help=_h("domains"))
-    r.add_argument("--only", type=_csv, default=(), help=_h("only"))
-    r.add_argument("--exclude", type=_csv, default=(), help=_h("exclude"))
-    r.add_argument("--label", default="", help=_h("label"))
-    r.add_argument("--drive", type=_csv, default=(), help=_h("drive"))
-    r.add_argument("--audio-device", default="", help=_h("audio_device"))
-    r.add_argument("--audio-loopback", action="store_true", help=_h("audio_loopback"))
-    r.add_argument("--game-process", default="", help=_h("game_process"))
-    r.add_argument("--capture-seconds", type=float, default=0.0, help=_h("capture_seconds"))
-    r.add_argument("--yes", action="store_true", help=_h("yes"))
-    r.add_argument("--offline", action="store_true", help=_h("offline"))
-    r.add_argument("--open", action="store_true", help=_h("open"))
-    r.add_argument("--force", action="store_true", help=_h("force"))
-    r.add_argument("--temp-dir", default="", metavar="DIR", help=_h("temp_dir"))
+    _run_options(r)
 
     sc = sub.add_parser("scan", parents=[common], help=_h("scan"))
     sc.add_argument("--label", default="", help=_h("label"))
@@ -104,7 +103,13 @@ def _parser() -> argparse.ArgumentParser:
     ls = sub.add_parser("list", parents=[common], help=_h("list"))
     ls.add_argument("--level", choices=levels, default=Level.DEEP.value, help=_h("level"))
 
-    sub.add_parser("runs", parents=[common], help=_h("runs"))
+    ls.add_argument("--json", action="store_true", help=_h("json"))
+
+    rs = sub.add_parser("runs", parents=[common], help=_h("runs"))
+    rs.add_argument("--json", action="store_true", help=_h("json"))
+
+    pc = sub.add_parser("pc", parents=[common], help=_h("pc"))
+    pc.add_argument("--json", action="store_true", help=_h("json"))
 
     c = sub.add_parser("compare", parents=[common], help=_h("compare"))
     c.add_argument("runs", nargs="+", help=_h("run_refs"))
@@ -170,12 +175,19 @@ def cmd_run(args: argparse.Namespace, paths: BenchPaths) -> int:
     say(T("cli.run.plan", runnable=len(the_plan.runnable), not_here=len(the_plan.not_here)))
     pre = preflight.check()
     show_preflight(pre)
-    if pre.level == "critical" and not args.force and not _confirm(T("preflight.confirm_critical")):
+    if (
+        pre.level == "critical"
+        and not args.force
+        and not _Out.to.confirm(T("preflight.confirm_critical"))
+    ):
         say(T("preflight.stopped"))
         return 3
     with temporary_space(paths, args.temp_dir) as (run_paths, location):
         state = {**pre.as_dict(), "storage": location.as_dict()}
-        runner = Runner(reg, run_paths, info, options, level, args.label, say, _confirm)
+        out = _Out.to
+        runner = Runner(
+            reg, run_paths, info, options, level, args.label, out.say, out.confirm, out.event
+        )
         record = runner.run(the_plan, preflight=state)
     if not (args.domains or args.only or args.exclude):
         first_reference(record, paths, reg)
@@ -191,9 +203,9 @@ def cmd_run(args: argparse.Namespace, paths: BenchPaths) -> int:
             ],
         )
     )
-    for out in outputs:
-        print(f"  {out}")
-    print(f"  {record.path / 'logs' / 'run.log'}")
+    for path in (*outputs, record.path / "logs" / "run.log"):
+        say(f"  {path}")
+    _Out.to.event("report", report=str(outputs[0]), folder=str(record.path))
     if args.open:
         webbrowser.open(outputs[0].as_uri())
     return 1 if counts[Status.FAILED] else 0
@@ -290,6 +302,9 @@ def show_preflight(pre: preflight.Preflight) -> None:
 def cmd_list(args: argparse.Namespace) -> int:
     reg = registry.load()
     info = platform_mod.current()
+    if args.json:
+        print(json.dumps(app_data.catalog(reg, info, BenchPaths.default())))
+        return 0
     store = ToolStore(BenchPaths.default(), reg.tools, info.key)
     level = Level(args.level)
     for dom in reg.domains:
@@ -318,7 +333,10 @@ def cmd_list(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_runs(paths: BenchPaths) -> int:
+def cmd_runs(args: argparse.Namespace, paths: BenchPaths) -> int:
+    if args.json:
+        print(json.dumps(app_data.runs(paths)))
+        return 0
     runs = results.list_runs(paths)
     if not runs:
         say(T("cli.runs.none", folder=str(paths.results)))
@@ -339,6 +357,16 @@ def cmd_runs(paths: BenchPaths) -> int:
                 total=len(rec.results),
             )
         )
+    return 0
+
+
+def cmd_pc(args: argparse.Namespace, _paths: BenchPaths) -> int:
+    """The check made before every run, alone."""
+    pre = preflight.check()
+    if args.json:
+        print(json.dumps(app_data.pc_state(pre)))
+    else:
+        show_preflight(pre)
     return 0
 
 
@@ -370,7 +398,7 @@ def cmd_fetch(args: argparse.Namespace, paths: BenchPaths) -> int:
     info = platform_mod.current()
     options = Options(yes=args.yes)
     the_plan = plan(reg, Level(args.level), info, options)
-    runner = Runner(reg, paths, info, options, Level(args.level), "", say, _confirm)
+    runner = Runner(reg, paths, info, options, Level(args.level), "", say, _Out.to.confirm)
     with run_lock(paths.lock):
         missing = runner.prepare_tools(the_plan.runnable)
     for tool_id, why in missing.items():
@@ -443,6 +471,7 @@ def _pre_language(argv: Sequence[str] | None, paths: BenchPaths) -> None:
 
 COMMANDS = {
     "run": cmd_run,
+    "pc": cmd_pc,
     "compare": cmd_compare,
     "report": cmd_report,
     "fetch": cmd_fetch,
@@ -453,12 +482,22 @@ COMMANDS = {
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    code = 1  # of a crash: its traceback goes to stderr
+    try:
+        code = _main(argv)
+    finally:
+        _Out.to.event("end", code=code)  # nothing follows it
+    return code
+
+
+def _main(argv: Sequence[str] | None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
     paths = BenchPaths.default()
     argv = _module_help(sys.argv[1:] if argv is None else argv)
     _pre_language(argv, paths)
     args = _parser().parse_args(argv)
+    _Out.to = JsonLines(sys.stdin) if getattr(args, "events", False) else Terminal()
     try:
         if args.command == "scan":
             # A run of the state-of-the-PC domains with the defaults of every other option.
@@ -472,7 +511,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "list":
             return cmd_list(args)
         if args.command == "runs":
-            return cmd_runs(paths)
+            return cmd_runs(args, paths)
         return COMMANDS[args.command or "help"](args, paths)
     except (UsageError, FileNotFoundError, RunLockedError, i18n.CatalogError) as exc:
         first = exc.args[0] if exc.args else exc

@@ -1,0 +1,66 @@
+// Third page: the saved runs, to open and to compare.
+import { ListView } from "std-widgets.slint";
+import { Theme, Tr, Words, Muted, Heading, Card, Action, Tick } from "theme.slint";
+
+export struct RunItem { path: string, title: string, about: string, tag: string, order: int }
+
+export global Runs {
+    in property <[RunItem]> items;
+    in property <string> note;
+    in property <int> chosen;
+    in property <bool> busy;
+    callback toggle(string);
+    callback open();
+    callback compare();
+    callback reference();
+}
+
+export component RunsPage inherits VerticalLayout {
+    spacing: 14px;
+    Heading { text: Tr.t("app.runs.title", Tr.lang); }
+    Muted { text: Tr.t("app.runs.about", Tr.lang); font-size: 14px; wrap: word-wrap; }
+    Card {
+        vertical-stretch: 1;
+        if Runs.items.length == 0: Muted { text: Tr.t("app.runs.empty", Tr.lang); font-size: 14px; }
+        ListView {
+            x: 8px; y: 8px;
+            width: parent.width - 16px; height: parent.height - 16px;
+            for run in Runs.items: Rectangle {
+                height: 56px;
+                border-radius: 8px;
+                background: run.order > 0 ? Theme.tint : (touch.has-hover ? Theme.soft : transparent);
+                accessible-role: checkbox;
+                accessible-label: run.title + ", " + run.about;
+                accessible-checked: run.order > 0;
+                accessible-action-default => { Runs.toggle(run.path); }
+                touch := TouchArea { mouse-cursor: pointer; clicked => { Runs.toggle(run.path); } }
+                HorizontalLayout {
+                    padding-left: 12px; padding-right: 12px; spacing: 14px;
+                    VerticalLayout {
+                        alignment: center;
+                        if run.order == 0: Tick { state: 0; }
+                        if run.order > 0: Rectangle {
+                            width: 20px; height: 20px; border-radius: 10px; background: Theme.accent;
+                            Text { text: run.order; color: white; font-size: 12px; font-weight: 700; }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        horizontal-stretch: 1;
+                        Words { text: run.title; font-weight: 600; overflow: elide; }
+                        Muted { text: run.about; overflow: elide; }
+                    }
+                    Muted { text: run.tag; color: Theme.accent; font-weight: 600; }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        Muted { text: Runs.note; horizontal-stretch: 1; wrap: word-wrap; }
+        Action { text: Tr.t("app.runs.reference", Tr.lang); enabled: Runs.chosen == 1 && !Runs.busy; clicked => { Runs.reference(); } }
+        Action { text: Tr.t("app.runs.open", Tr.lang); enabled: Runs.chosen == 1 && !Runs.busy; clicked => { Runs.open(); } }
+        Action { primary: true; text: Tr.t("app.runs.compare", Tr.lang); enabled: Runs.chosen >= 2 && !Runs.busy; clicked => { Runs.compare(); } }
+    }
+}

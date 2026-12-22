@@ -38,6 +38,8 @@ Add a row whenever a shared building block appears.
 | Digital signature of files (Windows) | `core/signatures.py` (`read`) |
 | Arrays and module path of Windows PowerShell | `core/proc.py` (`as_list`, `windows_powershell_env`) |
 | Compile a portable C probe | `core/native.py` (`build_c`, zig as an `os_tools` entry of the benchmark) |
+| Text, yes/no questions and progress for the terminal or the app | `cli_output.py` (`Terminal`, `JsonLines`), never `print`/`input` in a run |
+| Data for the app (tests, runs, PC state) | `app_data.py`; [app protocol](app-protocol.md) |
 | Run one program as administrator (Windows prompt), read its JSON | `core/elevate.py` (`run_as_admin`, `run_json_as_admin`) |
 
 ## Hot spots (touched by most changes)

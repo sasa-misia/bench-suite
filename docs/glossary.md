@@ -38,6 +38,14 @@ a warning. Never called malware; command lines are matched but never stored or s
 Where: `pcstate.anomalies`. Defined in: `src/benchsuite/domains/pcstate/anomalies_logic.py`,
 weights in `parameters/anomalies.py`.
 
+### App, engine (app, motore)
+
+The app is the desktop window (`native/app`); the engine is the command line it starts and reads
+(`bench … --events`, `--json`). All the rules are in the engine.
+
+Where: `dist/bench-suite.exe`. Defined in: `native/app/src/engine.rs`, `src/benchsuite/cli_output.py`
+· See: [app protocol](app-protocol.md).
+
 ## B
 
 ### Benchmark

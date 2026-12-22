@@ -23,7 +23,12 @@ come sistemarlo**.
 
 Passi, consigli e uso da chiavetta: **[QUICKSTART.md](QUICKSTART.md)**. Nel terminale: `help`.
 
-Windows (PowerShell):
+**Con la finestra (Windows)**: copiare `bench-suite.exe` in una cartella vuota e aprirlo. Si scelgono
+livello, moduli e test, si segue l'avanzamento, si aprono e si confrontano i risultati. L'exe
+contiene la suite e la mette in una cartella `bench-suite` accanto a sé; Python e gli strumenti
+li scarica quando servono. Si crea con `.bench\venv\Scripts\python scripts/build_app.py` (finisce in `dist\`).
+
+**Dal terminale**, Windows (PowerShell):
 
 ```powershell
 .\bench.ps1 run --level quick --open
@@ -53,6 +58,7 @@ standard e apre il report.
 | `clean` | elimina i file temporanei lasciati da una run interrotta (mai i risultati) |
 | `list` | domini, benchmark, download necessari |
 | `runs` | run salvate |
+| `pc` | dice se il PC è pronto per una run adesso: memoria libera, CPU occupata, alimentazione |
 | `compare previous latest --open` | confronto A/B (anche più di due run; la prima è il riferimento) |
 | `report latest` | rigenera il report |
 | `fetch --level deep --yes` | scarica in anticipo tutto, per usare poi un PC offline (`--offline`) |

@@ -1,0 +1,124 @@
+{
+  "app": {
+    "nav": {
+      "setup": "Nuovo test",
+      "run": "Avanzamento",
+      "runs": "Risultati",
+      "about": "Informazioni"
+    },
+    "loading": {
+      "title": "Preparazione",
+      "first": "Primo avvio: scarico Python e le librerie nella cartella della app. Richiede qualche minuto, una volta sola.",
+      "catalog": "Guardo questo PC e i test disponibili…",
+      "failed": "Qualcosa è andato storto",
+      "retry": "Riprova"
+    },
+    "pc": {
+      "ok": "Pronto",
+      "warning": "In uso",
+      "critical": "Poca memoria libera",
+      "about": "CPU occupata al {cpu}%, memoria libera {free} GB su {total}. Clic per rimisurare.",
+      "battery": "A batteria: collega l'alimentatore.",
+      "close_programs": "Chiudi i programmi che non servono: i numeri saranno più affidabili.",
+      "measuring": "Guardo il PC…"
+    },
+    "level": {
+      "quick": "Un controllo di questo PC",
+      "standard": "Per confrontare PC: più ripetizioni e più test",
+      "deep": "Solo per un problema preciso: scegli pochi moduli"
+    },
+    "setup": {
+      "title": "Cosa vuoi misurare?",
+      "all": "Tutti",
+      "none": "Nessuno",
+      "options": "Opzioni",
+      "options_about": "Tutte facoltative: i test girano anche senza.",
+      "start": "Avvia",
+      "summary": "{tests} test · {minutes}",
+      "summary_download": "{tests} test · {minutes} · {mb} MB da scaricare",
+      "nothing": "Scegli almeno un test",
+      "admin": "Windows chiederà i diritti di amministratore per: {tests}",
+      "bad_seconds": "La durata della cattura deve essere un numero di secondi"
+    },
+    "minutes": "circa {n} min",
+    "hours": "circa {h} h {m} min",
+    "minutes_unknown": "durata non nota",
+    "at_least": "almeno {time}",
+    "test": {
+      "not_here": "non su questo sistema",
+      "from": "dal livello {level}",
+      "needs_option": "richiede: {option}"
+    },
+    "option": {
+      "label": "Nome della prova (facoltativo)",
+      "drives": "Dischi per i test di archiviazione",
+      "drives_about": "Nessuno scelto: il disco di sistema.",
+      "audio_device": "Dispositivo audio",
+      "audio_device_about": "Nome, o una sua parte: aggiunge il test su quel dispositivo.",
+      "audio_loopback": "Un'uscita è collegata a un ingresso",
+      "audio_loopback_about": "Misura la latenza reale di andata e ritorno dell'interfaccia audio.",
+      "game": "Programma di un gioco in esecuzione",
+      "game_about": "Ne registra i tempi dei fotogrammi mentre giochi.",
+      "capture": "Durata della cattura del gioco, secondi",
+      "capture_about": "Vuoto: la durata prevista dal livello.",
+      "temp_dir": "Cartella per i file temporanei",
+      "temp_dir_about": "Vuoto: dentro la cartella della app. Alla fine vengono cancellati.",
+      "offline": "Non scaricare nulla",
+      "offline_about": "I test a cui manca uno strumento vengono saltati, e il report lo dice."
+    },
+    "run": {
+      "starting": "Avvio",
+      "running": "Test {i} di {total}",
+      "hint": "Lascia stare il PC fino alla fine: quello che fai cambia i numeri.",
+      "times": "{elapsed} trascorsi · circa {left} min rimasti",
+      "times_elapsed": "{elapsed} trascorsi",
+      "done": "Finito",
+      "stopped": "Interrotto",
+      "failed": "La prova non è arrivata in fondo",
+      "done_about": "Test riusciti: {ok}. Saltati o falliti: {other}. Il report spiega i numeri e cosa sistemare.",
+      "stopped_about": "Quello che è stato misurato è salvato. Se è rimasto qualcosa da cancellare, lo dicono i dettagli.",
+      "failed_about": "Il motivo è nei dettagli qui sotto.",
+      "stop": "Interrompi",
+      "stopping": "Mi fermo…",
+      "again": "Nuovo test",
+      "folder": "Apri cartella",
+      "report": "Apri report",
+      "details": "Dettagli",
+      "yes": "Sì",
+      "no": "No"
+    },
+    "status": {
+      "ok": "fatto in {seconds} s",
+      "skipped": "saltato: {reason}",
+      "failed": "fallito: {reason}",
+      "unsupported": "non possibile qui: {reason}"
+    },
+    "runs": {
+      "title": "Risultati",
+      "about": "Scegline uno per aprirlo, o due o più per confrontarli: il primo che scegli vale 100.",
+      "empty": "Ancora nessun risultato",
+      "line": "{level} · {date} · {ok} test su {total} riusciti",
+      "incomplete": "interrotta a metà",
+      "is_reference": "riferimento",
+      "reference": "Usa come riferimento",
+      "open": "Apri report",
+      "compare": "Confronta",
+      "unreadable": "{count} prove non leggibili: {why}",
+      "working": "Un momento…",
+      "reference_saved": "Salvato: da ora vale 100"
+    },
+    "about": {
+      "what": "Misura come va questo PC nell'uso reale e trova problemi che puoi sistemare. Non cambia nessuna impostazione del PC, e i risultati restano qui.",
+      "folder": "È tutto in questa cartella. Per rimuovere tutto, cancellala:",
+      "open_folder": "Apri cartella",
+      "clean": "Cancella i file temporanei"
+    },
+    "error": {
+      "unpack": "Non riesco a scrivere in {folder}: sposta la app in una tua cartella, ad esempio Documenti. ({error})",
+      "engine": "Il programma dei test non è partito: {error}",
+      "answer": "Il programma dei test ha dato una risposta inattesa: {error}",
+      "open": "Non riesco ad aprire {path}: {error}",
+      "in_use": "{folder} è in uso, da un'altra finestra dell'app o da una prova: aspetta che finisca, poi riprova."
+    }
+  }
+}

@@ -46,6 +46,9 @@ def run(
     try:
         done = subprocess.run(
             argv,
+            # Never this process's input: it is the app's pipe (cli_output.py), and on Windows
+            # Python and git hang at their start while somebody else is reading it.
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             encoding="utf-8",
