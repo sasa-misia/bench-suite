@@ -3,6 +3,44 @@
 User-visible changes, newest first. One line per change, with its PR/MR. Internal refactors and
 changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) need no entry.
 
+## 0.3.0 — 2026-12-22
+
+Fairer comparisons. Several tests changed what they measure or record (marked *): their results
+do not compare with runs of older versions, and the report says so. Run the reference again.
+
+- Conditions decide what is compared: a performance test is left out, with the reason, when only
+  one PC was on battery or when other programs used more than 20% of the CPU at its start.
+- A fixed calculation of about half a second runs before every test (control measure). When two
+  runs of the same PC differ in it by more than 15%, the report warns that the PC was in another
+  state. The Windows power mode is recorded, shown on the PC card, and a difference is reported.
+- Every score says how many tests it covers. A comparison of several PCs scores them all over
+  the metrics they have in common; metrics measured on one PC only are listed. A change from
+  zero (0 → 500 missed deadlines) is now among the biggest differences.
+- A difference counts as real above 10%, no longer 3%: two identical runs on a laptop in use
+  differ by more than that. Smaller changes need repeated runs on an idle PC.
+- Ratios derived from other metrics (drop under load, speed-up on all cores) no longer count in
+  the score, for older runs too: they counted the same speeds twice, or a drop of 0.2% against
+  2% as ten times better.
+- `gpu.frametimes` (a real game) is never scored and compares only runs of the same game *.
+- `gpu.sustained` waits a minute and `cpu.sustained` half a minute, not to start hot *. `gpu.raster` and
+  `gpu.sustained` compare only runs with the same timing method *.
+- `storage.sustained_write` compares, drive by drive, only tests of the same length (a nearly full
+  disk made it shorter, and faster) *. Storage tests refuse folders in memory (tmpfs).
+- `render.video_encode` measures at least 2 seconds of steady encoding and leaves out the end of
+  the pass, when the encoder only empties its queue: short passes looked 7–22% faster *.
+- `cpu.compress` hands out several tasks per process (fair to CPUs with fast and slow cores) *;
+  `cpu.7zip` uses the rows of one dictionary size only *; `dev.compile_c` compiles for the
+  generic CPU of the architecture, not for the CPU it runs on *; latencies of `memory.latency`
+  compare only between runs of the same probe *.
+- `cpu.blas` says when the math library uses fewer threads than the CPU has, and is
+  “unsupported”, not failed, on macOS with Apple Accelerate.
+- `network.throughput` leaves out a transfer that lost a stream; `network.latency` no longer
+  calls a router that ignores pings a 100% loss. `audio.loopback` compares only the same device.
+- Run folders are named `<date>_<HH-MM>_<level>_<what>[_<label>]`, e.g.
+  `2026-12-22_10-30_quick_completa_studio`; a label equal to the level is no longer repeated.
+  Older folders keep their name and are still read.
+- `bench.sh` downloads with `wget` when `curl` is missing (Ubuntu desktop).
+
 ## 0.2.7 — 2026-12-21
 
 - New test `audio.driver_latency` (Windows, quick and up, not scored): which driver runs too

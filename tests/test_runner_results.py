@@ -116,7 +116,7 @@ def test_reports_and_comparison(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
         assert "FALLITO" in md_path.read_text(encoding="utf-8")  # rendered in Italian
     finally:
         i18n.set_language("en")
-    items, skipped = deltas(a, b)
+    items, skipped = deltas(a, b, reg)
     assert not skipped
     assert len(items) == 1 and items[0].ratio == pytest.approx(1.5)
     assert score(items, reg) == (pytest.approx(150), {"demo": pytest.approx(150)})
@@ -128,7 +128,7 @@ def test_resolve_latest_and_previous(tmp_path: Path, monkeypatch: pytest.MonkeyP
     monkeypatch.setattr("benchsuite.core.conditions.wait_quiet", lambda _s: (1.0, 0.0))
     paths = BenchPaths(tmp_path / ".bench")
     first = _run(tmp_path, 1.0, "first")
-    time.sleep(1.1)  # run folders are named by the second
+    time.sleep(0.05)  # same minute: told apart by when run.json was written
     second = _run(tmp_path, 1.0, "second")
     assert results.resolve(paths, "latest") == second.path
     assert results.resolve(paths, "previous") == first.path
@@ -162,7 +162,7 @@ def test_a_test_in_standby_is_marked_and_not_compared(
     other = asleep.result("demo.other_os")
     assert other is not None and "standby_s" not in other.conditions  # never started
     for pair in ((awake_run, asleep), (asleep, awake_run)):
-        items, skipped = deltas(*pair)
+        items, skipped = deltas(*pair, _registry(1.0))
         assert not items and [s.bench_id for s in skipped] == ["demo.ok"]
     assert "standby for 42 s" in render.to_markdown(asleep, _registry(1.0))
     page = render.to_html(asleep, _registry(1.0))

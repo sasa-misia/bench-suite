@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+import time
+
 from benchsuite.core.context import Context
 from benchsuite.core.i18n import T
 from benchsuite.core.model import Better, Finding, Metric, Outcome, Severity
 from benchsuite.domains.gpu import scene
 from benchsuite.domains.gpu.adapter import open_gpu
 from benchsuite.domains.gpu.frames import drop_pct, frame_stats, stats_metrics, window_fps
-from benchsuite.domains.gpu.raster import FEATURES, encode_summary, scene_note
+from benchsuite.domains.gpu.raster import FEATURES, encode_summary, scene_note, scene_workload
 from benchsuite.parameters.gpu import (
     RASTER_WARMUP_FRAMES,
     RESOLUTIONS,
     S_PER_MIN,
+    SUSTAINED_COOLDOWN_S,
     SUSTAINED_DROP_WARN_PCT,
     SUSTAINED_FIRST_S,
     SUSTAINED_SECONDS,
@@ -56,6 +59,10 @@ def run(ctx: Context) -> Outcome:
             minutes=seconds / S_PER_MIN,
         )
     )
+    # The benchmarks before this one heated the GPU: without a pause "the first seconds" would
+    # already be the throttled speed and no drop would show.
+    ctx.progress(T("gpu.sustained.progress.cooldown", seconds=SUSTAINED_COOLDOWN_S))
+    time.sleep(SUSTAINED_COOLDOWN_S)
     sc = scene.build(gpu, width, height)
     scene.render(sc, 0.0, RASTER_WARMUP_FRAMES)
     rendered = scene.render(sc, seconds, 1, start=RASTER_WARMUP_FRAMES)
@@ -86,7 +93,7 @@ def run(ctx: Context) -> Outcome:
             last,
             note,
         ),
-        Metric.of("drop_pct", T("gpu.sustained.metric.drop_pct"), "%", Better.LOWER, drop, note),
+        Metric.of("drop_pct", T("gpu.sustained.metric.drop_pct"), "%", Better.INFO, drop, note),
         Metric.of(
             "window_fps",
             T("gpu.sustained.metric.window_fps", seconds=SUSTAINED_WINDOW_S),
@@ -113,7 +120,9 @@ def run(ctx: Context) -> Outcome:
             "seconds": seconds,
             "window_s": SUSTAINED_WINDOW_S,
             "first_s": SUSTAINED_FIRST_S,
+            "cooldown_s": SUSTAINED_COOLDOWN_S,
             "warmup_frames": RASTER_WARMUP_FRAMES,
+            **scene_workload(rendered.method),
         },
     }
     return Outcome(metrics=metrics, info=info, findings=drop_finding(first, last, drop, seconds))

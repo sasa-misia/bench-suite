@@ -24,6 +24,7 @@ from benchsuite.domains.dev.tools import (
     zig_executable,
 )
 from benchsuite.parameters.dev import (
+    C_CPU_FLAG,
     C_OPT_FLAG,
     COMPILE_TIMEOUT_S,
     LUA_CFLAGS,
@@ -67,7 +68,7 @@ class _Compiler:
         self, source: Path, obj: Path, flags: Sequence[str] = (), log_to: Path | None = None
     ) -> float:
         args: list[str | Path] = [
-            self._zig, "cc", "-c", C_OPT_FLAG, f"-DBENCHSUITE_NONCE={next(self._nonce)}",
+            self._zig, "cc", "-c", C_OPT_FLAG, C_CPU_FLAG, f"-DBENCHSUITE_NONCE={next(self._nonce)}",
             *flags, source, "-o", obj,
         ]  # fmt: skip
         return proc.run(args, env=self._env, timeout_s=COMPILE_TIMEOUT_S, log_to=log_to).elapsed_s
@@ -119,7 +120,7 @@ def run(ctx: Context) -> Outcome:
         Metric.of("lua_njobs", T("dev.compile_c.metric.lua_njobs", jobs=jobs), "s",
                   Better.LOWER, parallel),
         Metric.of("lua_scaling", T("dev.compile_c.metric.lua_scaling", jobs=jobs), "x",
-                  Better.HIGHER, scaling(serial, parallel)),
+                  Better.INFO, scaling(serial, parallel)),
     ]  # fmt: skip
     info: dict[str, Any] = {
         "workload": {
@@ -127,6 +128,7 @@ def run(ctx: Context) -> Outcome:
             "sqlite_version": SQLITE_VERSION,
             "lua_version": LUA_VERSION,
             "lua_files": len(lua_sources),
+            "cpu_target": f"{ctx.platform.arch} {C_CPU_FLAG}",
             "sqlite_flags": C_OPT_FLAG,
             "lua_flags": " ".join((C_OPT_FLAG, *LUA_CFLAGS)),
         },

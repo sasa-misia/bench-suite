@@ -16,6 +16,7 @@ from benchsuite.domains.cpu import compress_work, corpus
 from benchsuite.domains.cpu.compress_work import OPS, Settings
 from benchsuite.parameters.cpu import (
     COMPRESS_RUNS,
+    COMPRESS_TASKS_PER_PROCESS,
     CORPUS_SEED,
     DECOMPRESS_REPEATS,
     LZMA_CORPUS_MB,
@@ -51,7 +52,10 @@ def _one_thread(op: str) -> float:
 
 def _all_cores(pool: Pool, processes: int, op: str) -> float:
     start = time.perf_counter()
-    done = sum(pool.map(compress_work.work, [op] * processes, chunksize=1))
+    # Several tasks per process, taken one at a time: with one each, on CPUs with fast and slow
+    # cores the fast ones would sit idle waiting for the slowest.
+    tasks = [op] * (processes * COMPRESS_TASKS_PER_PROCESS)
+    done = sum(pool.map(compress_work.work, tasks, chunksize=1))
     return done / (time.perf_counter() - start) / corpus.MB
 
 
@@ -65,7 +69,7 @@ def scaling_metrics(
             "speedup_nt",
             T("cpu.compress.metric.speedup_nt"),
             "x",
-            Better.HIGHER,
+            Better.INFO,  # derived from the speeds above, which are scored themselves
             speedup,
             note=T("cpu.compress.note.speedup_geomean", ops=len(OPS)),
         ),
@@ -141,6 +145,7 @@ def run(ctx: Context) -> Outcome:
                 "lzma_preset": settings.lzma_preset,
                 "decompress_repeats": settings.decompress_repeats,
                 "corpus_seed": settings.seed,
+                "tasks_per_process": COMPRESS_TASKS_PER_PROCESS,
             },
             "corpus_sha256_16": corpus.digest(data.zlib_plain),
             "zlib_ratio": round(len(data.zlib_plain) / len(data.zlib_packed), 2),

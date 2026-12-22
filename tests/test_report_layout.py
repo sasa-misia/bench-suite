@@ -177,8 +177,8 @@ def test_a_missing_score_says_why(paths: BenchPaths) -> None:
 
 
 def test_scores_have_one_tone_rule() -> None:
-    assert matrix.tone(102.9)[0] == "same" and matrix.tone(97.1)[0] == "same"
-    assert matrix.tone(103)[0] == "up" and matrix.tone(97)[0] == "down"
+    assert matrix.tone(109.9)[0] == "same" and matrix.tone(90.1)[0] == "same"
+    assert matrix.tone(110)[0] == "up" and matrix.tone(90)[0] == "down"
 
 
 def test_other_pcs_past_the_limit_are_counted(paths: BenchPaths) -> None:

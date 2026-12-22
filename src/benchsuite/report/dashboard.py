@@ -10,9 +10,17 @@ from collections.abc import Sequence
 from benchsuite.core.i18n import T, Text
 from benchsuite.core.registry import DomainKind, Registry
 from benchsuite.core.results import RunRecord
-from benchsuite.report import pcs
+from benchsuite.report import pcs, state
 from benchsuite.report.blocks import chip, esc, fold, tr
-from benchsuite.report.matrix import Entry, legend, matrix_markdown, measured, ranking, score_matrix
+from benchsuite.report.matrix import (
+    Entry,
+    different_tests,
+    legend,
+    matrix_markdown,
+    measured,
+    ranking,
+    score_matrix,
+)
 from benchsuite.report.peers import Peers
 from benchsuite.report.score import Scores, scores
 
@@ -80,6 +88,7 @@ def hero(record: RunRecord, peers: Peers, own: Scores | None) -> str:
 def _score_card(record: RunRecord, peers: Peers, own: Scores | None) -> str:
     ref = peers.reference
     notes: list[Text] = []
+    warnings = "" if ref is None else state.notes_html(state.notes(ref, record))
     if ref is None:
         number, line = '<div class="big mut">—</div>', esc(tr(_no_reference(peers)))
     elif own is None or own.overall is None:
@@ -90,14 +99,18 @@ def _score_card(record: RunRecord, peers: Peers, own: Scores | None) -> str:
             line = t("dashboard.is_reference")
         else:
             line = t(
-                "dashboard.versus", name=f"{ref.meta.host} ({run_name(ref)})", metrics=own.metrics
+                "dashboard.versus",
+                name=f"{ref.meta.host} ({run_name(ref)})",
+                metrics=own.metrics,
+                tests=own.tests,
+                total=own.tests_total,
             )
         notes = score_notes(peers, own)
     chips = "".join(chip(tr(n), "warn") for n in notes)
     how = fold(t("dashboard.how_to_read"), f'<p class="small">{t("dashboard.score_legend")}</p>')
     return (
         f'<div class="card score-card"><span class="mut">{t("dashboard.score")}</span>{number}'
-        f'<p class="small">{line}</p><div class="chips">{chips}</div>{how}</div>'
+        f'<p class="small">{line}</p><div class="chips">{chips}</div>{warnings}{how}</div>'
     )
 
 
@@ -112,6 +125,8 @@ def score_notes(peers: Peers, own: Scores) -> list[Text]:
 
 
 def why_not_scored(own: Scores | None) -> Text:
+    if own is not None and own.not_shared:
+        return T("dashboard.none_shared")
     if own is not None and own.domains:
         return T("dashboard.only_outside_overall")
     if own is not None and own.not_comparable:
@@ -151,6 +166,8 @@ def performance_section(record: RunRecord, peers: Peers, reg: Registry, items: l
     if peers.reference is None:
         return f'{title}<p class="mut">{esc(tr(_no_reference(peers)))}</p>'
     notes = []
+    if (warning := different_tests(items)) is not None:
+        notes.append(f'<p class="small mut">{esc(tr(warning))}</p>')
     own = own_scores(record, peers, reg)
     if own is not None and own.not_comparable:
         notes.append(f'<p class="small mut">{esc(tr(excluded(own)))}</p>')
@@ -171,10 +188,14 @@ def score_markdown(record: RunRecord, peers: Peers, reg: Registry) -> list[str]:
         out += ["", tr(why_not_scored(own))]
     else:
         line = T("dashboard.score_line", score=own.overall, name=run_name(peers.reference))
-        out += ["", tr(line)]
+        out += ["", tr(line), "", tr(pcs.coverage(own))]
         if own.not_comparable:
             out += ["", tr(excluded(own))]
-    table = matrix_markdown(entries(record, peers, reg), reg)
+    out += [f"\n> {tr(n)}" for n in state.notes(peers.reference, record)]
+    items = entries(record, peers, reg)
+    if (warning := different_tests(items)) is not None:
+        out += ["", tr(warning)]
+    table = matrix_markdown(items, reg)
     if table:
         out += ["", table, "", tr(legend())]
     if busy := pcs.summary(peers.reference).busy:

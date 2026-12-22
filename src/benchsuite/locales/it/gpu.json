@@ -84,7 +84,8 @@
     },
     "sustained": {
       "progress": {
-        "run": "carico continuo {width}x{height} per {minutes:.0f} min"
+        "run": "carico continuo {width}x{height} per {minutes:.0f} min",
+        "cooldown": "{seconds:.0f} s di pausa, per partire a GPU fredda"
       },
       "metric": {
         "fps_first": "FPS nei primi {seconds:.0f} s",

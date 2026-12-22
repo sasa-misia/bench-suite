@@ -33,17 +33,20 @@ def _read(name: str) -> str:
 def test_progress_qsv_sample_gives_steady_rate() -> None:
     reports = parse_progress(_read("ffmpeg_progress_h264_qsv_4k.txt"))
     assert reports[-1] == Report(240, 35.84, True)
-    rate = encode_rate(reports, STEADY_SKIP_PCT)
+    rate = encode_rate(reports, STEADY_SKIP_PCT, 1.0)
     assert rate is not None and rate.steady
-    # first report past 25% of 240 frames: frame 85 at 18.50 fps -> t = 4.595 s;
-    # end 240 at 35.84 -> t = 6.696 s; (240 - 85) / 2.101 s
-    assert rate.fps == pytest.approx(155 / (240 / 35.84 - 85 / 18.50))
+    # from the first report past 25% of 240 frames (85 at 18.50 fps -> t = 4.595 s) to the last
+    # one before the end: in the final interval the encoder only empties its queue
+    last = reports[-2]
+    assert rate.fps == pytest.approx((last.frame - 85) / (last.frame / last.fps - 85 / 18.50))
+    short = encode_rate(reports, STEADY_SKIP_PCT, 5.0)
+    assert short is not None and not short.steady  # window too short: measured again
     assert rate.fps > reports[-1].fps  # start-up excluded
 
 
 def test_progress_x264_sample() -> None:
     reports = parse_progress(_read("ffmpeg_progress_libx264_1080p.txt"))
-    rate = encode_rate(reports, STEADY_SKIP_PCT)
+    rate = encode_rate(reports, STEADY_SKIP_PCT, 2.0)
     assert rate is not None
     assert rate.frames == 300
     assert 20 < rate.fps < 40
@@ -51,12 +54,12 @@ def test_progress_x264_sample() -> None:
 
 def test_progress_without_end_is_missing() -> None:
     text = "frame=10\nfps=5.0\nprogress=continue\n"
-    assert encode_rate(parse_progress(text), STEADY_SKIP_PCT) is None
+    assert encode_rate(parse_progress(text), STEADY_SKIP_PCT, 2.0) is None
 
 
 def test_progress_short_pass_falls_back_to_average() -> None:
     text = "frame=0\nfps=0.00\nprogress=continue\nframe=10\nfps=20.00\nprogress=end\n"
-    rate = encode_rate(parse_progress(text), STEADY_SKIP_PCT)
+    rate = encode_rate(parse_progress(text), STEADY_SKIP_PCT, 2.0)
     assert rate is not None and not rate.steady and rate.fps == 20.0
 
 
@@ -144,7 +147,7 @@ def test_workload_records_every_parameter() -> None:
 
 def test_progress_of_a_pass_under_one_second_is_not_steady() -> None:
     """ffmpeg 9.1 prints fps=0 until one second of encoding: recorded on a fast laptop."""
-    rate = encode_rate(parse_progress(_read("ffmpeg_progress_libx264_under_1s.txt")), 25.0)
+    rate = encode_rate(parse_progress(_read("ffmpeg_progress_libx264_under_1s.txt")), 25.0, 2.0)
     assert rate is not None and rate.frames == 120 and not rate.steady and rate.fps == 0
 
 

@@ -82,7 +82,7 @@ def test_verdicts_without_a_ratio(paths: BenchPaths) -> None:
         return _run(paths, "pc", name, _result("audio.dsp_rt", *metrics))
 
     a, b = run("a_0_quick", 10, 0, 0, 10, 0), run("b_0_quick", 0, 10, 0, 40, 5)
-    items, _ = deltas(a, b)
+    items, _ = deltas(a, b, registry.load())
     assert [d.verdict for d in items] == ["better", "worse", "same", "changed", "better"]
     text = compare.to_markdown([a, b], registry.load())
     assert "worse (was 0)" in text and "nan" not in text
@@ -118,9 +118,9 @@ def test_audio_devices_are_compared_only_alike_and_never_scored(paths: BenchPath
     hdmi = dataclasses.replace(item, info={"device": "LU28R55 (AMD High Definition Audio)"})
     speakers = dataclasses.replace(item, info={"device": "Speakers (Realtek(R) Audio)"})
     a, b = _run(paths, "a", "a_0_quick", hdmi), _run(paths, "b", "b_0_quick", speakers)
-    assert not deltas(a, b)[0]
+    assert not deltas(a, b, registry.load())[0]
     c = _run(paths, "c", "c_0_quick", hdmi)
-    assert deltas(a, c)[0]  # the same device: compared, shown
+    assert deltas(a, c, registry.load())[0]  # the same device: compared, shown
     assert scores(a, c, registry.load()).domains == {}  # but the PC score is audio.dsp_rt only
     engine = _result("audio.dsp_rt", _metric("misses", 1, Better.LOWER))
     d, e = _run(paths, "d", "d_0_quick", engine, hdmi), _run(paths, "e", "e_0_quick", engine)

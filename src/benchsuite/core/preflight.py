@@ -12,6 +12,7 @@ from typing import Any
 
 import psutil
 
+from benchsuite.core import conditions
 from benchsuite.core.i18n import T, Text
 from benchsuite.parameters.core import (
     PREFLIGHT_CPU_SAMPLE_S,
@@ -103,8 +104,7 @@ def check() -> Preflight:
     memory = psutil.virtual_memory()
     cpu, consumers = _sample()
     apps = [c for c in consumers if c.name not in PREFLIGHT_OS_PROCESSES]
-    battery = psutil.sensors_battery() if hasattr(psutil, "sensors_battery") else None
-    on_battery = None if battery is None else not battery.power_plugged
+    on_battery = conditions.on_battery()
     level = classify(memory.available / GB, cpu, on_battery)
     return Preflight(
         ram_available_gb=memory.available / GB,

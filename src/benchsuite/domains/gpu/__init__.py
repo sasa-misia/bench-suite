@@ -26,7 +26,7 @@ BENCHMARKS = [
         domain="gpu",
         min_level=Level.DEEP,
         run=sustained.run,
-        est_minutes={"quick": 2.0, "standard": 3.0, "deep": 5.0},
+        est_minutes={"quick": 3.0, "standard": 4.0, "deep": 6.0},
     ),
     Benchmark(
         id="gpu.frametimes",
@@ -36,6 +36,7 @@ BENCHMARKS = [
         platforms=frozenset({"windows"}),
         tools=("presentmon",),
         opt_in="game_process",
+        scored=False,  # it depends on the game, its settings and the scene, not on the PC alone
         asks_admin=True,  # PresentMon, when this user may not trace ETW
         est_minutes={"quick": 1.0, "standard": 1.5, "deep": 2.5},
     ),

@@ -4,7 +4,7 @@
   tools/<tool-id>/<version>/      verified, extracted tools and models
   cache/downloads/                partial and finished downloads
   temp-safe-to-delete/            temporary files of the running benchmark (deleted after it)
-  results/<host>/<date>_<time>_<level>[_<label>]/   one folder per run (run.json, report.*, raw/)
+  results/<host>/<date>_<time>_<level>_<what>[_<label>]/   one folder per run (run.json, report.*, raw/)
   results/index.jsonl             one line per run, for `bench runs` and `compare latest`
 """
 

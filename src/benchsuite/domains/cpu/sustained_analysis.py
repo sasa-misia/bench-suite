@@ -52,7 +52,8 @@ def analyze(
 
 def metrics_for(a: CurveAnalysis, unit: str) -> list[Metric]:
     """Initial and sustained throughput are per-second observations of one load (a series);
-    drop, minimum and maximum are single values derived from the whole curve."""
+    drop, minimum and maximum are single values derived from the whole curve. The drop is a ratio
+    of two speeds already scored: neutral (scoring it, 2% against 0.2% would count as 10 times)."""
     return [
         Metric.of(
             "initial", T("cpu.sustained.metric.initial"), unit, Better.HIGHER, a.initial,
@@ -62,7 +63,7 @@ def metrics_for(a: CurveAnalysis, unit: str) -> list[Metric]:
             "sustained", T("cpu.sustained.metric.sustained"), unit, Better.HIGHER, a.sustained,
             series=True,
         ),
-        Metric.of("drop", T("cpu.sustained.metric.drop"), "%", Better.LOWER, a.drop_pct),
+        Metric.of("drop", T("cpu.sustained.metric.drop"), "%", Better.INFO, a.drop_pct),
         Metric.of("min", T("cpu.sustained.metric.min"), unit, Better.HIGHER, a.minimum),
         Metric.of("max", T("cpu.sustained.metric.max"), unit, Better.HIGHER, a.maximum),
     ]  # fmt: skip

@@ -149,6 +149,11 @@ def run(ctx: Context) -> Outcome:
         info={
             "targets": [info for _, info in done],
             "skipped_targets": skipped,
+            "metric_workload": {
+                m.key: {"read_cache_bypass": info["read_cache_bypass"]}
+                for ms, info in done
+                for m in ms
+            },
             "workload": {
                 "file_mib": ctx.param(SEQUENTIAL_FILE_MIB),
                 "block_mib": SEQUENTIAL_BLOCK_BYTES // MIB,

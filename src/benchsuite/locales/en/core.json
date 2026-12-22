@@ -164,7 +164,13 @@
     "no_run_file": "no run.json in {folder}",
     "not_enough_runs": "only {count} runs in {folder}: cannot use {ref}",
     "run_not_found": "run {ref} not found ({matches} matches) in {folder}",
-    "malformed": "{file} cannot be read: {error}"
+    "malformed": "{file} cannot be read: {error}",
+    "scope": {
+      "full": "full",
+      "partial": "partial",
+      "tests": "{count}-tests",
+      "modules": "{count}-modules"
+    }
   },
   "runner": {
     "not_on_platform": "not available on {os}",
@@ -283,7 +289,11 @@
     "title_n": "Comparison of {count} runs",
     "subtitle": "Reference (= 100): {ref} · level: {levels}",
     "who": "The PCs compared",
-    "differences": "Differences from the reference"
+    "differences": "Differences from the reference",
+    "on_battery": "one PC was on battery, the other on mains power",
+    "too_busy": "other programs were using more than {limit:.0f}% of the CPU when the test started",
+    "some_metrics": "{bench}: {count} metrics",
+    "not_shared": "Some metrics of these tests are out of the overall score, because not every PC compared has them: {benches}."
   },
   "cli": {
     "error": "error: {message}",
@@ -436,7 +446,7 @@
   "dashboard": {
     "score": "Overall score",
     "score_line": "**Overall score: {score:.0f}** (100 = {name})",
-    "versus": "Against {name} = 100, over {metrics} metrics.",
+    "versus": "Against {name} = 100, over {tests} tests of {total} ({metrics} metrics).",
     "is_reference": "This run is the reference: it counts as 100 and the others are measured against it.",
     "no_reference": "No reference for this level: values are here, scores are not. The next full run becomes one, or choose it with `config reference`.",
     "reference_missing": "The reference run {run} is gone or unreadable: choose another with `config reference`.",
@@ -463,7 +473,8 @@
     "how_to_read": "How the score is computed",
     "excluded_short": "{count} tests left out",
     "reference_busy_short": "reference busy in {count} tests",
-    "left_out": "{count} other PCs not shown: compare them with the compare command."
+    "left_out": "{count} other PCs not shown: compare them with the compare command.",
+    "none_shared": "No performance test measured on all the PCs compared: compare fewer PCs, or two at a time."
   },
   "pc": {
     "modules": "{count} modules",
@@ -502,10 +513,26 @@
     "aside": "Not part of the overall score",
     "legend": "100 = the reference. Blue ▲ = better, orange ▼ = worse, grey = within ±{noise:.0f}% of 100 (the noise floor of one metric, applied to the score). 120 = 20% better. The dashed line marks 100. * = not part of the overall score (the network measures the connection, not the PC). — = not measured or not compared: the reason is in its tooltip.",
     "not_compared": "measured, but not compared (see the reasons below)",
-    "no_overall": "no overall score: no performance test compared (the reasons are below)"
+    "no_overall": "no overall score: no performance test compared (the reasons are below)",
+    "coverage": "over {used} of {total} tests",
+    "different_tests": "The overall scores do not rest on the same tests for every PC (see how many next to each): a small difference may come from that. The compare command scores all the PCs over the same tests."
   },
   "problem": {
     "evidence": "Evidence",
     "solution": "What to do"
+  },
+  "state": {
+    "shift_faster": "Same PC, different state: a fixed calculation repeated before every test ran {pct:.0f}% faster than in the reference run. Part of the differences below comes from that, not from what you changed.",
+    "shift_slower": "Same PC, different state: a fixed calculation repeated before every test ran {pct:.0f}% slower than in the reference run. Part of the differences below comes from that, not from what you changed.",
+    "power_mode_differs": "Different power mode: {cand} here, {ref} in the reference.",
+    "mode_chip": "power mode: {mode}",
+    "power_mode": {
+      "best_performance": "best performance",
+      "balanced": "balanced",
+      "best_efficiency": "best efficiency",
+      "mixed": "changed during the run",
+      "high_performance_plan": "High performance plan",
+      "power_saver_plan": "Power saver plan"
+    }
   }
 }

@@ -40,12 +40,23 @@ def _csv(value: str) -> tuple[str, ...]:
     return tuple(v.strip() for v in value.split(",") if v.strip())
 
 
-def _confirm(question: UserText) -> bool:
+def _ask(prompt: str) -> str | None:
+    """The answer typed in the terminal; None when nobody can type one. On Windows the null
+    device says it is a terminal, so the end of the input counts as "nobody" too."""
     if not sys.stdin.isatty():
+        return None
+    try:
+        return input(prompt).strip()
+    except EOFError:
+        return None
+
+
+def _confirm(question: UserText) -> bool:
+    answer = _ask(render(question) + " " + render(T("cli.confirm.prompt")) + " ")
+    if answer is None:
         say(question)
         say(T("cli.confirm.non_interactive"))
         return False
-    answer = input(render(question) + " " + render(T("cli.confirm.prompt")) + " ").strip()
     return answer.lower() in render(T("cli.confirm.yes_words")).split(",")
 
 

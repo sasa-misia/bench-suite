@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
 
-from benchsuite.core.i18n import T
+from benchsuite.core.i18n import T, Text
 from benchsuite.core.paths import BenchPaths, safe_name
 from benchsuite.core.registry import Registry
 from benchsuite.core.results import RunRecord
@@ -20,7 +20,7 @@ from benchsuite.parameters.report import (
     COMPARISON_NAME_CHARS,
     COMPARISON_NAMED_RUNS,
 )
-from benchsuite.report import pcs
+from benchsuite.report import pcs, state
 from benchsuite.report.blocks import chip, esc, fold, html_table, md_table, metric_value, page, tr
 from benchsuite.report.dashboard import entry_note, run_names, t, why_not_scored
 from benchsuite.report.matrix import (
@@ -31,7 +31,7 @@ from benchsuite.report.matrix import (
     ranking,
     score_matrix,
 )
-from benchsuite.report.score import MetricDelta, NotComparable, Scores, deltas, scores
+from benchsuite.report.score import MetricDelta, NotComparable, Scores, common_scores, deltas
 
 VERDICT_CSS = {"better": "better", "worse": "worse"}
 
@@ -51,12 +51,23 @@ def gaps(
     ref: RunRecord, cand: RunRecord, skipped: Sequence[NotComparable]
 ) -> list[tuple[str, str]]:
     """Every test of the two runs that is not compared, with the reason: a different device,
-    workload or standby (`skipped`, from `deltas`), or measured on one of the two PCs only."""
+    workload or conditions (`skipped`, from `deltas`), or measured on one of the two PCs only,
+    the whole test or some of its metrics (another drive, an encoder one GPU does not have)."""
     out = [(s.bench_id, tr(s.reason)) for s in skipped]
     measured = {r.bench_id for r in ref.results if r.metrics}
     theirs = {r.bench_id for r in cand.results if r.metrics}
     out += [(b, tr(T("compare.only_on", pc=ref.meta.host))) for b in sorted(measured - theirs)]
     out += [(b, tr(T("compare.only_on", pc=cand.meta.host))) for b in sorted(theirs - measured)]
+    for r in ref.results:
+        other = cand.result(r.bench_id)
+        if other is None or not r.metrics or not other.metrics or r.bench_id in dict(out):
+            continue
+        for mine, theirs_, pc in ((r, other, ref), (other, r, cand)):
+            keys = {(m.key, m.unit) for m in theirs_.metrics}
+            alone = [m for m in mine.metrics if (m.key, m.unit) not in keys]
+            if alone:
+                what = tr(T("compare.some_metrics", bench=r.bench_id, count=len(alone)))
+                out.append((what, tr(T("compare.only_on", pc=pc.meta.host))))
     return out
 
 
@@ -68,8 +79,13 @@ def _by_reason(items: Sequence[tuple[str, str]]) -> dict[str, list[str]]:
 
 
 def _top(items: Sequence[MetricDelta]) -> tuple[list[MetricDelta], list[MetricDelta]]:
-    """The biggest real differences: the most worse and the most better, by score ratio."""
-    real = sorted((d for d in items if d.significant and d.ratio), key=lambda d: d.ratio or 0)
+    """The biggest real differences: the most worse and the most better, by score ratio. From 0
+    to 500 misses has no ratio and is as big as a change can be."""
+
+    def size(d: MetricDelta) -> float:
+        return d.ratio or (0.0 if d.verdict == "worse" else math.inf)
+
+    real = sorted((d for d in items if d.verdict in VERDICT_CSS), key=size)
     worse = [d for d in real if d.verdict == "worse"][:COMPARE_TOP_DELTAS]
     better = [d for d in reversed(real) if d.verdict == "better"][:COMPARE_TOP_DELTAS]
     return worse, better
@@ -107,7 +123,7 @@ def _headers(ref: str, cand: str) -> list[str]:
 
 
 def _versus_card(ref: RunRecord, cand: RunRecord, names: dict[Path, str], reg: Registry) -> str:
-    items, skipped = deltas(ref, cand)
+    items, skipped = deltas(ref, cand, reg)
     counts = {v: sum(1 for d in items if d.verdict == v) for v in ("better", "worse", "same")}
     chips = (
         chip(tr(T("compare.count.better", count=counts["better"])), "up")
@@ -137,9 +153,10 @@ def _versus_card(ref: RunRecord, cand: RunRecord, names: dict[Path, str], reg: R
     )
     full = fold(t("compare.all_metrics", count=len(items)), table) if items else ""
     title = t("compare.versus", cand=names[cand.path], ref=names[ref.path])
+    warnings = state.notes_html(state.notes(ref, cand))
     return (
         f'<div class="card versus"><header class="bench-head"><h3>{title}</h3>'
-        f'<div class="chips">{chips}</div></header><div class="cols">{lists}</div>'
+        f'<div class="chips">{chips}</div></header>{warnings}<div class="cols">{lists}</div>'
         f"{gap_html}{full}</div>"
     )
 
@@ -153,6 +170,12 @@ def _cards(records: list[RunRecord], all_scores: list[Scores]) -> str:
     return f'<div class="pcs">{"".join(cards)}</div>'
 
 
+def _not_shared(all_scores: Sequence[Scores]) -> list[Text]:
+    """The tests out of the overall score because not every PC has them (the same for all)."""
+    benches = all_scores[0].not_shared
+    return [T("compare.not_shared", benches=list(benches))] if benches else []
+
+
 def _entries(records: list[RunRecord], all_scores: list[Scores]) -> list[Entry]:
     return [
         Entry(r.meta.host, entry_note(r), sc, "ref" if i == 0 else "", f"pc-{i}", measured(r))
@@ -163,7 +186,7 @@ def _entries(records: list[RunRecord], all_scores: list[Scores]) -> list[Entry]:
 def to_html(records: list[RunRecord], reg: Registry) -> str:
     ref = records[0]
     names = {r.path: n for r, n in zip(records, run_names(records), strict=True)}
-    all_scores = [scores(ref, r, reg) for r in records]
+    all_scores = common_scores(ref, records, reg)
     levels = ", ".join(dict.fromkeys(tr(T(f"level.{r.meta.level}")) for r in records))
     sub = t("compare.subtitle", ref=f"{ref.meta.host} ({names[ref.path]})", levels=levels)
     parts = [
@@ -174,6 +197,7 @@ def to_html(records: list[RunRecord], reg: Registry) -> str:
         ranking(_entries(records, all_scores)),
         score_matrix(_entries(records, all_scores), reg),
         f'<p class="small mut">{esc(tr(legend()))}</p>',
+        *(f'<p class="small mut">{esc(tr(n))}</p>' for n in _not_shared(all_scores)),
         f'<h2 id="details">{t("compare.differences")}</h2>',
         *(_versus_card(ref, cand, names, reg) for cand in records[1:]),
         f'<footer class="small mut">{t("compare.legend")}</footer>',
@@ -184,14 +208,16 @@ def to_html(records: list[RunRecord], reg: Registry) -> str:
 def to_markdown(records: list[RunRecord], reg: Registry) -> str:
     ref = records[0]
     names = {r.path: n for r, n in zip(records, run_names(records), strict=True)}
-    all_scores = [scores(ref, r, reg) for r in records]
+    all_scores = common_scores(ref, records, reg)
     out = [f"# {tr(T('compare.title_n', count=len(records)))}", ""]
     out += [pcs.markdown([(pcs.summary(r), sc) for r, sc in zip(records, all_scores, strict=True)])]
     out += ["", f"## {tr(T('dashboard.by_module'))}", ""]
     out += [matrix_markdown(_entries(records, all_scores), reg), "", tr(legend()), ""]
+    out += [f"{tr(n)}\n" for n in _not_shared(all_scores)]
     for cand in records[1:]:
-        items, skipped = deltas(ref, cand)
+        items, skipped = deltas(ref, cand, reg)
         out += [f"## {tr(T('compare.versus', cand=names[cand.path], ref=names[ref.path]))}", ""]
+        out += [f"> {tr(n)}\n" for n in state.notes(ref, cand)]
         if items:
             headers = _headers(names[ref.path], names[cand.path])
             out += [md_table(headers, _rows(items, reg, html=False)), ""]

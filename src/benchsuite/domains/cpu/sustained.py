@@ -13,12 +13,14 @@ from typing import Any
 
 import psutil
 
+from benchsuite.core import conditions
 from benchsuite.core.context import Context
 from benchsuite.core.i18n import T
 from benchsuite.core.model import Better, Metric, Outcome
 from benchsuite.domains.cpu import sustained_analysis, sustained_work
 from benchsuite.domains.cpu.blas import GIGA, matmul_flops
 from benchsuite.parameters.cpu import (
+    SUSTAINED_COOLDOWN_S,
     SUSTAINED_DROP_WARN_PCT,
     SUSTAINED_DURATION_S,
     SUSTAINED_INITIAL_WINDOW_S,
@@ -41,14 +43,6 @@ def _freq_mhz() -> float | None:
     except (OSError, NotImplementedError, RuntimeError):
         return None
     return float(freq.current) if freq is not None and freq.current else None
-
-
-def _on_battery() -> bool | None:
-    try:
-        battery = psutil.sensors_battery()
-    except (OSError, NotImplementedError, RuntimeError):
-        return None
-    return None if battery is None else not battery.power_plugged
 
 
 def _wait_started(counters: Any, procs: list[BaseProcess]) -> None:
@@ -130,7 +124,9 @@ def _save_curve(path: Path, rows: list[tuple[float, float, float | None]]) -> No
 def run(ctx: Context) -> Outcome:
     duration = ctx.param(SUSTAINED_DURATION_S)
     workers = ctx.platform.logical_cpus
-    on_battery = _on_battery()
+    on_battery = conditions.on_battery()
+    ctx.progress(T("cpu.sustained.progress.cooldown", seconds=SUSTAINED_COOLDOWN_S))
+    time.sleep(SUSTAINED_COOLDOWN_S)
     ctx.progress(T("cpu.sustained.progress.start", processes=workers, duration=duration))
     rows = _load(ctx, workers, duration)
     _save_curve(ctx.raw_dir / "sustained_curve.csv", rows)
@@ -147,6 +143,7 @@ def run(ctx: Context) -> Outcome:
             "sample_s": SUSTAINED_SAMPLE_S,
             "settle_s": SUSTAINED_SETTLE_S,
             "initial_window_s": SUSTAINED_INITIAL_WINDOW_S,
+            "cooldown_s": SUSTAINED_COOLDOWN_S,
         },
         "processes": workers,
         "kernel": T("cpu.sustained.info.kernel", n=SUSTAINED_MATRIX_N),

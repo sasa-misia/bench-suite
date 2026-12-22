@@ -51,7 +51,10 @@ def _direction(
     metrics: list[Metric] = []
     findings: list[Finding] = []
     transfers = [t for _, t in pairs]
-    speeds = [t.mbit_s for t in transfers if t.mbit_s is not None]
+    # A transfer that lost a stream carried less traffic than asked: neither its speed nor its
+    # latency under load is the connection's. It is left out and its errors are in the info.
+    pairs = [(idle, t) for idle, t in pairs if not t.errors]
+    speeds = [t.mbit_s for _, t in pairs if t.mbit_s is not None]
     if speeds:
         metrics.append(
             Metric.of(
@@ -62,7 +65,7 @@ def _direction(
                 speeds,
             )
         )
-    loaded = [t.loaded_median_ms for t in transfers if t.loaded_median_ms is not None]
+    loaded = [t.loaded_median_ms for _, t in pairs if t.loaded_median_ms is not None]
     if loaded:
         metrics.append(
             Metric.of(
@@ -92,6 +95,7 @@ def _direction(
     errors = [e for t in transfers for e in t.errors]
     if errors:
         info[f"{name}_errors"] = errors
+        info[f"{name}_transfers_left_out"] = len(transfers) - len(pairs)
     if not speeds:
         findings.append(
             Finding(

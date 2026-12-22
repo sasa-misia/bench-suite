@@ -122,10 +122,18 @@ def run(ctx: Context) -> Outcome:
         exe, probe_args(ctx), timeout_s=PROBE_TIMEOUT_S, log_to=ctx.raw_dir / "memprobe.txt"
     )
     result = parse(doc)
+    metrics = metrics_for(result)
+    # C# with a pinned thread on Windows, C without pinning elsewhere: a thread that moves between
+    # cores changes the latency, not the memory. The read bandwidth is the same on every system.
+    probe = {
+        "probe": "csharp" if ctx.platform.os == "windows" else "c",
+        "pinned": result.cpu.get("pinned"),
+    }
     _save_ladder(ctx.raw_dir / "latency_ladder.csv", result)
     return Outcome(
-        metrics=metrics_for(result),
+        metrics=metrics,
         info={
+            "metric_workload": {m.key: probe for m in metrics if m.key.endswith("_ns")},
             "workload": {
                 "probe_version": result.version,
                 "node_bytes": result.node_bytes,

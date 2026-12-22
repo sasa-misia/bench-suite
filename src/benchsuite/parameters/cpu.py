@@ -42,6 +42,10 @@ DECOMPRESS_REPEATS = {"quick": 4, "standard": 6, "deep": 8}
 # runs, standard 5, deep 7 (docs/adding-a-benchmark.md: >= 3 at standard).
 COMPRESS_RUNS = {"quick": 3, "standard": 5, "deep": 7}
 
+# All-cores pass: tasks per process, handed out one at a time. A pass does 3 times the
+# work of one task each, enough for a core twice as fast to do about twice the work. Maintainer decision 2026-12-22.
+COMPRESS_TASKS_PER_PROCESS = 3
+
 # --- cpu.7zip -----------------------------------------------------------------------------
 
 # Dictionary size exponent (-md<N>: 2^N bytes). 22 (4 MB) keeps the 32-bit 7zr.exe well inside
@@ -80,6 +84,11 @@ BLAS_SEED = 7
 # window (Tau = 28 s, Intel 12th gen datasheet vol. 1, "Package Power Control"); deep 300 s
 # reaches thermal steady state of a laptop chassis. Maintainer decision 2026-12-13.
 SUSTAINED_DURATION_S = {"quick": 20.0, "standard": 60.0, "deep": 300.0}
+
+# Idle pause before the load: the tests before it heated the CPU, and "initial" must be the speed
+# of a CPU that is not already throttling. Maintainer decision 2026-12-22 (assumption: enough for
+# the clock to recover, not to cool the whole chassis).
+SUSTAINED_COOLDOWN_S = 30.0
 
 # Sampling interval of the throughput curve, seconds. Maintainer decision 2026-12-13.
 SUSTAINED_SAMPLE_S = 1.0
@@ -126,10 +135,11 @@ DOMAIN_ORDER = 10
 
 # Estimated minutes per level, for the run plan: measured on an i7-1260P laptop on 2026-12-13
 # (quick: compress 0.5-0.9, 7zip 0.8, blas 0.2) plus margin.
-EST_MINUTES_COMPRESS = {"quick": 1.0, "standard": 1.5, "deep": 3.0}
+# compress since 0.3.0: quick 0.8-1.0 measured on 2026-12-22, the others scaled, not measured.
+EST_MINUTES_COMPRESS = {"quick": 1.2, "standard": 3.0, "deep": 6.0}
 EST_MINUTES_SEVENZIP = {"quick": 1.0, "standard": 3.0, "deep": 5.0}
 EST_MINUTES_BLAS = {"quick": 0.3, "standard": 0.6, "deep": 1.0}
-EST_MINUTES_SUSTAINED = {"quick": 0.5, "standard": 1.2, "deep": 5.3}
+EST_MINUTES_SUSTAINED = {"quick": 1.0, "standard": 1.7, "deep": 5.8}
 
 # Size of 7zr.exe 26.06 (600 064 bytes, GitHub release asset `size`), MB.
 SEVENZIP_WINDOWS_SIZE_MB = 0.6

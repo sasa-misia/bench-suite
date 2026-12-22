@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from benchsuite import __version__
-from benchsuite.core import awake, conditions
+from benchsuite.core import awake, conditions, control
 from benchsuite.core.context import Context, Options
 from benchsuite.core.fetch import FetchError, ToolStore
 from benchsuite.core.files import remove_tree
@@ -42,7 +42,12 @@ from benchsuite.core.results import (
     pc_folder,
     save,
 )
-from benchsuite.parameters.core import AUTO_DOWNLOAD_MAX_MB, QUIET_MAX_WAIT_S, RESULT_SCHEMA
+from benchsuite.parameters.core import (
+    AUTO_DOWNLOAD_MAX_MB,
+    QUIET_MAX_WAIT_S,
+    RESULT_SCHEMA,
+    RUN_NAME_MODULES,
+)
 
 ProgressFn = Callable[[UserText], None]
 ConfirmFn = Callable[[UserText], bool]
@@ -54,6 +59,20 @@ LOG_ROOT = "bench"  # every module logs under this name; the run attaches its fi
 class Plan:
     runnable: tuple[Benchmark, ...]
     not_here: tuple[tuple[Benchmark, UserText], ...]  # benchmark, reason (platform, opt-in)
+    scope: UserText  # what was asked, in the name of the run folder: everything, modules, tests
+
+
+def _scope(domains: tuple[str, ...], only: tuple[str, ...], exclude: tuple[str, ...]) -> UserText:
+    """The choice in a few words. A single test is named; several are counted."""
+    if only:
+        return only[0] if len(only) == 1 else T("results.scope.tests", count=len(only))
+    if domains:
+        return (
+            "-".join(domains)
+            if len(domains) <= RUN_NAME_MODULES
+            else T("results.scope.modules", count=len(domains))
+        )
+    return T("results.scope.partial") if exclude else T("results.scope.full")
 
 
 def plan(
@@ -79,7 +98,7 @@ def plan(
                 not_here.append((bench, T("runner.needs_option", option=flag)))
         else:
             runnable.append(bench)
-    return Plan(tuple(runnable), tuple(not_here))
+    return Plan(tuple(runnable), tuple(not_here), _scope(domains, only, exclude))
 
 
 def _result(
@@ -204,7 +223,9 @@ class Runner:
     def run(self, the_plan: Plan, preflight: dict[str, Any] | None = None) -> RunRecord:
         now = datetime.now().astimezone()
         folder = pc_folder(self.platform.hostname, self.platform.machine_id)
-        run_dir = new_run_dir(self.paths, folder, self.level.value, self.label, now)
+        run_dir = new_run_dir(
+            self.paths, folder, self.level.value, render(the_plan.scope), self.label, now
+        )
         with run_log(run_dir / "logs" / "run.log"), awake.keep() as held:
             if self.platform.machine_id is None:
                 self.say(T("runner.no_machine_id", folder=folder), logging.WARNING)
@@ -349,7 +370,7 @@ class Runner:
         if missing:
             return _result(bench, Status.SKIPPED, T("runner.missing", items=missing))
         usage, waited = conditions.wait_quiet(QUIET_MAX_WAIT_S[self.level.value])
-        cond = conditions.snapshot(usage, waited)
+        cond = conditions.snapshot(usage, waited) | control.measure(self.platform.logical_cpus)
         self.log.info("%s conditions %s", bench.id, cond)
         if not cond["quiet"]:
             self.say(T("runner.busy_machine", cpu=usage), logging.WARNING)

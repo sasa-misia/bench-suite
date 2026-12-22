@@ -7,7 +7,9 @@ of what finished.
 from __future__ import annotations
 
 import dataclasses
+import itertools
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -26,7 +28,7 @@ from benchsuite.core.model import (
 )
 from benchsuite.core.paths import BenchPaths, safe_name
 from benchsuite.core.stats import Summary
-from benchsuite.parameters.core import RESULT_SCHEMA
+from benchsuite.parameters.core import RESULT_SCHEMA, RUN_HEAD_CHARS
 
 RUN_FILE = "run.json"
 
@@ -74,13 +76,24 @@ def pc_folder(host: str, machine_id: str | None) -> str:
     return f"{safe_name(host)}-{machine_id}" if machine_id else safe_name(host)
 
 
-def new_run_dir(paths: BenchPaths, folder: str, level: str, label: str, now: datetime) -> Path:
-    name = f"{now:%Y-%m-%d_%H%M%S}_{level}"
-    if label:
-        name += f"_{safe_name(label)}"
-    run_dir = paths.results / folder / name
-    run_dir.mkdir(parents=True, exist_ok=False)
-    return run_dir
+def new_run_dir(
+    paths: BenchPaths, folder: str, level: str, scope: str, label: str, now: datetime
+) -> Path:
+    """`<date>_<HH-MM>_<level>_<what>[_<label>]`, e.g. `2026-12-22_10-30_quick_audio_studio`.
+    A label that only repeats another part adds nothing and is left out. A second run in the
+    same minute with the same name gets `_2`."""
+    parts = [f"{now:%Y-%m-%d_%H-%M}", level, safe_name(scope)]
+    if label and safe_name(label).lower() not in (p.lower() for p in parts):
+        parts.append(safe_name(label))
+    name = "_".join(parts)
+    for n in itertools.count(1):
+        run_dir = paths.results / folder / (name if n == 1 else f"{name}_{n}")
+        try:
+            run_dir.mkdir(parents=True, exist_ok=False)
+        except FileExistsError:
+            continue
+        return run_dir
+    raise AssertionError("unreachable: itertools.count does not end")
 
 
 def to_jsonable(obj: Any) -> Any:
@@ -203,11 +216,26 @@ def _record(data: Mapping[str, Any], file: Path) -> RunRecord:
 
 
 def list_runs(paths: BenchPaths) -> list[Path]:
-    """All run folders, oldest first (by folder name, which starts with the date)."""
+    """All run folders, oldest first."""
     if not paths.results.is_dir():
         return []
-    runs = [p.parent for p in paths.results.glob(f"*/*/{RUN_FILE}")]
-    return sorted(runs, key=lambda p: p.name)
+    return sorted((p.parent for p in paths.results.glob(f"*/*/{RUN_FILE}")), key=_started)
+
+
+_STARTED_AT = re.compile(r'"started_at": "(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)')
+
+
+def _started(run: Path) -> str:
+    """When a run started, from the first lines of its run.json (loading every run would be
+    slow); from the folder name when the file does not say. Local times: assumption, the runs
+    of one folder of results come from one time zone."""
+    with (run / RUN_FILE).open(encoding="utf-8", errors="replace") as fh:
+        found = _STARTED_AT.search(fh.read(RUN_HEAD_CHARS))
+    if found is not None:
+        return found.group(1)
+    date, _, rest = run.name.partition("_")
+    digits = rest.partition("_")[0].replace("-", "")
+    return f"{date}T{':'.join(digits[i : i + 2] for i in range(0, len(digits), 2))}"
 
 
 def resolve(paths: BenchPaths, ref: str) -> Path:
@@ -226,7 +254,7 @@ def resolve(paths: BenchPaths, ref: str) -> Path:
                 T("results.not_enough_runs", count=len(runs), folder=str(paths.results), ref=ref)
             )
         return runs[-1 - back]
-    matches = [r for r in runs if ref in r.name]
+    matches = [r for r in runs if r.name == ref] or [r for r in runs if ref in r.name]
     if len(matches) == 1:
         return matches[0]
     raise UsageError(

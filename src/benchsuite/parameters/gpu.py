@@ -109,6 +109,9 @@ S_PER_MIN = 60.0
 # --- gpu.sustained -------------------------------------------------------------------------
 SUSTAINED_SECONDS = {"quick": 120.0, "standard": 180.0, "deep": 300.0}
 SUSTAINED_WINDOW_S = 10.0
+# Idle pause before the run, so that it starts from a GPU that is not already hot. Maintainer
+# decision 2026-12-22 (assumption: a laptop cooler removes most of the heat in a minute).
+SUSTAINED_COOLDOWN_S = 60.0
 # fps of the first FIRST_S seconds vs the last half of the run.
 SUSTAINED_FIRST_S = 30.0
 # A drop above this is thermal or power throttling; boost behaviour alone stays within ~5%

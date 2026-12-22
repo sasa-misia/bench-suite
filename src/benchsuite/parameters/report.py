@@ -31,3 +31,15 @@ COMPARE_TOP_DELTAS = 3
 # Values shown on the closed row of a test, the rest when it is opened. Assumption: a benchmark
 # lists its headline metrics first (rule in docs/adding-a-benchmark.md since this change).
 TEST_ROW_METRICS = 2
+
+# Metrics derived from others of the same test, which are scored themselves: neutral since 0.3.0
+# and treated as such in older runs too, where they are stored as better higher or lower.
+NEUTRAL_METRICS = frozenset(
+    {
+        ("cpu.sustained", "drop"),
+        ("gpu.sustained", "drop_pct"),
+        ("cpu.compress", "speedup_nt"),
+        ("cpu.7zip", "speedup_nt"),
+        ("dev.compile_c", "lua_scaling"),
+    }
+)

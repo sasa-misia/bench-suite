@@ -158,6 +158,6 @@ def outcome_from_csv(csv_path: Path, seconds: float) -> Outcome:
         "rows_invalid": cap.rows_invalid,
         "rows_dropped_pct": round(cap.dropped_pct, 1),
         "medians_ms": cap.medians,
-        "workload": {"capture_seconds": seconds},
+        "workload": {"application": cap.application, "capture_seconds": seconds},
     }
     return Outcome(metrics=metrics, info=info)
