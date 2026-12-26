@@ -9,7 +9,7 @@ Where the work stands, to pick it up later (≤ 30 lines; history goes to `CHANG
 
 - v0.1: portable Python core (uv launcher into `.bench/`), 13 domains; scores against a reference run, guides per problem, reports
   and comparisons, agentic workflow. Domains built and checked on Windows 11 (i7-1260P laptop);
-  Linux/macOS paths implemented but not run.
+  macOS run on one Mac (2026-12-26), from the terminal; Linux only in a clean container.
 - Interface localised (en, it) by catalog keys; machine pre-flight check; full run logs.
 - Reviews done on methodology and silent failures; their fixes are in (comparisons refuse
   different workloads, CI of the median, series vs repeats, pinned DSP calibration, GPU

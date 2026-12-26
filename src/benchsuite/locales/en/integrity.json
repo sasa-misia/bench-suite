@@ -75,6 +75,7 @@
     },
     "system_scan": {
       "no_package_manager": "needs dpkg or rpm",
+      "too_long": "the scan did not finish within {minutes} minutes: it may go on in the background, and it changes nothing. It often happens while Windows Update is installing: let it finish, restart and try again",
       "progress": {
         "image": "scanning the Windows component store (2-10 minutes)",
         "files": "verifying every protected file (5-20 minutes)",

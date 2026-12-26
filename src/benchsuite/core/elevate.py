@@ -21,30 +21,34 @@ from benchsuite.core.i18n import T, UserText
 from benchsuite.core.model import BenchSkipped
 from benchsuite.parameters.core import ELEVATION_ANSWER_S, ERROR_CANCELLED
 
-# Start-Process -Verb RunAs shows the prompt; the program and its arguments come in through the
-# environment, never inside the script text. Start-Process returns once the user said Yes: the
-# script then creates the BENCH_ELEVATE_MARK file, so a timeout can tell "no answer" from "the
-# program ran too long". Prints one JSON line: done (with the exit code), declined (No on the
-# prompt) or error.
-SCRIPT = f"""
+# The "runas" verb shows the prompt; the program and its arguments come in through the
+# environment, never inside the script text. Start returns once the user said Yes: the script then
+# creates the BENCH_ELEVATE_MARK file, so a timeout can tell "no answer" from "the program ran too
+# long". Prints one JSON line: done (with the exit code) or error (with the Windows error code).
+# Not Start-Process: its exception keeps the message, in the system's language, without the code.
+SCRIPT = """
 $ErrorActionPreference = 'Stop'
 $a = ConvertFrom-Json $env:BENCH_ELEVATE_ARGS  # not piped: 5.1 would keep the array whole
-$q = ($a | ForEach-Object {{ '"' + $_ + '"' }}) -join ' '
-try {{
-  $p = Start-Process -FilePath $env:BENCH_ELEVATE_EXE -ArgumentList $q -Verb RunAs `
-    -WindowStyle Hidden -PassThru
-  $null = $p.Handle  # keeps the handle open: without it 5.1 reports no exit code
+$q = ($a | ForEach-Object { '"' + $_ + '"' }) -join ' '
+try {
+  $i = New-Object Diagnostics.ProcessStartInfo $env:BENCH_ELEVATE_EXE, $q
+  $i.Verb = 'runas'; $i.UseShellExecute = $true; $i.WindowStyle = 'Hidden'
+  $p = [Diagnostics.Process]::Start($i)
   [IO.File]::WriteAllText($env:BENCH_ELEVATE_MARK, 'started')
   $p.WaitForExit()
-  @{{ status = 'done'; exit = $p.ExitCode }} | ConvertTo-Json -Compress
-}} catch {{
-  $code = $_.Exception.NativeErrorCode
-  $status = if ($code -eq {ERROR_CANCELLED}) {{ 'declined' }} else {{ 'error' }}
-  @{{ status = $status; error = $_.Exception.Message }} | ConvertTo-Json -Compress
-}}
+  @{ status = 'done'; exit = $p.ExitCode } | ConvertTo-Json -Compress
+} catch {
+  $x = $_.Exception
+  while ($x.InnerException) { $x = $x.InnerException }  # PowerShell wraps the Windows error
+  @{ status = 'error'; code = $x.NativeErrorCode; error = $x.Message } | ConvertTo-Json -Compress
+}
 """
 
 Say = Callable[[UserText], None]
+
+
+class ElevatedTimeoutError(proc.ProcessError):
+    """The program run as administrator went past its time; what it started may still go on."""
 
 
 def run_as_admin(
@@ -61,7 +65,13 @@ def run_as_admin(
     the user first; BenchSkipped when they say No or do not answer within ELEVATION_ANSWER_S."""
     argv = [str(a) for a in args]
     if is_admin:
-        return proc.run([exe, *argv], timeout_s=timeout_s, log_to=log_to, check=False).returncode
+        try:
+            done = proc.run([exe, *argv], timeout_s=timeout_s, log_to=log_to, check=False)
+        except proc.ProcessError as exc:
+            if isinstance(exc.__cause__, subprocess.TimeoutExpired):
+                raise ElevatedTimeoutError(str(exc)) from exc
+            raise
+        return done.returncode
     if any('"' in a or a.endswith("\\") for a in argv):
         # Each argument is passed in double quotes: a quote inside, or a final backslash (\"
         # reads as a literal quote), would split or merge arguments.
@@ -95,7 +105,7 @@ def run_as_admin(
         if mark.is_file():
             # Yes was answered and the program ran past its time. Without rights it cannot be
             # stopped from here: say so with its name.
-            raise proc.ProcessError(
+            raise ElevatedTimeoutError(
                 f"{exe.name}, started as administrator, ran past {timeout_s:.0f} s"
                 " and may still be running"
             ) from exc
@@ -103,7 +113,7 @@ def run_as_admin(
     finally:
         mark.unlink(missing_ok=True)
     status = _status(result.stdout)
-    if status["status"] == "declined":
+    if status.get("code") == ERROR_CANCELLED:
         raise BenchSkipped(T("runner.admin_declined"))
     if status["status"] != "done":
         raise proc.ProcessError(f"cannot start {exe.name} as administrator: {status.get('error')}")

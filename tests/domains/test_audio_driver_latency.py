@@ -78,7 +78,7 @@ def test_without_rights_only_the_probe_asks_for_them(
 def test_no_on_the_prompt_skips_with_the_reason(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _elevation(monkeypatch, {"status": "declined", "error": "The operation was canceled"})
+    _elevation(monkeypatch, {"status": "error", "code": 1223, "error": "x"})
     with pytest.raises(BenchSkipped) as info:
         driver_latency.run(_context(tmp_path, admin=False))
     assert "not granted" in render(info.value.args[0], "en")

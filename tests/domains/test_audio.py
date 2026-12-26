@@ -116,7 +116,16 @@ def test_os_names_the_driver_time_and_the_advice() -> None:
     assert windows_keys - linux_keys == driver
     assert any("softirq" in render(m.title, "en") for m in rt_report.metrics(linux))
     refused_darwin = {**darwin, "rt_priority": {"api": "time_constraint", "granted": False}}
-    refused_cases = {"windows": windows, "linux": linux, "darwin": refused_darwin}
+    some_refused = {**probe_sample(), "rt_priority_every_thread": False}
+    (partial,) = [
+        f for f in rt_report.findings(some_refused) if f.id == "audio.rt_priority_refused"
+    ]
+    assert "only to some" in render(partial.message, "en")
+    note = {m.key: m for m in rt_report.metrics(some_refused)}["chains_64"].note
+    assert "some of them" in render(note, "en")
+    refused_cases = {
+        "windows": windows, "linux": linux, "darwin": refused_darwin,
+    }  # fmt: skip
     for name, data in refused_cases.items():
         note = {m.key: m for m in rt_report.metrics(data)}["chains_64"].note
         for lang, phrase in (("en", "normal priority"), ("it", "priorità normale")):
@@ -316,6 +325,22 @@ def test_dsp_rt_runs_here(tmp_path: Path) -> None:
         pytest.skip("zig not downloaded: run audio.dsp_rt once")
     out = dsp_rt.run(make_context(tmp_path, Level.QUICK, bench_root=bench))
     assert "chains_128" in {m.key for m in out.metrics}
+
+
+@pytest.mark.hardware
+@pytest.mark.skipif(sys.platform != "win32", reason="MMCSS refuses a second request")
+def test_real_time_priority_is_reported_in_every_repetition(tmp_path: Path) -> None:
+    """From the second repetition the engine asked Windows for a priority its main thread already
+    had, was refused, and called the whole run "not real-time"."""
+    bench = Path(__file__).parents[2] / ".bench"
+    if not (bench / "tools" / "zig").is_dir():
+        pytest.skip("zig not downloaded: run audio.dsp_rt once")
+    ctx = make_context(tmp_path, Level.QUICK, bench_root=bench)
+    ctx.raw_dir.mkdir(parents=True, exist_ok=True)
+    args = dsp_rt.probe_args(ctx)
+    args[args.index("--runs") + 1] = "2"
+    data = dsp_rt._run_probe(ctx, args)
+    assert data["rt_priority"]["granted"] and data["rt_priority_every_thread"]
 
 
 # --- PC test vs device test -----------------------------------------------------------------

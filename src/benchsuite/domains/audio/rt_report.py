@@ -143,11 +143,13 @@ def metrics(data: Mapping[str, Any]) -> list[Metric]:
                     T("audio.dsp_rt.note.load_avg", load=load),
                 )
             )
-    refused = (data.get("rt_priority") or {}).get("granted") is False
+    refused = _rt_refused(data)
     for buf, tracks in sorted(chains_by_buffer(data).items()):
         note = (
             T(
-                "audio.dsp_rt.note.chains_refused",
+                "audio.dsp_rt.note.chains_refused"
+                if _rt_refused_to_all(data)
+                else "audio.dsp_rt.note.chains_partly_refused",
                 budget=data["budget_pct"],
                 threads=data["logical_cpus"],
             )
@@ -364,20 +366,33 @@ def _dpc_findings(data: Mapping[str, Any]) -> list[Finding]:
     ]
 
 
+def _rt_refused(data: Mapping[str, Any]) -> bool:
+    """Whether the system refused real-time scheduling, to all the audio threads or to some."""
+    return _rt_refused_to_all(data) or data.get("rt_priority_every_thread") is False
+
+
+def _rt_refused_to_all(data: Mapping[str, Any]) -> bool:
+    return (data.get("rt_priority") or {}).get("granted") is False
+
+
 def _rt_findings(data: Mapping[str, Any]) -> list[Finding]:
     """The system refused real-time scheduling: the audio threads ran at normal priority, as a
     DAW would not, so missed deadlines may be the setup rather than the PC."""
-    rt = data.get("rt_priority") or {}
-    if rt.get("granted") is not False:
+    if not _rt_refused(data):
         return []
+    rt = data.get("rt_priority") or {}
     key = _os_key(data, "audio.dsp_rt.finding.rt")
+    some = "audio.dsp_rt.finding.rt_partial"
+    to_all = _rt_refused_to_all(data)
     return [
         Finding(
             "audio.rt_priority_refused",
             Severity.WARNING,
             AREA,
-            T(f"{key}.message"),
-            evidence=T(f"{key}.evidence", error=rt.get("error") or T("audio.dsp_rt.no_reason")),
+            T(f"{key}.message") if to_all else T(f"{some}.message"),
+            evidence=T(f"{key}.evidence", error=rt.get("error") or T("audio.dsp_rt.no_reason"))
+            if to_all
+            else T(f"{some}.evidence"),
             recommendation=T(f"{key}.recommendation"),
             source=T(f"{key}.source"),
         )

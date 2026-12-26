@@ -71,7 +71,7 @@ class RunRecord:
 
 def pc_folder(host: str, machine_id: str | None) -> str:
     """The folder of one PC's runs. The host name alone is not enough: two PCs may share it,
-    and Windows ignores case ("salva" and "Salva" are one folder there). Without an id (the
+    and Windows ignores case ("studio" and "Studio" are one folder there). Without an id (the
     system did not give one, or a run older than 0.2.3) it is the host name alone."""
     return f"{safe_name(host)}-{machine_id}" if machine_id else safe_name(host)
 

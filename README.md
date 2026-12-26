@@ -23,10 +23,12 @@ come sistemarlo**.
 
 Passi, consigli e uso da chiavetta: **[QUICKSTART.md](QUICKSTART.md)**. Nel terminale: `help`.
 
-**Con la finestra (Windows)**: copiare `bench-suite.exe` in una cartella vuota e aprirlo. Si scelgono
+**Con la finestra (Windows)**: scaricare `bench-suite.exe` dalle
+[Release](https://github.com/sasa-misia/bench-suite/releases), copiarlo in una cartella vuota e aprirlo
+(non è firmato: se Windows avvisa, «Ulteriori informazioni» e «Esegui comunque»). Si scelgono
 livello, moduli e test, si segue l'avanzamento, si aprono e si confrontano i risultati. L'exe
 contiene la suite e la mette in una cartella `bench-suite` accanto a sé; Python e gli strumenti
-li scarica quando servono. Si crea con `.bench\venv\Scripts\python scripts/build_app.py` (finisce in `dist\`).
+li scarica quando servono. Per crearlo dal codice: `.bench\venv\Scripts\python scripts/build_app.py` (finisce in `dist\`).
 
 **Dal terminale**, Windows (PowerShell):
 
@@ -101,6 +103,13 @@ Formato completo: [docs/results-format.md](docs/results-format.md). Domini e ben
 - Per vedere più PC nello stesso report basta copiare le loro cartelle in `.bench/results/`.
 - I risultati valgono per lo stato in cui è il PC (piano energetico, antivirus, driver): il
   report li elenca, per confrontare situazioni equivalenti.
+
+## Licenza
+
+Libero da usare, modificare e condividere: [licenza MIT](LICENSE). `bench-suite.exe` contiene anche
+componenti di altri autori: le loro licenze sono in `THIRD_PARTY_LICENSES.txt` e
+`RUST_STANDARD_LIBRARY_LICENSES.html`, accanto all'exe e nella cartella `bench-suite` che crea. Gli strumenti scaricati durante i test (ffmpeg, Blender,
+modelli AI…) mantengono la propria licenza.
 
 ## Per chi sviluppa
 

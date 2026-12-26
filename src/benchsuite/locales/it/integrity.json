@@ -75,6 +75,7 @@
     },
     "system_scan": {
       "no_package_manager": "richiede dpkg o rpm",
+      "too_long": "la scansione non è finita entro {minutes} minuti: può continuare in background e non modifica nulla. Succede spesso mentre Windows Update installa aggiornamenti: lasciarlo finire, riavviare e riprovare",
       "progress": {
         "image": "analizzo l'archivio componenti di Windows (2-10 minuti)",
         "files": "verifico ogni file protetto (5-20 minuti)",

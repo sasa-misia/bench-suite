@@ -58,20 +58,20 @@ def test_the_machine_id_is_a_short_hash_or_missing(monkeypatch: pytest.MonkeyPat
 
 
 def test_same_name_different_machines_get_different_folders() -> None:
-    """Windows ignores case: "salva" and "Salva" were one folder for two installations."""
-    one, two = results.pc_folder("Salva", "26400d8c"), results.pc_folder("salva", "1f2e3d4c")
+    """Windows ignores case: "studio" and "Studio" were one folder for two installations."""
+    one, two = results.pc_folder("Studio", "26400d8c"), results.pc_folder("studio", "1f2e3d4c")
     assert one.lower() != two.lower()
-    assert results.pc_folder("Salva", None) == "Salva"
+    assert results.pc_folder("Studio", None) == "Studio"
 
 
 def test_the_pc_of_a_run_is_read_from_the_run(tmp_path: Path) -> None:
-    """Windows put the runs of "salva" and "Salva" in one folder: the folder says nothing."""
+    """Windows put the runs of "studio" and "Studio" in one folder: the folder says nothing."""
     paths = BenchPaths(tmp_path)
-    now = _record(paths, "Salva-26400d8c", "Salva", machine_id="26400d8c")
-    mine_before = _record(paths, "Salva", "Salva")  # before 0.2.3: no id
-    beelink_before = _record(paths, "Salva", "salva")  # same folder, other PC
-    beelink_now = _record(paths, "salva-1f2e3d4c", "salva", machine_id="1f2e3d4c")
-    other = _record(paths, "2Musicians", "2Musicians")
+    now = _record(paths, "Studio-26400d8c", "Studio", machine_id="26400d8c")
+    mine_before = _record(paths, "Studio", "Studio")  # before 0.2.3: no id
+    beelink_before = _record(paths, "Studio", "studio")  # same folder, other PC
+    beelink_now = _record(paths, "studio-1f2e3d4c", "studio", machine_id="1f2e3d4c")
+    other = _record(paths, "MINI-PC", "MINI-PC")
     key = peers.pc_key([now, mine_before, beelink_before, beelink_now, other])
     assert key(now) == key(mine_before) != key(beelink_before) == key(beelink_now)
     assert key(other) not in (key(now), key(beelink_now))
@@ -83,22 +83,22 @@ def test_other_pcs_once_each_whatever_their_folders(tmp_path: Path) -> None:
         "cpu.compress", "cpu", Status.OK, "", (Metric.of("a", "a", "MB/s", Better.HIGHER, [1.0] * 3),),
         {}, (), "", 1.0, {},
     )  # fmt: skip
-    ref = _saved(paths, "Salva-26400d8c", "Salva", "2026-01-03_0_quick", item, "26400d8c")
-    _saved(paths, "Salva", "Salva", "2026-01-01_0_quick", item)  # this PC, before 0.2.3
-    _saved(paths, "Salva", "salva", "2026-01-02_0_quick", item)  # the Beelink, same folder
-    _saved(paths, "salva-1f2e3d4c", "salva", "2026-01-04_0_quick", item, "1f2e3d4c")
+    ref = _saved(paths, "Studio-26400d8c", "Studio", "2026-01-03_0_quick", item, "26400d8c")
+    _saved(paths, "Studio", "Studio", "2026-01-01_0_quick", item)  # this PC, before 0.2.3
+    _saved(paths, "Studio", "studio", "2026-01-02_0_quick", item)  # the Beelink, same folder
+    _saved(paths, "studio-1f2e3d4c", "studio", "2026-01-04_0_quick", item, "1f2e3d4c")
     peers.save(paths, "quick", ref)
     found = peers.find(ref, paths, registry.load())
-    assert [o.meta.host for o in found.others] == ["salva"]
+    assert [o.meta.host for o in found.others] == ["studio"]
 
 
 def test_runs_with_the_same_label_are_named_apart(tmp_path: Path) -> None:
     paths = BenchPaths(tmp_path)
-    ref = _record(paths, "a", "Salva", "riferimento")
-    beelink = _record(paths, "b", "2Musicians", "before")
-    xiaomi = _record(paths, "c", "DESKTOP-51NSMQP", "before")
+    ref = _record(paths, "a", "Studio", "riferimento")
+    beelink = _record(paths, "b", "MINI-PC", "before")
+    xiaomi = _record(paths, "c", "LAPTOP-B", "before")
     names = run_names([ref, beelink, xiaomi])
-    assert len(set(names)) == 3 and "2Musicians" in names[1]
+    assert len(set(names)) == 3 and "MINI-PC" in names[1]
     assert run_names([ref, beelink]) == ["riferimento", "before"]
     later = dataclasses.replace(
         beelink, meta=dataclasses.replace(beelink.meta, run_id="2026-01-02_0_quick_before")

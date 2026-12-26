@@ -79,6 +79,7 @@
         "chains": "callback p99 within {budget:.0f}% of the buffer; {threads} MMCSS threads",
         "chains_linux": "callback p99 within {budget:.0f}% of the buffer; {threads} SCHED_FIFO threads",
         "chains_darwin": "callback p99 within {budget:.0f}% of the buffer; {threads} time-constraint threads",
+        "chains_partly_refused": "callback p99 within {budget:.0f}% of the buffer; {threads} audio threads, some of them at normal priority (real-time scheduling was refused to them)",
         "chains_refused": "callback p99 within {budget:.0f}% of the buffer; {threads} audio threads at normal priority (real-time scheduling was refused)",
         "timer": "high-resolution timer every {period} µs, {count} wake-ups",
         "dpc_cpu_max": "core {cpu}, {samples} samples"
@@ -121,6 +122,10 @@
           "evidence": "AvSetMmThreadCharacteristics returned NULL",
           "recommendation": "Check that the 'Multimedia Class Scheduler' service (MMCSS) is running: DAWs use it for their audio threads.",
           "source": "Microsoft Learn, 'Multimedia Class Scheduler Service'."
+        },
+        "rt_partial": {
+          "message": "The system gave real-time scheduling only to some of the audio threads: the others ran at normal priority.",
+          "evidence": "granted to the first thread, refused to at least one later request"
         },
         "rt": {
           "message": "Windows did not accept the 'Pro Audio' thread (MMCSS): the audio threads ran at normal priority.",

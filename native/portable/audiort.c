@@ -401,6 +401,14 @@ static void pool_prepare(Pool *p, int tracks, int frames, double period_us, doub
     while (atomic_load(&p->rejoined) < p->threads - 1) sleep_ms(1);
 }
 
+/* Gives this thread back after the last trial of a repetition: the next ladder asks again for
+ * itself, and MMCSS refuses a thread that is still registered. The next trial starts afresh. */
+static void pool_release(Pool *p) {
+    rt_leave(p->main_token);
+    p->main_token = NULL;
+    p->period_us = 0;
+}
+
 /* One audio callback: all tracks processed by the pool (the caller works too). Pure spin while
  * waiting: a sleep of one scheduler tick would itself be a glitch. */
 static void pool_callback(Pool *p) {
@@ -416,7 +424,7 @@ static void pool_free(Pool *p) {
     atomic_store(&p->stop, 1);
     for (int i = 0; i < p->threads - 1; i++) event_set(&p->workers[i].go);
     for (int i = 0; i < p->threads - 1; i++) { thread_join(p->handles[i]); event_free(&p->workers[i].go); }
-    rt_leave(p->main_token);
+    pool_release(p);
     free(p->states); free(p->workers); free(p->handles); free(p);
 }
 
@@ -576,6 +584,7 @@ int main(int argc, char **argv) {
         Json ch = j_open(&out, '[');
         for (int i = 0; i < c.n_chain_buffers; i++) max_tracks(&c, pool, c.chain_buffers[i], &ch);
         j_close(&ch, ']');
+        pool_release(pool);
         j_close(&run, '}');
     }
     j_close(&runs_arr, ']');
