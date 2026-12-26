@@ -166,6 +166,8 @@ def main(argv: list[str]) -> int:
         "CARGO_HOME": str(paths.root / "cache" / "cargo"),
         "CARGO_TARGET_DIR": str(build),
         "CARGO_TARGET_X86_64_PC_WINDOWS_GNULLVM_LINKER": "rust-lld",
+        # Else the exe carries this PC's folders, user name included, in every panic message.
+        "CARGO_ENCODED_RUSTFLAGS": f"--remap-path-prefix={repo_root()}=bench-suite",
         "BENCH_BUNDLE": str(generated),
         "BENCH_LINK": str(link),
     }
@@ -186,6 +188,9 @@ def main(argv: list[str]) -> int:
     exe = repo_root() / "dist" / "bench-suite.exe"
     exe.parent.mkdir(exist_ok=True)
     built = build / ("release" if "--release" in command else "debug") / "bench-suite.exe"
+    if "--release" in command and str(Path.home()).encode() in built.read_bytes():
+        print(f"{built} contains the path of this user's folder: not published")
+        return 1
     shutil.copy2(built, exe)
     for notices in (licences, rust_licences):
         shutil.copy2(notices, exe.parent)

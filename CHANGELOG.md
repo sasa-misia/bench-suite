@@ -5,6 +5,7 @@ changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) ne
 
 ## 0.4.2 — 2026-12-26
 
+- The desktop app no longer contains the folder names of the PC that built it.
 - MIT licence. The desktop app comes with the licences of the components inside it
   (`THIRD_PARTY_LICENSES.txt` and `RUST_STANDARD_LIBRARY_LICENSES.html`, beside the exe and in its
   folder).
