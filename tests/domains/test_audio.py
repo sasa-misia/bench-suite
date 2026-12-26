@@ -115,6 +115,12 @@ def test_os_names_the_driver_time_and_the_advice() -> None:
     }
     assert windows_keys - linux_keys == driver
     assert any("softirq" in render(m.title, "en") for m in rt_report.metrics(linux))
+    chains = {m.key: m for m in rt_report.metrics(probe_sample())}["chains_64"]
+    assert "MMCSS" in render(chains.note, "en")
+    chains_linux = {m.key: m for m in rt_report.metrics(linux)}["chains_64"]
+    assert "SCHED_FIFO" in render(chains_linux.note, "en")
+    chains_darwin = {m.key: m for m in rt_report.metrics(darwin)}["chains_64"]
+    assert "time-constraint" in render(chains_darwin.note, "en")
 
 
 def test_achieved_load_is_reported_and_checked() -> None:

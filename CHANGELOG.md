@@ -3,6 +3,15 @@
 User-visible changes, newest first. One line per change, with its PR/MR. Internal refactors and
 changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) need no entry.
 
+## Unreleased
+
+- macOS and Linux: the report no longer gives Windows instructions or labels. Startup advice and
+  state rules follow the OS (Login Items / LaunchAgents on macOS, autostart / systemd on Linux),
+  the audio chains note names time-constraint or SCHED_FIFO threads instead of MMCSS, and the
+  Windows-only Microsoft entries count is omitted where publishers are not read.
+- macOS: `system.inventory` reads the CPU model from `sysctl machdep.cpu.brand_string`, so it
+  shows "Apple M1 Pro" instead of "arm".
+
 ## 0.4.1 — 2026-12-22
 
 - Nothing is left in the PC's temporary folder: the launchers left uv's lock files (empty) in

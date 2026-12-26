@@ -77,6 +77,8 @@
         "misses": "out of {callbacks} callbacks per repetition",
         "load_avg": "mean processing time / buffer period; target {load:.0f}%",
         "chains": "callback p99 within {budget:.0f}% of the buffer; {threads} MMCSS threads",
+        "chains_linux": "callback p99 within {budget:.0f}% of the buffer; {threads} SCHED_FIFO threads",
+        "chains_darwin": "callback p99 within {budget:.0f}% of the buffer; {threads} time-constraint threads",
         "timer": "high-resolution timer every {period} µs, {count} wake-ups",
         "dpc_cpu_max": "core {cpu}, {samples} samples"
       },

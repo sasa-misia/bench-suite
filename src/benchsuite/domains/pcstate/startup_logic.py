@@ -8,7 +8,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from benchsuite.core.i18n import T, UserText
+from benchsuite.core.i18n import T, UserText, platform_text
 from benchsuite.core.model import Finding, Severity
 from benchsuite.core.proc import as_list
 from benchsuite.domains.pcstate.common import AREA, exe_from_command
@@ -21,7 +21,6 @@ from benchsuite.parameters.pcstate import (
 )
 
 BOOT_EVENT = 100
-WHERE_TO_DISABLE = T("pcstate.startup.advice.where_to_disable")
 # Startup folders as reported by pcstate_startup.ps1 (Environment.SpecialFolder names).
 FOLDER_SOURCE = {
     "Startup": T("pcstate.startup.source.folder_user"),
@@ -157,9 +156,11 @@ def findings(
     items: Sequence[StartupItem],
     third_party_enabled: Sequence[StartupItem],
     boot: BootSummary | None,
+    os_name: str,
 ) -> list[Finding]:
-    """`items`: every entry found; `third_party_enabled`: the enabled non-Microsoft ones."""
+    """`items`: every entry found; `third_party_enabled`: the enabled third-party ones."""
     out = []
+    where = platform_text("pcstate.startup.advice.where_to_disable", os_name)
     if len(third_party_enabled) > STARTUP_MANY_ITEMS:
         out.append(
             Finding(
@@ -168,7 +169,7 @@ def findings(
                 AREA,
                 T("pcstate.startup.finding.many_items.message", count=len(third_party_enabled)),
                 evidence=", ".join(i.name for i in third_party_enabled),
-                recommendation=WHERE_TO_DISABLE,
+                recommendation=where,
                 source=T("pcstate.startup.finding.many_items.source", threshold=STARTUP_MANY_ITEMS),
             )
         )
@@ -181,7 +182,9 @@ def findings(
                 AREA,
                 T("pcstate.startup.finding.broken_items.message", count=len(broken)),
                 evidence="; ".join(f"{i.name} → {i.exe}" for i in broken[:10]),
-                recommendation=T("pcstate.startup.finding.broken_items.recommendation"),
+                recommendation=platform_text(
+                    "pcstate.startup.finding.broken_items.recommendation", os_name
+                ),
                 source=T("pcstate.startup.finding.broken_items.source"),
             )
         )
@@ -199,7 +202,7 @@ def findings(
                     boots=len(boot.boots_s),
                     median=statistics.median(boot.boots_s),
                 ),
-                recommendation=WHERE_TO_DISABLE,
+                recommendation=where,
                 source=T("pcstate.startup.finding.slow_boot.source", threshold=BOOT_SLOW_S),
             )
         )

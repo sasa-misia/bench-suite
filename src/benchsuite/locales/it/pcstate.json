@@ -8,11 +8,11 @@
   "bench": {
     "pcstate.processes": {
       "title": "Programmi in background (CPU, RAM, disco, GPU)",
-      "what": "Osserva tutti i processi per alcuni secondi e somma per applicazione CPU (media e picco, % dell'intera macchina), memoria privata, I/O disco e GPU. Assunzione: è 'sistema' ciò che gira da C:\\Windows (o i componenti di Defender) e gli pseudo-processi del kernel; il resto sono app. Esclude il processo del benchmark."
+      "what": "Osserva tutti i processi per alcuni secondi e somma per applicazione CPU (media e picco, % dell'intera macchina), memoria (privata/commit su Windows, RSS altrove), I/O disco e GPU. Assunzione: è 'sistema' ciò che gira dalle cartelle del sistema operativo e gli pseudo-processi del kernel; il resto sono app. Esclude il processo del benchmark."
     },
     "pcstate.startup": {
       "title": "Programmi all'avvio e durata dell'avvio",
-      "what": "Elenca ciò che parte all'accesso o all'avvio (chiavi Run, cartelle Esecuzione automatica, attività pianificate, servizi non Microsoft) con lo stato di Gestione attività, l'editore e se il file esiste ancora (voci orfane = residui), e la durata degli ultimi avvii con i programmi che li hanno rallentati (richiede amministratore)."
+      "what": "Elenca ciò che parte all'accesso o all'avvio (su Windows: chiavi Run, cartelle Esecuzione automatica, attività pianificate, servizi non Microsoft; su macOS: LaunchAgents e LaunchDaemons; su Linux: autostart XDG e unità systemd --user) con il suo stato, l'editore dove Windows lo legge e se il file esiste ancora (voci orfane = residui); su Windows anche la durata degli ultimi avvii con i programmi che li hanno rallentati (richiede amministratore)."
     },
     "pcstate.disk_usage": {
       "title": "Spazio occupato: file inutili, cache e residui",
@@ -115,8 +115,8 @@
       "finding": {
         "partial": {
           "message": "{count} informazioni non leggibili: i valori relativi sono assenti, non zero",
-          "recommendation_admin": "Eseguire come amministratore per una scansione completa.",
-          "recommendation_permissions": "Controllare i permessi delle cartelle o dei registri indicati.",
+          "recommendation_admin": "Eseguire con privilegi di amministratore per una scansione completa.",
+          "recommendation_permissions": "Controllare i permessi degli elementi indicati.",
           "source": "Errori di lettura raccolti durante la scansione"
         }
       }
@@ -151,7 +151,7 @@
         "cpu_note": "{snapshots} istantanee in {seconds:.0f} s; % dell'intera CPU (tutti i core = 100%)"
       },
       "info": {
-        "cpu_convention": "% dell'intera macchina: tutti i core logici = 100% (come Gestione attività)",
+        "cpu_convention": "% dell'intera macchina: tutti i core logici = 100%",
         "system_rule": "assunzione: eseguibile sotto {roots} o pseudo-processo del kernel = sistema operativo",
         "excluded": "processo del benchmark e figli ({pids} pid); altri processi della suite (python, 7z, ffmpeg…) lanciati da altre sessioni restano visibili",
         "gpu_read": "letta (contatori GPU Engine)",
@@ -167,16 +167,18 @@
           "advice_io": "Verificare se sta sincronizzando, indicizzando o scansionando file",
           "advice_unknown_publisher": "Editore sconosciuto: verificare cos'è (percorso) ed eseguire una scansione antimalware",
           "advice_startup": "Se parte all'accesso, disattivarla in Gestione attività > App di avvio.",
+          "advice_startup_linux": "Se parte all'accesso, disattivarla nelle Applicazioni di avvio del desktop o nella sua voce in `~/.config/autostart`.",
+          "advice_startup_darwin": "Se parte all'accesso, rimuoverla da Impostazioni di Sistema > Generali > Elementi di apertura ed estensioni o dal suo file plist LaunchAgent.",
           "source": "parameters/pcstate.py: APP_CPU_WARN_PCT/APP_RAM_WARN_GB/APP_IO_WARN_MBPS (decisione del maintainer 2026-12-13)"
         },
         "not_evaluated": {
           "message": "{count} app non di sistema non valutate: CPU, RAM e I/O disco tutti non leggibili (accesso negato)",
-          "recommendation": "Eseguire come amministratore per misurarle; fino ad allora non sono né pesanti né leggere.",
+          "recommendation": "Eseguire con privilegi di amministratore per misurarle; fino ad allora non sono né pesanti né leggere.",
           "source": "psutil: AccessDenied su cpu_times, memory_info e io_counters"
         },
         "unclassified": {
           "message": "{count} programmi con percorso non leggibile: non classificati come sistema o app",
-          "recommendation": "Eseguire come amministratore per leggerne il percorso.",
+          "recommendation": "Eseguire con privilegi di amministratore per leggerne il percorso.",
           "source": "psutil Process.exe(): AccessDenied"
         },
         "background_load": {
@@ -190,7 +192,9 @@
     "startup": {
       "unsupported": "sistema {os} non supportato",
       "advice": {
-        "where_to_disable": "Gestione attività > App di avvio (oppure Impostazioni > App > Avvio): disattivare ciò che non serve subito all'accesso; i servizi da services.msc solo se si sa a cosa servono."
+        "where_to_disable": "Gestione attività > App di avvio (oppure Impostazioni > App > Avvio): disattivare ciò che non serve subito all'accesso; i servizi da services.msc solo se si sa a cosa servono.",
+        "where_to_disable_linux": "Disattivare ciò che non serve nelle Applicazioni di avvio del desktop (o nei file in `~/.config/autostart`) e con `systemctl --user disable UNITÀ` per le unità utente attive.",
+        "where_to_disable_darwin": "Rimuovere ciò che non serve in Impostazioni di Sistema > Generali > Elementi di apertura ed estensioni; per un LaunchAgent di terze parti in ~/Library/LaunchAgents o /Library/LaunchAgents, scaricarlo con `launchctl bootout gui/$UID/<etichetta>` e spostarne il plist fuori dalla cartella (tenendone una copia per tornare indietro); per un LaunchDaemon di terze parti in /Library/LaunchDaemons, verificare cosa lo richiede, poi `sudo launchctl bootout system/<etichetta>` e spostarne il plist fuori (tenendone una copia)."
       },
       "source": {
         "service": "servizio automatico",
@@ -215,22 +219,28 @@
         "boot_last_note": "evento 100 BootTime, campione singolo",
         "boot_recent_s": "Durata avvio (ultimi avvii)",
         "boot_recent_note": "{boots} avvii recenti, mediana",
-        "startup_items": "Programmi non Microsoft all'avvio (attivi)",
+        "startup_items": "Programmi di terze parti all'avvio (attivi)",
         "startup_broken": "Voci di avvio verso file inesistenti",
         "startup_services": "Servizi non Microsoft ad avvio automatico"
       },
       "info": {
         "state_rule": "stato come in Gestione attività (chiave StartupApproved: primo byte pari = attivo, assente = attivo; assunzione documentata); attività pianificate senza stato = 'sconosciuto'",
-        "microsoft_rule": "editore (CompanyName del file) contenente 'Microsoft'; servizi: eseguibile fuori da Windows e non Microsoft"
+        "state_rule_linux": "stato dalle voci autostart XDG (Hidden=true o X-GNOME-Autostart-enabled=false = disattivato; altrimenti attivo) e dalle unità systemd --user attive (elencate come attive; le unità disattivate non vengono analizzate)",
+        "state_rule_darwin": "stato dal plist di ogni LaunchAgent/LaunchDaemon: Disabled=true = disattivato; assente = attivo (predefinito di launchd)",
+        "microsoft_rule": "editore (CompanyName del file) contenente 'Microsoft'; servizi: eseguibile fuori da Windows e non Microsoft",
+        "microsoft_rule_linux": "tutte le voci trovate sono di terze parti: file autostart XDG e unità systemd --user attive (i servizi non vengono analizzati)",
+        "microsoft_rule_darwin": "le voci launchd di Apple (com.apple.*) vengono saltate; le altre trovate in ~/Library/LaunchAgents, /Library/LaunchAgents e /Library/LaunchDaemons sono di terze parti"
       },
       "finding": {
         "many_items": {
-          "message": "{count} programmi non Microsoft partono all'accesso o all'avvio",
+          "message": "{count} programmi di terze parti partono all'accesso o all'avvio",
           "source": "parameters/pcstate.py: STARTUP_MANY_ITEMS = {threshold}"
         },
         "broken_items": {
           "message": "{count} voci di avvio puntano a file inesistenti (residui di programmi disinstallati)",
           "recommendation": "Disattivarle in Gestione attività > App di avvio; con Autoruns (Sysinternals) si possono eliminare dopo aver verificato.",
+          "recommendation_linux": "Rimuovere o correggere queste voci in `~/.config/autostart` / /etc/xdg/autostart oppure disattivare l'unità utente con `systemctl --user disable UNITÀ` dopo averla verificata.",
+          "recommendation_darwin": "Questi plist puntano a un programma mancante: scaricarli con `launchctl bootout gui/$UID/<etichetta>` (o `sudo launchctl bootout system/<etichetta>` per /Library/LaunchDaemons) e spostare il plist fuori da LaunchAgents/LaunchDaemons dopo averlo verificato.",
           "source": "File di destinazione assente su disco"
         },
         "slow_boot": {
@@ -270,7 +280,7 @@
         "system_free_gb": "Spazio libero sul disco di sistema"
       },
       "info": {
-        "sizes": "dimensione logica dei file (come 'Dimensioni' in Esplora file); collegamenti e junction non seguiti; file OneDrive solo online esclusi",
+        "sizes": "dimensione logica dei file (non lo spazio su disco); collegamenti e junction non seguiti; file OneDrive solo online esclusi",
         "leftovers_not_measured": "{count} cartelle oltre il tempo massimo della scansione",
         "profile_scan": "{notes}; totale {size} GB",
         "scan_complete": "scansione completa"

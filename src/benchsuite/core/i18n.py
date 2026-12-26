@@ -63,6 +63,22 @@ def T(key: str, **params: Any) -> Text:  # noqa: N802 - conventional name of the
     return Text(key, params)
 
 
+# Catalog suffix per operating system: Windows keeps the unsuffixed keys older runs refer to.
+OS_KEY_SUFFIX = {"windows": "", "linux": "_linux", "darwin": "_darwin"}
+
+
+def platform_key(key: str, os_name: str) -> str:
+    """The catalog key for this OS; an unknown system is an error, never a silent fallback."""
+    if os_name not in OS_KEY_SUFFIX:
+        raise ValueError(f"no platform text for {os_name!r}")
+    return f"{key}{OS_KEY_SUFFIX[os_name]}"
+
+
+def platform_text(key: str, os_name: str) -> Text:
+    """A translatable text whose catalog entry varies by operating system (base or _suffix)."""
+    return T(platform_key(key, os_name))
+
+
 def _flatten(prefix: str, node: Any, out: dict[str, str], origin: Path) -> None:
     if isinstance(node, list) and all(isinstance(line, str) for line in node):
         node = "\n".join(node)  # a list of lines: the steps of a guide

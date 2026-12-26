@@ -9,7 +9,7 @@ from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 
-from benchsuite.core.i18n import T, Text
+from benchsuite.core.i18n import T, Text, platform_text
 from benchsuite.core.model import Finding, Severity
 from benchsuite.domains.pcstate.common import (
     AREA,
@@ -245,7 +245,9 @@ def not_evaluated(a: AppUsage) -> bool:
     return a.cpu_avg_pct is None and a.ram_avg_gb is None and a.io_mbps is None
 
 
-def app_findings(apps: Sequence[AppUsage], publishers: Mapping[str, str | None]) -> list[Finding]:
+def app_findings(
+    apps: Sequence[AppUsage], publishers: Mapping[str, str | None], os_name: str
+) -> list[Finding]:
     out = []
     unknown = [a for a in apps if not a.is_os and not_evaluated(a)]
     for a in apps:
@@ -266,7 +268,7 @@ def app_findings(apps: Sequence[AppUsage], publishers: Mapping[str, str | None])
             what.append(T("pcstate.processes.finding.heavy_app.advice_io"))
         if not publisher:
             what.append(T("pcstate.processes.finding.heavy_app.advice_unknown_publisher"))
-        what.append(T("pcstate.processes.finding.heavy_app.advice_startup"))
+        what.append(platform_text("pcstate.processes.finding.heavy_app.advice_startup", os_name))
         out.append(
             Finding(
                 "pcstate.heavy_app",

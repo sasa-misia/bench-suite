@@ -24,6 +24,9 @@ VBS_RUNNING = 2
 # Inventory script timeout, seconds (CIM queries on slow machines take 10-30 s).
 INVENTORY_TIMEOUT_S = 180.0
 
+# macOS sysctl query timeout for the CPU brand string (it answers in milliseconds; guards a hang).
+CPU_NAME_TIMEOUT_S = 5.0
+
 # Detailed hardware script timeout, seconds (PnP and WMI enumerations).
 HARDWARE_TIMEOUT_S = 180.0
 

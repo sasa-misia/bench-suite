@@ -16,7 +16,7 @@ from typing import Any
 
 from benchsuite.core import proc
 from benchsuite.core.context import Context
-from benchsuite.core.i18n import T, UserText
+from benchsuite.core.i18n import T, UserText, platform_text
 from benchsuite.core.model import BenchUnsupported, Better, Metric, Outcome
 from benchsuite.core.proc import as_list
 from benchsuite.domains.pcstate.common import (
@@ -274,7 +274,7 @@ def run(ctx: Context) -> Outcome:
         )
     if boot:
         metrics += _boot_metrics(boot)
-    out = findings(scan.items, enabled, boot)
+    out = findings(scan.items, enabled, boot, os_name)
     errors = list(scan.errors)
     if os_name == "windows" and scan.boot_events is None:
         errors.append("boot times (Diagnostics-Performance log): administrator required")
@@ -293,11 +293,13 @@ def run(ctx: Context) -> Outcome:
         "startup_services": [
             _row(i) for i in sorted(services, key=lambda i: i.exists is not False)
         ],
-        "microsoft_entries": sum(1 for i in scan.items if is_microsoft(i.publisher)),
-        "state_rule": T("pcstate.startup.info.state_rule"),
-        "microsoft_rule": T("pcstate.startup.info.microsoft_rule"),
+        "state_rule": platform_text("pcstate.startup.info.state_rule", os_name),
+        "microsoft_rule": platform_text("pcstate.startup.info.microsoft_rule", os_name),
         "workload": {"boot_events_max": BOOT_EVENTS_MAX},
     }
+    if os_name == "windows":
+        # Publishers are read only on Windows; elsewhere the count would be a false zero.
+        info["microsoft_entries"] = sum(1 for i in scan.items if is_microsoft(i.publisher))
     if boot:
         info["last_boot"] = boot.last_time
         info["boot_main_path_s"] = boot.main_path_s

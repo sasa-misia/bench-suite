@@ -20,8 +20,14 @@ APP = SRC.parents[1] / "native" / "app"
 # Keys built at run time from a prefix (an id, an enum value): the prefix is enough to count
 # their catalog entries as used. Each entry says where the dynamic key is built.
 DYNAMIC_PREFIXES = (
-    # audio/rt_report.py _os_key: the same key with a suffix per system
+    # core/i18n.py platform_text/platform_key (audio notes, pcstate advice): suffix per system
     "audio.dsp_rt.kind",
+    "audio.dsp_rt.note.chains",
+    "pcstate.startup.advice.where_to_disable",
+    "pcstate.startup.finding.broken_items.recommendation",
+    "pcstate.startup.info.state_rule",
+    "pcstate.startup.info.microsoft_rule",
+    "pcstate.processes.finding.heavy_app.advice_startup",
     "audio.driver_latency.metric.",
     "audio.dsp_rt.source.dpc",
     "audio.dsp_rt.fix_rt",

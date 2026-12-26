@@ -8,11 +8,11 @@
   "bench": {
     "pcstate.processes": {
       "title": "Background programs (CPU, RAM, disk, GPU)",
-      "what": "Watches every process for a few seconds and adds up, per application, CPU (average and peak, % of the whole machine), private memory, disk I/O and GPU. Assumption: 'system' is what runs from C:\\Windows (or the Defender components) and the kernel pseudo-processes; the rest are apps. The benchmark's own process is excluded."
+      "what": "Watches every process for a few seconds and adds up, per application, CPU (average and peak, % of the whole machine), memory (private/commit on Windows, RSS elsewhere), disk I/O and GPU. Assumption: 'system' is what runs from the operating system folders and the kernel pseudo-processes; the rest are apps. The benchmark's own process is excluded."
     },
     "pcstate.startup": {
       "title": "Startup programs and boot duration",
-      "what": "Lists what starts at logon or boot (Run keys, Startup folders, scheduled tasks, non-Microsoft services) with the Task Manager state, the publisher and whether the file still exists (orphan entries = leftovers), and the duration of the last boots with the programs that slowed them down (requires administrator)."
+      "what": "Lists what starts at logon or boot (on Windows: Run keys, Startup folders, scheduled tasks, non-Microsoft services; on macOS: LaunchAgents and LaunchDaemons; on Linux: XDG autostart and systemd --user units) with its state, the publisher where Windows reads it, and whether the file still exists (orphan entries = leftovers); on Windows also the duration of the last boots and the programs that slowed them down (requires administrator)."
     },
     "pcstate.disk_usage": {
       "title": "Space used: junk files, caches and leftovers",
@@ -115,8 +115,8 @@
       "finding": {
         "partial": {
           "message": "{count} items could not be read: the related values are missing, not zero",
-          "recommendation_admin": "Run as administrator for a complete scan.",
-          "recommendation_permissions": "Check the permissions of the folders or registry keys listed.",
+          "recommendation_admin": "Run with administrator rights for a complete scan.",
+          "recommendation_permissions": "Check the permissions of the items listed.",
           "source": "Read errors collected during the scan"
         }
       }
@@ -151,7 +151,7 @@
         "cpu_note": "{snapshots} snapshots over {seconds:.0f} s; % of the whole CPU (all cores = 100%)"
       },
       "info": {
-        "cpu_convention": "% of the whole machine: all logical cores = 100% (like Task Manager)",
+        "cpu_convention": "% of the whole machine: all logical cores = 100%",
         "system_rule": "assumption: an executable under {roots} or a kernel pseudo-process = operating system",
         "excluded": "the benchmark process and its children ({pids} pids); other processes of the suite (python, 7z, ffmpeg…) started by other sessions stay visible",
         "gpu_read": "read (GPU Engine counters)",
@@ -167,16 +167,18 @@
           "advice_io": "Check whether it is syncing, indexing or scanning files",
           "advice_unknown_publisher": "Unknown publisher: check what it is (path) and run an anti-malware scan",
           "advice_startup": "If it starts at logon, disable it in Task Manager > Startup apps.",
+          "advice_startup_linux": "If it starts at logon, disable it in your desktop's Startup Applications or its `~/.config/autostart` entry.",
+          "advice_startup_darwin": "If it starts at logon, remove it from System Settings > General > Login Items & Extensions or its LaunchAgent plist.",
           "source": "parameters/pcstate.py: APP_CPU_WARN_PCT/APP_RAM_WARN_GB/APP_IO_WARN_MBPS (maintainer decision 2026-12-13)"
         },
         "not_evaluated": {
           "message": "{count} non-system apps not evaluated: CPU, RAM and disk I/O all unreadable (access denied)",
-          "recommendation": "Run as administrator to measure them; until then they are neither heavy nor light.",
+          "recommendation": "Run with administrator rights to measure them; until then they are neither heavy nor light.",
           "source": "psutil: AccessDenied on cpu_times, memory_info and io_counters"
         },
         "unclassified": {
           "message": "{count} programs with an unreadable path: not classified as system or app",
-          "recommendation": "Run as administrator to read their path.",
+          "recommendation": "Run with administrator rights to read their path.",
           "source": "psutil Process.exe(): AccessDenied"
         },
         "background_load": {
@@ -190,7 +192,9 @@
     "startup": {
       "unsupported": "system {os} not supported",
       "advice": {
-        "where_to_disable": "Task Manager > Startup apps (or Settings > Apps > Startup): disable what is not needed right at logon; services from services.msc only if you know what they are for."
+        "where_to_disable": "Task Manager > Startup apps (or Settings > Apps > Startup): disable what is not needed right at logon; services from services.msc only if you know what they are for.",
+        "where_to_disable_linux": "Disable what you do not need in your desktop's Startup Applications (or the `~/.config/autostart` files) and with `systemctl --user disable UNIT` for enabled user units.",
+        "where_to_disable_darwin": "Remove what you do not need in System Settings > General > Login Items & Extensions; for a third-party LaunchAgent in ~/Library/LaunchAgents or /Library/LaunchAgents, unload it with `launchctl bootout gui/$UID/<label>` and move its plist out (keep a copy to undo); for a third-party LaunchDaemon in /Library/LaunchDaemons, check what needs it, then `sudo launchctl bootout system/<label>` and move its plist out (keep a copy)."
       },
       "source": {
         "service": "automatic service",
@@ -215,22 +219,28 @@
         "boot_last_note": "event 100 BootTime, single sample",
         "boot_recent_s": "Boot duration (recent boots)",
         "boot_recent_note": "{boots} recent boots, median",
-        "startup_items": "Non-Microsoft programs at startup (enabled)",
+        "startup_items": "Third-party programs at startup (enabled)",
         "startup_broken": "Startup entries pointing to missing files",
         "startup_services": "Non-Microsoft services with automatic start"
       },
       "info": {
         "state_rule": "state as in Task Manager (StartupApproved key: even first byte = enabled, absent = enabled; documented assumption); scheduled tasks without a state are 'unknown'",
-        "microsoft_rule": "publisher (file CompanyName) containing 'Microsoft'; services: executable outside Windows and not Microsoft"
+        "state_rule_linux": "state from XDG autostart entries (Hidden=true or X-GNOME-Autostart-enabled=false = disabled; otherwise enabled) and enabled systemd --user units (listed as enabled; disabled units are not scanned)",
+        "state_rule_darwin": "state from each LaunchAgent/LaunchDaemon plist: Disabled=true = disabled; absent = enabled (launchd default)",
+        "microsoft_rule": "publisher (file CompanyName) containing 'Microsoft'; services: executable outside Windows and not Microsoft",
+        "microsoft_rule_linux": "all entries found are third-party: XDG autostart files and enabled systemd --user units (services are not scanned)",
+        "microsoft_rule_darwin": "Apple's own launchd entries (com.apple.*) are skipped; the others found in ~/Library/LaunchAgents, /Library/LaunchAgents and /Library/LaunchDaemons are third-party"
       },
       "finding": {
         "many_items": {
-          "message": "{count} non-Microsoft programs start at logon or boot",
+          "message": "{count} third-party programs start at logon or boot",
           "source": "parameters/pcstate.py: STARTUP_MANY_ITEMS = {threshold}"
         },
         "broken_items": {
           "message": "{count} startup entries point to missing files (leftovers of uninstalled programs)",
           "recommendation": "Disable them in Task Manager > Startup apps; with Autoruns (Sysinternals) they can be deleted after checking.",
+          "recommendation_linux": "Remove or fix these entries in `~/.config/autostart` / /etc/xdg/autostart or disable the systemd user unit with `systemctl --user disable UNIT` after checking it.",
+          "recommendation_darwin": "These plists point to a missing program: unload them with `launchctl bootout gui/$UID/<label>` (or `sudo launchctl bootout system/<label>` for /Library/LaunchDaemons) and move the plist out of LaunchAgents/LaunchDaemons after checking it.",
           "source": "Target file missing on disk"
         },
         "slow_boot": {
@@ -270,7 +280,7 @@
         "system_free_gb": "Free space on the system disk"
       },
       "info": {
-        "sizes": "logical file size (like 'Size' in File Explorer); links and junctions not followed; OneDrive online-only files excluded",
+        "sizes": "logical file size (not space on disk); links and junctions not followed; OneDrive online-only files excluded",
         "leftovers_not_measured": "{count} folders beyond the maximum scan time",
         "profile_scan": "{notes}; total {size} GB",
         "scan_complete": "complete scan"

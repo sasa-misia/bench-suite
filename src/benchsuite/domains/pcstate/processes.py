@@ -302,7 +302,7 @@ def run(ctx: Context) -> Outcome:
     non_os = [a for a in apps if a.is_os is False]
     bg = series(snaps, set().union(*(pids[a.app] for a in non_os)), ctx.platform.logical_cpus)
     note = T("pcstate.processes.metric.cpu_note", snapshots=len(snaps), seconds=window)
-    findings: list[Finding] = app_findings(apps, publishers)
+    findings: list[Finding] = app_findings(apps, publishers, ctx.platform.os)
     if bg.cpu_pct and bg.ram_bytes:
         findings += background_findings(
             statistics.fmean(bg.cpu_pct),
