@@ -120,9 +120,7 @@ def test_domain_registered() -> None:
 
 def test_blender_long_path_is_skipped_on_windows(tmp_path: Path) -> None:
     deep = tmp_path / ("x" * 120)
-    ctx = make_context(tmp_path, Level.DEEP, bench_root=deep)
-    if ctx.platform.os != "windows":
-        pytest.skip("MAX_PATH applies only to Windows")
+    ctx = make_context(tmp_path, Level.DEEP, bench_root=deep, os_name="windows")
     with pytest.raises(BenchSkipped) as raised:
         blender.check_path_length(ctx)
     reason = raised.value.args[0]
