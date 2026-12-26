@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
+import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from benchsuite.core import elevate, signatures
+from benchsuite.core import elevate, proc, signatures
 from benchsuite.core.context import Options
 from benchsuite.core.i18n import render
 from benchsuite.core.model import BenchSkipped, Level
@@ -135,6 +137,62 @@ def test_no_answer_skips_but_a_program_past_its_time_is_an_error(
     with pytest.raises(elevate.proc.ProcessError, match="ConvertFrom-Json"):
         _ask(tmp_path)
     assert not (tmp_path / "p.log.started").exists()
+
+
+def test_past_its_time_is_the_same_error_when_the_suite_is_administrator(tmp_path: Path) -> None:
+    with pytest.raises(elevate.ElevatedTimeoutError):
+        elevate.run_as_admin(
+            Path(sys.executable),
+            ["-c", "import time; time.sleep(30)"],
+            is_admin=True,
+            purpose="test",
+            say=lambda _t: None,
+            timeout_s=0.5,
+            log_to=tmp_path / "p.log",
+        )
+
+
+@pytest.mark.parametrize("code", [1223, 5])
+def test_a_prompt_not_granted_skips_and_another_error_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, code: int
+) -> None:
+    """Windows reports No, and a prompt it closed by itself, with the same code: 1223."""
+    monkeypatch.setattr(elevate, "_publisher", lambda _exe, _f: "x")
+    line = json.dumps({"status": "error", "code": code, "error": "x"})
+    done = subprocess.CompletedProcess([], 0, stdout=line, stderr="")
+    monkeypatch.setattr(elevate.proc, "run", lambda _args, **_k: done)
+    with pytest.raises(BenchSkipped if code == 1223 else elevate.proc.ProcessError):
+        _ask(tmp_path)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="runs Windows PowerShell")
+def test_the_real_script_reports_the_code_of_windows(tmp_path: Path) -> None:
+    """A program that does not exist fails before any prompt, through the same exception as a
+    prompt answered No: the script must find the Windows code inside it (2: file not found)."""
+    env = {
+        **proc.windows_powershell_env(),
+        "BENCH_ELEVATE_EXE": str(tmp_path / "missing.exe"),
+        "BENCH_ELEVATE_ARGS": '["--x", "a b"]',
+        "BENCH_ELEVATE_MARK": str(tmp_path / "mark"),
+    }
+    command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", elevate.SCRIPT]
+    status = json.loads(proc.run(command, timeout_s=60, env=env).stdout)
+    assert status["status"] == "error" and status["code"] == 2
+    assert not (tmp_path / "mark").exists()
+
+
+def test_a_scan_past_its_time_is_skipped_with_the_reason(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fake(*_: Any, **_k: Any) -> Any:
+        raise elevate.ElevatedTimeoutError("powershell.exe may still be running")
+
+    monkeypatch.setattr(elevate, "run_json_as_admin", fake)
+    monkeypatch.setenv("SYSTEMROOT", str(tmp_path))
+    with pytest.raises(BenchSkipped) as raised:
+        system_scan.run(_context(tmp_path, Level.STANDARD, os_name="windows"))
+    text = render(raised.value.args[0], "en")
+    assert "30 minutes" in text and "Windows Update" in text
 
 
 def test_a_final_backslash_is_refused(tmp_path: Path) -> None:

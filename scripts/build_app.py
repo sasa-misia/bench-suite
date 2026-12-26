@@ -2,7 +2,8 @@
 project: `.bench/venv/Scripts/python scripts/build_app.py [--check | --debug]`.
 
 Everything stays in `.bench/`: a pinned Rust toolchain (about 130 MB, SHA-256 checked), the crates
-(pinned with their checksums by `Cargo.lock`) and the build. The exe goes to `dist/`. Windows
+(pinned with their checksums by `Cargo.lock`) and the build. The exe goes to `dist/`, with
+the licences of its crates (`scripts/licenses.py`; also inside the exe). Windows
 x86-64 only for now: on other systems the app's source is portable but this script is not.
 """
 
@@ -15,6 +16,8 @@ import subprocess
 import sys
 import tarfile
 from pathlib import Path
+
+from licenses import third_party
 
 from benchsuite.core import platform
 from benchsuite.core.fetch import FetchError, ToolStore, download, sha256_of
@@ -41,6 +44,10 @@ DEVELOPERS = (".agents/", ".claude/", ".git", "AGENTS.md", "CLAUDE.md")
 NOT_BUNDLED = ("tests/", "scripts/", "native/app/", "docs/agents/", *DEVELOPERS)
 
 
+# The official notices of the standard library, which is inside every Rust program.
+RUST_NOTICES = "share/doc/rust/COPYRIGHT-library.html"
+
+
 def say(text: UserText) -> None:
     print(render(text), flush=True)
 
@@ -49,7 +56,7 @@ def rust(paths: BenchPaths) -> Path:
     """The toolchain's folder, downloaded and joined into one tree when missing."""
     home = paths.tools / "rust" / RUST_VERSION / platform.current().key
     marker = home / ".complete"
-    if marker.is_file():
+    if marker.is_file() and (home / RUST_NOTICES).is_file():
         return home
     remove_tree(home)
     paths.downloads.mkdir(parents=True, exist_ok=True)
@@ -74,7 +81,7 @@ def unpack(archive: Path, home: Path) -> None:
         wanted = []
         for member in tf:
             parts = member.name.split("/", 2)
-            if len(parts) == 3 and parts[2].startswith(("bin/", "lib/", "libexec/")):
+            if len(parts) == 3 and parts[2].startswith(("bin/", "lib/", "libexec/", RUST_NOTICES)):
                 wanted.append(member.replace(name=parts[2], deep=False))
         tf.extractall(home, members=wanted, filter="data")  # no path outside, no devices
 
@@ -91,15 +98,14 @@ def _files(*which: str) -> list[str]:
     return sorted(n for n in listed if n and not n.startswith(NOT_BUNDLED))
 
 
-def bundle(out: Path) -> None:
+def bundle(out: Path, licences: list[Path]) -> None:
     """Rust source with every project file inside: (path, bytes), and a stamp of their content."""
     names = _files("--cached")
     if new := _files("--others", "--exclude-standard"):
         print(f"NOT in the exe, git does not track them: {', '.join(new)}")
     digest = hashlib.sha256()
     lines = []
-    for name in names:
-        path = repo_root() / name
+    for name, path in [*((n, repo_root() / n) for n in names), *((f.name, f) for f in licences)]:
         digest.update(name.encode() + b"\0" + path.read_bytes())
         lines.append(f'    ("{name}", include_bytes!(r"{path}")),')
     text = (
@@ -149,7 +155,6 @@ def main(argv: list[str]) -> int:
     home = rust(paths)
     build = paths.root / "cache" / "app-build"
     generated = build / "bundle.rs"
-    bundle(generated)
     link = build / "link"
     zig_parts(paths, link)
     temp = build / "tmp"
@@ -170,6 +175,11 @@ def main(argv: list[str]) -> int:
         print(f"unknown option: {' '.join(argv)} (one of {', '.join(kinds)}, or none)")
         return 2
     cargo = str(home / "bin" / "cargo.exe")
+    licences = build / "THIRD_PARTY_LICENSES.txt"
+    licences.write_text(third_party(cargo, env, RUST_HOST), encoding="utf-8", newline="\n")
+    rust_licences = build / "RUST_STANDARD_LIBRARY_LICENSES.html"
+    shutil.copy2(home / RUST_NOTICES, rust_licences)
+    bundle(generated, [licences, rust_licences])
     done = subprocess.run([cargo, *command, "--locked"], cwd=APP, env=env, check=False)
     if done.returncode or command == ["test"]:
         return done.returncode
@@ -177,6 +187,8 @@ def main(argv: list[str]) -> int:
     exe.parent.mkdir(exist_ok=True)
     built = build / ("release" if "--release" in command else "debug") / "bench-suite.exe"
     shutil.copy2(built, exe)
+    for notices in (licences, rust_licences):
+        shutil.copy2(notices, exe.parent)
     print(f"{exe}  {exe.stat().st_size / 1e6:.1f} MB")
     return 0
 

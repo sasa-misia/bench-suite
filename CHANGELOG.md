@@ -3,8 +3,20 @@
 User-visible changes, newest first. One line per change, with its PR/MR. Internal refactors and
 changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) need no entry.
 
-## Unreleased
+## 0.4.2 — 2026-12-26
 
+- MIT licence. The desktop app comes with the licences of the components inside it
+  (`THIRD_PARTY_LICENSES.txt` and `RUST_STANDARD_LIBRARY_LICENSES.html`, beside the exe and in its
+  folder).
+- Windows prompt left unanswered, or answered No: the test is skipped with that reason. An
+  unanswered prompt, which Windows closes by itself after about two minutes, was a failure.
+- `integrity.system_scan`: a scan not finished in time (30 minutes, 90 at deep) is skipped with
+  the likely reason, Windows Update at work, and what to do; it was a failure.
+- `audio.dsp_rt` on Windows, standard and deep: the audio threads were reported as "not all
+  real-time" from the second repetition, though they were; the measures were right. Being part of
+  what makes two runs comparable, **the audio score of Windows runs made before this version is
+  not compared with new ones** at those levels: run them again. The report now also says when only
+  some threads were refused.
 - macOS and Linux: the report no longer gives Windows instructions or labels. Startup advice and
   state rules follow the OS (Login Items / LaunchAgents on macOS, autostart / systemd on Linux),
   the audio chains note names time-constraint or SCHED_FIFO threads instead of MMCSS (and says
@@ -143,8 +155,8 @@ do not compare with runs of older versions, and the report says so. Run the refe
 
 ## 0.2.3 — 2026-12-15
 
-- Each PC keeps its own results folder, `<host>-<machine id>`: two installations named "salva"
-  and "Salva" shared one folder, as Windows ignores case. Older runs stay where they are.
+- Each PC keeps its own results folder, `<host>-<machine id>`: two installations named "studio"
+  and "Studio" shared one folder, as Windows ignores case. Older runs stay where they are.
 - Comparisons name every run apart: labels repeated on several PCs get the PC name.
 - Audio tests are scored only between runs on the same device (by the name Windows gives it):
   the speakers of one PC were scored against the HDMI audio of another.

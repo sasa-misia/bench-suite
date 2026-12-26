@@ -71,7 +71,7 @@ class RunRecord:
 
 def pc_folder(host: str, machine_id: str | None) -> str:
     """The folder of one PC's runs. The host name alone is not enough: two PCs may share it,
-    and Windows ignores case ("salva" and "Salva" are one folder there). Without an id (the
+    and Windows ignores case ("studio" and "Studio" are one folder there). Without an id (the
     system did not give one, or a run older than 0.2.3) it is the host name alone."""
     return f"{safe_name(host)}-{machine_id}" if machine_id else safe_name(host)
 
@@ -216,10 +216,12 @@ def _record(data: Mapping[str, Any], file: Path) -> RunRecord:
 
 
 def list_runs(paths: BenchPaths) -> list[Path]:
-    """All run folders, oldest first."""
+    """All run folders, oldest first; by name when they started in the same second, or the order
+    would be the file system's."""
     if not paths.results.is_dir():
         return []
-    return sorted((p.parent for p in paths.results.glob(f"*/*/{RUN_FILE}")), key=_started)
+    folders = (p.parent for p in paths.results.glob(f"*/*/{RUN_FILE}"))
+    return sorted(folders, key=lambda run: (_started(run), run.name))
 
 
 _STARTED_AT = re.compile(r'"started_at": "(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)')

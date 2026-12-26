@@ -24,7 +24,8 @@ QUIET_MAX_WAIT_S = {"quick": 5.0, "standard": 20.0, "deep": 60.0}
 # How long a probe started with "run as administrator" may wait for the user to answer the
 # Windows prompt (UAC) before the benchmark is skipped. Maintainer decision 2026-12-20.
 ELEVATION_ANSWER_S = 120.0
-# Windows error of a prompt the user answered No (ERROR_CANCELLED).
+# Windows error (ERROR_CANCELLED) of a prompt answered No, or that Windows closed by itself
+# because nobody answered (seen after about 2 minutes on two PCs, 2026-12-26).
 ERROR_CANCELLED = 1223
 
 # Default timeout of an external process started by a benchmark, seconds.
@@ -69,7 +70,7 @@ SIGNATURES_TIMEOUT_S = 300.0
 
 # Folder of a PC's results: <host>-<id>, the id being the first characters of the SHA-256 of the
 # installation id. 8 hex characters: a clash between two PCs of one user has a chance of about
-# 1 in 4 billion. Maintainer decision 2026-12-15 (two installations named "salva" and "Salva"
+# 1 in 4 billion. Maintainer decision 2026-12-15 (two installations named "studio" and "Studio"
 # shared a folder, as Windows ignores case).
 MACHINE_ID_CHARS = 8
 # Where the systems keep the installation id. Sources: Microsoft Learn (MachineGuid, set by

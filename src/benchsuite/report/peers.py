@@ -106,7 +106,7 @@ def _others(
 def pc_key(runs: list[RunRecord]) -> Callable[[RunRecord], str]:
     """Which PC a run comes from: its machine id. Runs older than 0.2.3 have none; assumption:
     such a run is of the PC whose newer runs carry the same host name, exactly, case included
-    ("salva" is not "Salva", though Windows put both in one folder), when that name belongs to
+    ("studio" is not "Studio", though Windows put both in one folder), when that name belongs to
     one id only; otherwise its PC is its host name."""
     ids: dict[str, set[str]] = {}
     for run in runs:

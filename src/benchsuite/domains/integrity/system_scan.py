@@ -18,6 +18,7 @@ from benchsuite.core import elevate, proc
 from benchsuite.core.context import Context
 from benchsuite.core.i18n import T
 from benchsuite.core.model import (
+    BenchSkipped,
     BenchUnsupported,
     Better,
     Finding,
@@ -87,19 +88,9 @@ def package_files(output: str) -> PackageFiles:
     return PackageFiles(changed, config, unreadable)
 
 
-def _windows(ctx: Context) -> Outcome:
-    """One administrator prompt for both scans (core/elevate.py); sfc only at SFC_LEVELS."""
-    sfc = ctx.level.value in SFC_LEVELS
-    ctx.progress(
-        T("integrity.system_scan.progress.files" if sfc else "integrity.system_scan.progress.image")
-    )
-    if not os.environ.get("SYSTEMROOT"):
-        # It chooses the PowerShell that runs as administrator: never guessed.
-        raise RuntimeError("SYSTEMROOT is not set: cannot locate Windows PowerShell")
-    root = Path(os.environ["SYSTEMROOT"])
-    since = datetime.now().replace(microsecond=0)
-    script = repo_root() / "native" / "windows" / "integrity_image.ps1"
-    data = elevate.run_json_as_admin(
+def _scan(ctx: Context, root: Path, script: Path, sfc: bool, timeout_s: float) -> Any:
+    """The JSON of integrity_image.ps1, run as administrator."""
+    return elevate.run_json_as_admin(
         root / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe",
         [
             "-NoProfile",
@@ -114,9 +105,30 @@ def _windows(ctx: Context) -> Outcome:
         is_admin=ctx.platform.is_admin,
         purpose=T("integrity.system_scan.purpose_sfc" if sfc else "integrity.system_scan.purpose"),
         say=ctx.progress,
-        timeout_s=IMAGE_SCAN_TIMEOUT_S + (SFC_TIMEOUT_S if sfc else 0),
+        timeout_s=timeout_s,
         log_to=ctx.raw_dir / "image.log",
     )
+
+
+def _windows(ctx: Context) -> Outcome:
+    """One administrator prompt for both scans (core/elevate.py); sfc only at SFC_LEVELS."""
+    sfc = ctx.level.value in SFC_LEVELS
+    ctx.progress(
+        T("integrity.system_scan.progress.files" if sfc else "integrity.system_scan.progress.image")
+    )
+    if not os.environ.get("SYSTEMROOT"):
+        # It chooses the PowerShell that runs as administrator: never guessed.
+        raise RuntimeError("SYSTEMROOT is not set: cannot locate Windows PowerShell")
+    root = Path(os.environ["SYSTEMROOT"])
+    since = datetime.now().replace(microsecond=0)
+    script = repo_root() / "native" / "windows" / "integrity_image.ps1"
+    timeout_s = IMAGE_SCAN_TIMEOUT_S + (SFC_TIMEOUT_S if sfc else 0)
+    try:
+        data = _scan(ctx, root, script, sfc, timeout_s)
+    except elevate.ElevatedTimeoutError as exc:
+        # Not a fault of the PC: Windows does the scan in its own service, which may go on.
+        minutes = round(timeout_s / 60)
+        raise BenchSkipped(T("integrity.system_scan.too_long", minutes=minutes)) from exc
     state = data.get("state")
     if not state:
         raise RuntimeError(f"component store scan failed: {data.get('error')}")

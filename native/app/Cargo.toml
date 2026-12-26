@@ -1,8 +1,9 @@
 [package]
 name = "bench-suite"
-version = "0.4.1"
+version = "0.4.2"
 edition = "2024"
 publish = false
+license = "MIT"
 description = "Desktop app of bench-suite: choose the tests, see their progress, open the reports"
 
 [dependencies]

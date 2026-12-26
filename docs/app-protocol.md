@@ -56,6 +56,10 @@ the engine of its own version; next to a clone it uses the clone.
 .bench\venv\Scripts\python scripts/build_app.py           # dist\bench-suite.exe
 ```
 
+The build also writes `THIRD_PARTY_LICENSES.txt` and `RUST_STANDARD_LIBRARY_LICENSES.html`, beside
+the exe and inside it: publish them together. It stops when a crate has a licence not allowed in `scripts/licenses.py`, or no text
+(add it to `native/app/licenses/`).
+
 The exe carries only files that git tracks: `git add` new ones first. Rust, the crates and the build stay in `.bench/`. The first build takes several minutes. The
 check command does not build the app: run `--check` when `native/app` changes. Texts are in
 `locales/<lang>/app.json`; `tests/test_i18n.py` guards the keys the app uses.
