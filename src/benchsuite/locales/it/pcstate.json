@@ -77,7 +77,7 @@
     "startup_services": "Servizi all'avvio",
     "microsoft_entries": "Voci Microsoft",
     "state_rule": "Regola dello stato",
-    "microsoft_rule": "Regola Microsoft",
+    "microsoft_rule": "Regola di classificazione",
     "boot_main_path_s": "Avvio, fase principale (s)",
     "boot_post_boot_s": "Avvio, fase post-boot (s)",
     "boot_median_s": "Avvio, mediana (s)",

@@ -143,7 +143,21 @@ def metrics(data: Mapping[str, Any]) -> list[Metric]:
                     T("audio.dsp_rt.note.load_avg", load=load),
                 )
             )
+    refused = (data.get("rt_priority") or {}).get("granted") is False
     for buf, tracks in sorted(chains_by_buffer(data).items()):
+        note = (
+            T(
+                "audio.dsp_rt.note.chains_refused",
+                budget=data["budget_pct"],
+                threads=data["logical_cpus"],
+            )
+            if refused
+            else T(
+                _os_key(data, "audio.dsp_rt.note.chains"),
+                budget=data["budget_pct"],
+                threads=data["logical_cpus"],
+            )
+        )
         out.append(
             Metric.of(
                 f"chains_{buf}",
@@ -151,11 +165,7 @@ def metrics(data: Mapping[str, Any]) -> list[Metric]:
                 "chains",
                 Better.HIGHER,
                 tracks,
-                T(
-                    _os_key(data, "audio.dsp_rt.note.chains"),
-                    budget=data["budget_pct"],
-                    threads=data["logical_cpus"],
-                ),
+                note,
             )
         )
     timer = data.get("timer")

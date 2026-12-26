@@ -7,8 +7,10 @@ changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) ne
 
 - macOS and Linux: the report no longer gives Windows instructions or labels. Startup advice and
   state rules follow the OS (Login Items / LaunchAgents on macOS, autostart / systemd on Linux),
-  the audio chains note names time-constraint or SCHED_FIFO threads instead of MMCSS, and the
-  Windows-only Microsoft entries count is omitted where publishers are not read.
+  the audio chains note names time-constraint or SCHED_FIFO threads instead of MMCSS (and says
+  threads ran at normal priority when real-time scheduling was refused), and the Microsoft
+  entries count is omitted and the classification rule label is OS-neutral where publishers
+  are not read.
 - macOS: `system.inventory` reads the CPU model from `sysctl machdep.cpu.brand_string`, so it
   shows "Apple M1 Pro" instead of "arm".
 

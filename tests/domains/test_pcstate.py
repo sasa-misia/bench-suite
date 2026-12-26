@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from benchsuite.core import registry
-from benchsuite.core.i18n import T, Text, UserText, platform_text, render
+from benchsuite.core.i18n import T, Text, UserText, catalog, platform_text, render
 from benchsuite.core.model import Severity
 from benchsuite.domains.pcstate import common, startup
 from benchsuite.domains.pcstate.disk_categories import INFO, JUNK, Category
@@ -324,6 +324,7 @@ def test_platform_text_rejects_an_unknown_os() -> None:
 @pytest.mark.parametrize("os_name", ["windows", "linux", "darwin"])
 def test_every_platform_text_has_a_catalog_entry(os_name: str) -> None:
     keys = (
+        "audio.dsp_rt.note.chains",
         "pcstate.startup.advice.where_to_disable",
         "pcstate.startup.finding.broken_items.recommendation",
         "pcstate.startup.info.state_rule",
@@ -332,7 +333,7 @@ def test_every_platform_text_has_a_catalog_entry(os_name: str) -> None:
     )
     for key in keys:
         for lang in ("en", "it"):
-            assert render(platform_text(key, os_name), lang)
+            assert platform_text(key, os_name).key in catalog(lang)
 
 
 @pytest.mark.parametrize(

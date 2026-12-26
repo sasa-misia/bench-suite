@@ -77,7 +77,7 @@
     "startup_services": "Startup services",
     "microsoft_entries": "Microsoft entries",
     "state_rule": "State rule",
-    "microsoft_rule": "Microsoft rule",
+    "microsoft_rule": "Classification rule",
     "boot_main_path_s": "Boot main phase (s)",
     "boot_post_boot_s": "Boot post-boot phase (s)",
     "boot_median_s": "Boot median (s)",

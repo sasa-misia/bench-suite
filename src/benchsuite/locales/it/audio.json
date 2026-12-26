@@ -79,6 +79,7 @@
         "chains": "p99 del callback entro {budget:.0f}% del buffer; {threads} thread MMCSS",
         "chains_linux": "p99 del callback entro {budget:.0f}% del buffer; {threads} thread SCHED_FIFO",
         "chains_darwin": "p99 del callback entro {budget:.0f}% del buffer; {threads} thread time-constraint",
+        "chains_refused": "p99 del callback entro {budget:.0f}% del buffer; {threads} thread audio a priorità normale (schedulazione in tempo reale rifiutata)",
         "timer": "timer ad alta risoluzione ogni {period} µs, {count} risvegli",
         "dpc_cpu_max": "core {cpu}, {samples} campioni"
       },
