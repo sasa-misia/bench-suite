@@ -9,9 +9,9 @@ from pathlib import Path
 import pytest
 
 from benchsuite.core import registry
-from benchsuite.core.i18n import T, Text, UserText
+from benchsuite.core.i18n import T, Text, UserText, catalog, platform_text, render
 from benchsuite.core.model import Severity
-from benchsuite.domains.pcstate import common
+from benchsuite.domains.pcstate import common, startup
 from benchsuite.domains.pcstate.disk_categories import INFO, JUNK, Category
 from benchsuite.domains.pcstate.disk_logic import (
     PARTIAL,
@@ -54,13 +54,19 @@ from benchsuite.domains.pcstate.scan import (
     walk_size,
 )
 from benchsuite.domains.pcstate.startup_logic import (
+    StartupItem,
     approved_enabled,
     boot_summary,
     findings,
     task_enabled,
     windows_items,
 )
-from benchsuite.parameters.pcstate import EVENT_MAX_PER_QUERY, LEFTOVER_MIN_MB
+from benchsuite.parameters.pcstate import (
+    EVENT_MAX_PER_QUERY,
+    LEFTOVER_MIN_MB,
+    STARTUP_MANY_ITEMS,
+)
+from tests.helpers import make_context
 
 SAMPLES = Path(__file__).parent / "samples"
 WIN_ROOTS = (common.norm("C:\\Windows"),)
@@ -208,7 +214,7 @@ def test_app_findings_thresholds() -> None:
     system = AppUsage(
         "svchost.exe", "C:\\Windows\\svchost.exe", True, 90, 50.0, 60.0, 2.0, 2.0, 9.0
     )
-    out = app_findings([heavy, light, system], publishers={})
+    out = app_findings([heavy, light, system], publishers={}, os_name="windows")
     assert [f.id for f in out] == ["pcstate.heavy_app"]
     assert isinstance(out[0].message, Text) and out[0].message.params["app"] == "miner.exe"
     assert out[0].severity is Severity.WARNING
@@ -219,7 +225,7 @@ def test_app_findings_thresholds() -> None:
 
 def test_app_findings_unreadable_app_is_not_evaluated() -> None:
     denied = AppUsage("locked.exe", "C:\\x\\locked.exe", False, 1, None, None, None, None, None)
-    out = app_findings([denied], publishers={})
+    out = app_findings([denied], publishers={}, os_name="windows")
     assert [f.id for f in out] == ["pcstate.apps_not_evaluated"]
     assert out[0].evidence == "locked.exe"
 
@@ -302,8 +308,79 @@ def test_boot_summary_and_findings() -> None:
     assert [(r["item"], r["delay_ms"], r["times"]) for r in b.slow_items] == [
         ("Slow App", 5000.0, 2)
     ]
-    ids = {f.id for f in findings([], [], b)}
+    ids = {f.id for f in findings([], [], b, os_name="windows")}
     assert ids == {"pcstate.slow_boot", "pcstate.boot_slowed_by"}
+    (slow_mac,) = [f for f in findings([], [], b, os_name="darwin") if f.id == "pcstate.slow_boot"]
+    assert "Login Items" in render(slow_mac.recommendation, "en")
+    (slow_linux,) = [f for f in findings([], [], b, os_name="linux") if f.id == "pcstate.slow_boot"]
+    assert "Startup Applications" in render(slow_linux.recommendation, "en")
+
+
+def test_platform_text_rejects_an_unknown_os() -> None:
+    with pytest.raises(ValueError, match="no platform text"):
+        platform_text("pcstate.startup.advice.where_to_disable", "plan9")
+
+
+@pytest.mark.parametrize("os_name", ["windows", "linux", "darwin"])
+def test_every_platform_text_has_a_catalog_entry(os_name: str) -> None:
+    keys = (
+        "audio.dsp_rt.note.chains",
+        "pcstate.startup.advice.where_to_disable",
+        "pcstate.startup.finding.broken_items.recommendation",
+        "pcstate.startup.info.state_rule",
+        "pcstate.startup.info.microsoft_rule",
+        "pcstate.processes.finding.heavy_app.advice_startup",
+    )
+    for key in keys:
+        for lang in ("en", "it"):
+            assert platform_text(key, os_name).key in catalog(lang)
+
+
+@pytest.mark.parametrize(
+    ("os_name", "where"),
+    [
+        ("linux", "pcstate.startup.advice.where_to_disable_linux"),
+        ("darwin", "pcstate.startup.advice.where_to_disable_darwin"),
+    ],
+)
+def test_startup_findings_use_the_platform_advice(os_name: str, where: str) -> None:
+    items = [
+        StartupItem("s", f"p{i}.plist", "cmd", "/missing", True, True)
+        for i in range(STARTUP_MANY_ITEMS + 1)
+    ]
+    broken = StartupItem("s", "old.plist", "cmd", "/gone", True, False)
+    found = {f.id: f for f in findings([*items, broken], items, None, os_name=os_name)}
+    assert _keys(found["pcstate.many_startup_items"].recommendation) == {where}
+    broken_keys = _keys(found["pcstate.broken_startup_items"].recommendation)
+    assert broken_keys == {f"pcstate.startup.finding.broken_items.recommendation_{os_name}"}
+
+
+@pytest.mark.parametrize(
+    ("os_name", "scan_name"),
+    [("linux", "scan_linux"), ("darwin", "scan_darwin")],
+)
+def test_startup_run_uses_platform_info_without_microsoft_count(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, os_name: str, scan_name: str
+) -> None:
+    ctx = make_context(tmp_path, os_name=os_name)
+    monkeypatch.setattr(startup, scan_name, lambda: startup.StartupScan((), None, ()))
+    out = startup.run(ctx)
+    assert out.info["state_rule"] == T(f"pcstate.startup.info.state_rule_{os_name}")
+    assert out.info["microsoft_rule"] == T(f"pcstate.startup.info.microsoft_rule_{os_name}")
+    assert "microsoft_entries" not in out.info
+
+
+@pytest.mark.parametrize(
+    ("os_name", "key"),
+    [
+        ("linux", "pcstate.processes.finding.heavy_app.advice_startup_linux"),
+        ("darwin", "pcstate.processes.finding.heavy_app.advice_startup_darwin"),
+    ],
+)
+def test_heavy_app_advice_follows_the_platform(os_name: str, key: str) -> None:
+    heavy = AppUsage("miner.exe", "/x/miner.exe", False, 1, 30.0, 60.0, 0.1, 0.1, 0.0)
+    (finding,) = app_findings([heavy], publishers={}, os_name=os_name)
+    assert key in _keys(finding.recommendation)
 
 
 # --- size walker ----------------------------------------------------------------------------

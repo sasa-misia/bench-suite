@@ -1,13 +1,14 @@
 # Platforms
 
 The core, the launcher and most benchmarks are portable; Windows-only depth is marked. State of
-verification as of 2026-12-13:
+verification as of 2026-12-26:
 
-| Platform | Launcher | Tests (`check`) | Quick run | How verified |
+| Platform | Launcher | Tests (`check`) | Quick / standard run | How verified |
 | --- | --- | --- | --- | --- |
 | Windows 11 x64 | `bench.ps1`, `bench.cmd` | pass | 24 of 25 ok; `system.inventory` failed, fixed and re-run alone | real laptop (i7-1260P) |
 | Linux x64 (Ubuntu 24.04) | `bench.sh` | `ci` label | 17 ok, 1 failed (missing `ping`, since fixed), others skipped or unsupported | clean container, before the i18n refactor; not repeated since ([how](#linux-in-a-container)) |
-| macOS (arm64, x64) | `bench.sh` | types only | not yet | GitHub Actions `portability` workflow; real Mac pending ([checklist](#macos-checklist)) |
+| macOS arm64 (macOS 27.2.1) | `bench.sh` | pass | standard: 27 ok, 10 not supported (all expected on macOS) | real MacBook Pro (M1 Pro), 2026-12-26 ([checklist](#macos-checklist)) |
+| macOS x64 | `bench.sh` | types only | not run | GitHub Actions `portability` workflow |
 | Linux arm64, Windows arm64 | same | not run | not run | assets pinned, never executed |
 
 ## What differs by platform

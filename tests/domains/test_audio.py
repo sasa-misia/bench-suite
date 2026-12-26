@@ -115,6 +115,21 @@ def test_os_names_the_driver_time_and_the_advice() -> None:
     }
     assert windows_keys - linux_keys == driver
     assert any("softirq" in render(m.title, "en") for m in rt_report.metrics(linux))
+    refused_darwin = {**darwin, "rt_priority": {"api": "time_constraint", "granted": False}}
+    refused_cases = {"windows": windows, "linux": linux, "darwin": refused_darwin}
+    for name, data in refused_cases.items():
+        note = {m.key: m for m in rt_report.metrics(data)}["chains_64"].note
+        for lang, phrase in (("en", "normal priority"), ("it", "priorità normale")):
+            text = render(note, lang)
+            assert phrase in text, name
+            assert not any(t in text for t in ("MMCSS", "SCHED_FIFO", "time-constraint")), name
+    chains = {m.key: m for m in rt_report.metrics(probe_sample())}["chains_64"]
+    assert "MMCSS" in render(chains.note, "en")
+    linux_granted = {**linux, "rt_priority": {"api": "sched_fifo", "granted": True}}
+    chains_linux = {m.key: m for m in rt_report.metrics(linux_granted)}["chains_64"]
+    assert "SCHED_FIFO" in render(chains_linux.note, "en")
+    chains_darwin = {m.key: m for m in rt_report.metrics(darwin)}["chains_64"]
+    assert "time-constraint" in render(chains_darwin.note, "en")
 
 
 def test_achieved_load_is_reported_and_checked() -> None:

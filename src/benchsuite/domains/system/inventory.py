@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import platform
+import sys
 from typing import Any
 
 import psutil
@@ -14,7 +15,20 @@ from benchsuite.core.paths import repo_root
 from benchsuite.core.proc import as_list
 from benchsuite.domains.system import hardware
 from benchsuite.domains.system.health import findings_for
-from benchsuite.parameters.system import HARDWARE_TIMEOUT_S, INVENTORY_TIMEOUT_S
+from benchsuite.parameters.system import CPU_NAME_TIMEOUT_S, HARDWARE_TIMEOUT_S, INVENTORY_TIMEOUT_S
+
+
+def cpu_name() -> str:
+    """The CPU model: sysctl's brand string on macOS; standard library platform string elsewhere."""
+    if sys.platform == "darwin":
+        result = proc.run(
+            ["/usr/sbin/sysctl", "-n", "machdep.cpu.brand_string"], timeout_s=CPU_NAME_TIMEOUT_S
+        )
+        name = result.stdout.strip()
+        if not name:
+            raise RuntimeError("sysctl machdep.cpu.brand_string returned nothing")
+        return name
+    return platform.processor() or platform.machine()
 
 
 def portable_inventory() -> dict[str, Any]:
@@ -42,7 +56,7 @@ def portable_inventory() -> dict[str, Any]:
             "version": platform.version(),
         },
         "cpu": {
-            "name": platform.processor() or platform.machine(),
+            "name": cpu_name(),
             "cores": psutil.cpu_count(logical=False),
             "threads": psutil.cpu_count(),
             "max_mhz": round(freq.max) if freq and freq.max else None,

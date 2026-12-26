@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import dataclasses
 import shutil
 import subprocess
 from datetime import datetime, timedelta
@@ -22,10 +21,12 @@ from tests.helpers import make_context
 SAMPLES = Path(__file__).parent / "domains" / "samples"
 
 
-def _context(tmp_path: Path, level: Level, options: Options | None = None) -> Any:
-    ctx = make_context(tmp_path, level, options)
+def _context(
+    tmp_path: Path, level: Level, options: Options | None = None, os_name: str | None = None
+) -> Any:
+    ctx = make_context(tmp_path, level, options, is_admin=False, os_name=os_name)
     ctx.raw_dir.mkdir(parents=True, exist_ok=True)
-    return dataclasses.replace(ctx, platform=dataclasses.replace(ctx.platform, is_admin=False))
+    return ctx
 
 
 def test_system_scan_asks_once_for_both_scans(
@@ -45,8 +46,8 @@ def test_system_scan_asks_once_for_both_scans(
     when = (datetime.now() + timedelta(seconds=5)).strftime("%Y-%m-%d %H:%M:%S")
     (cbs / "CBS.log").write_text(f"{when}, Info  CSI  00000001 [SR] Verify complete\n", "utf-8")
     monkeypatch.setenv("SYSTEMROOT", str(tmp_path))
-    standard = system_scan.run(_context(tmp_path, Level.STANDARD))
-    deep = system_scan.run(_context(tmp_path, Level.DEEP))
+    standard = system_scan.run(_context(tmp_path, Level.STANDARD, os_name="windows"))
+    deep = system_scan.run(_context(tmp_path, Level.DEEP, os_name="windows"))
     assert "-Sfc" not in calls[0] and "-Sfc" in calls[1]
     assert not standard.findings and not deep.findings
 

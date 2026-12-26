@@ -27,6 +27,8 @@ from benchsuite.parameters.pcstate import (
 AREA = "pcstate"
 NATIVE = repo_root() / "native" / "windows"
 _UNRESOLVED_VAR = re.compile(r"%[^%\\/]+%")
+
+
 _EXE_QUOTED = re.compile(r'^\s*"([^"]+)"')
 _EXE_BARE = re.compile(r"^\s*(\S.*?\.(?:exe|com|bat|cmd|ps1|vbs|lnk))(?=\s|$|,)", re.IGNORECASE)
 

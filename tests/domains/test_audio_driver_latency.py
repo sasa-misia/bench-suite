@@ -43,9 +43,9 @@ def _with_driver(name: str, dpc_max: float, isr_max: float = 0.0) -> dict[str, A
 
 
 def _context(tmp_path: Path, *, admin: bool) -> Any:
-    ctx = make_context(tmp_path, Level.QUICK)
+    ctx = make_context(tmp_path, Level.QUICK, is_admin=admin)
     ctx.raw_dir.mkdir(parents=True, exist_ok=True)
-    return dataclasses.replace(ctx, platform=dataclasses.replace(ctx.platform, is_admin=admin))
+    return ctx
 
 
 def _elevation(monkeypatch: pytest.MonkeyPatch, status: dict[str, Any], write: str = "") -> None:

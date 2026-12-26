@@ -23,6 +23,7 @@ Add a row whenever a shared building block appears.
 | Is a folder on an internal or external disk | `core/drives.py` (`drive_kind`) |
 | Terminal help | `cli_help.py`, texts in `guide.*` |
 | Units and their display | `core/units.py` (`check_unit`, `format_value`) |
+| Catalog text that varies by OS (base key or `_linux`/`_darwin` suffix) | `core/i18n.py` (`platform_text`, `platform_key`) |
 | Report building blocks (tables, page, severity icon, chips, folds, info tables); look of the pages | `report/blocks.py` (`chip`, `fold`, `kv_grid`), `report/render.py` (`info_tables`); `report/style.py` |
 | Who a PC is (hardware, power, load, worst problems) and its card | `report/pcs.py` (`summary`, `card`) |
 | Scores of several PCs side by side (ranking, module grid, colour tone) | `report/matrix.py` (`Entry`, `ranking`, `score_matrix`, `tone`) |

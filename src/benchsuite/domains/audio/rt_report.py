@@ -9,7 +9,7 @@ import statistics
 from collections.abc import Mapping
 from typing import Any
 
-from benchsuite.core.i18n import T
+from benchsuite.core.i18n import T, platform_key
 from benchsuite.core.model import Better, Finding, Metric, Severity
 from benchsuite.core.proc import as_list
 from benchsuite.parameters.audio import (
@@ -31,8 +31,6 @@ STATS = {
 DPC_KEYS = ("dpc", "isr")
 # Metric key prefix of each driver time kind, per system (the probe's JSON uses dpc/isr).
 METRIC_PREFIX = {"linux": {"dpc": "softirq", "isr": "irq"}}
-# Catalog suffix per system: Windows keeps the unsuffixed keys older runs refer to.
-OS_SUFFIX = {"windows": "", "linux": "_linux", "darwin": "_darwin"}
 
 
 def system(data: Mapping[str, Any]) -> str:
@@ -43,10 +41,7 @@ def system(data: Mapping[str, Any]) -> str:
 
 def _os_key(data: Mapping[str, Any], key: str) -> str:
     """`key` with the suffix of the probe's system; another system is an error, not Windows."""
-    os_name = system(data)
-    if os_name not in OS_SUFFIX:
-        raise ValueError(f"audio probe ran on an unknown system: {os_name!r}")
-    return f"{key}{OS_SUFFIX[os_name]}"
+    return platform_key(key, system(data))
 
 
 def kinds(data: Mapping[str, Any]) -> dict[str, Any]:
@@ -148,7 +143,21 @@ def metrics(data: Mapping[str, Any]) -> list[Metric]:
                     T("audio.dsp_rt.note.load_avg", load=load),
                 )
             )
+    refused = (data.get("rt_priority") or {}).get("granted") is False
     for buf, tracks in sorted(chains_by_buffer(data).items()):
+        note = (
+            T(
+                "audio.dsp_rt.note.chains_refused",
+                budget=data["budget_pct"],
+                threads=data["logical_cpus"],
+            )
+            if refused
+            else T(
+                _os_key(data, "audio.dsp_rt.note.chains"),
+                budget=data["budget_pct"],
+                threads=data["logical_cpus"],
+            )
+        )
         out.append(
             Metric.of(
                 f"chains_{buf}",
@@ -156,11 +165,7 @@ def metrics(data: Mapping[str, Any]) -> list[Metric]:
                 "chains",
                 Better.HIGHER,
                 tracks,
-                T(
-                    "audio.dsp_rt.note.chains",
-                    budget=data["budget_pct"],
-                    threads=data["logical_cpus"],
-                ),
+                note,
             )
         )
     timer = data.get("timer")
