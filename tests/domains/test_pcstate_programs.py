@@ -78,7 +78,7 @@ def _view(
     family: str | None = None,
     modified: datetime | None = None,
 ) -> ProgramView:
-    return ProgramView(p, family, p.location, 10**9, "registro", frozenset(exes), modified)
+    return ProgramView(p, family, p.location, 10**9, "registry", frozenset(exes), modified)
 
 
 # --- Uninstall entries ----------------------------------------------------------------------

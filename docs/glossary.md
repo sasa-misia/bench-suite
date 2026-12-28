@@ -20,15 +20,6 @@ Defined in: `path/to/domain/module` · See: link to the doc that explains it.
 
 ## A
 
-### App non di sistema (non-OS app)
-
-A running program that is not part of the operating system: on Windows an executable outside
-`C:\Windows` (and Defender's folders), not a kernel pseudo-process. A heuristic stated in the
-report; what it cannot classify is shown as "non classificabile".
-
-Where: `pcstate.processes`. Defined in: `src/benchsuite/domains/pcstate/common.py`,
-`process_logic.py`; folder lists in `parameters/pcstate.py`.
-
 ### Anomaly signal
 
 A fact about a running program that has an innocent explanation but is also typical of unwanted
@@ -38,7 +29,7 @@ a warning. Never called malware; command lines are matched but never stored or s
 Where: `pcstate.anomalies`. Defined in: `src/benchsuite/domains/pcstate/anomalies_logic.py`,
 weights in `parameters/anomalies.py`.
 
-### App, engine (app, motore)
+### App, engine
 
 The app is the desktop window (`native/app`); the engine is the command line it starts and reads
 (`bench … --events`, `--json`). All the rules are in the engine.
@@ -64,10 +55,10 @@ The state of the machine measured right before a benchmark: background CPU load,
 runner had to wait for a quiet machine, power source, battery, available RAM. After it: the
 seconds the PC spent in standby meanwhile.
 
-Where: report ("Condizioni"), `run.json` `results[].conditions`.
+Where: report ("Conditions"), `run.json` `results[].conditions`.
 Defined in: `src/benchsuite/core/conditions.py`.
 
-### Control measure (misura di controllo)
+### Control measure
 
 A fixed calculation (SHA-256, about half a second) timed before every benchmark, on one thread
 and on all. Not a score: between two runs of the same PC a difference above 15% (median of 6 tests or more) says that the
@@ -76,7 +67,7 @@ PC was in another state, and the report warns. Never used between two PCs.
 Where: warning in the report and in the comparison; `conditions.control_1t_ms`, `control_nt_ms`.
 Defined in: `src/benchsuite/core/control.py`, `src/benchsuite/report/state.py`.
 
-### Coverage (copertura del punteggio)
+### Coverage
 
 How many tests a score rests on, out of those it could use ("over 18 of 25 tests"). A comparison
 of several runs scores them over the metrics they have in common.
@@ -93,7 +84,7 @@ data, dev, ai, network). Each is a package discovered automatically.
 Where: `--domains`, report sections. Defined in: `src/benchsuite/core/registry.py` (`DomainInfo`) ·
 See: [domains](domains.md).
 
-### Driver latency (latenza dei driver)
+### Driver latency
 
 How long one driver's deferred procedure call (DPC) or interrupt handler (ISR) runs at once, per
 driver, from a kernel trace: another quantity than driver time (a share of the CPU). One run of
@@ -102,7 +93,7 @@ more than about 0.5 ms can make audio crackle at small buffers.
 Where: `audio.driver_latency`. Defined in: `native/windows/etwdpc.c`,
 `src/benchsuite/domains/audio/driver_latency.py`.
 
-### Driver time (tempo dei driver)
+### Driver time
 
 Share of a CPU spent in interrupt handlers and in the work they defer: Windows ISR and DPC time,
 Linux irq and softirq time (another quantity: softirq also counts network and timer work, so it
@@ -113,7 +104,7 @@ Where: `audio.dsp_rt` metrics and findings. Defined in: `native/portable/audiort
 
 ## E
 
-### Elevation (richiesta di amministratore)
+### Elevation
 
 A test that needs administrator rights for one step (`Benchmark.asks_admin`) asks for them with
 the Windows prompt (UAC) for that program only; the terminal first says which program and what
@@ -128,7 +119,7 @@ Where: plan at the start, progress lines. Defined in: `src/benchsuite/core/eleva
 An objective observation that flags a problem or explains a result, with severity
 (`info`, `warning`, `critical`), evidence, recommendation and the source of its threshold.
 
-Where: report "Problemi e osservazioni", `run.json` `findings`. Defined in: `src/benchsuite/core/model.py`.
+Where: report "Problems and observations", `run.json` `findings`. Defined in: `src/benchsuite/core/model.py`.
 
 ### Footprint
 
@@ -140,15 +131,23 @@ Defined in: `src/benchsuite/core/footprint.py`, `core/drives.py`.
 
 ## G
 
-### Guide (guida)
+### Guide
 
 How to solve one kind of problem: why it happens, steps, how to go back, which benchmarks verify
 the fix. One guide answers several findings; other findings of the run appear as possible causes.
 
-Where: report "Cosa sistemare". Defined in: `src/benchsuite/report/guides.py`, texts in
+Where: report "What to fix". Defined in: `src/benchsuite/report/guides.py`, texts in
 `locales/<lang>/guides.json`.
 
 ## L
+
+### Last use
+
+When a program was last started, from evidence labelled by source: UserAssist (Start, taskbar,
+Explorer launches), Prefetch (admin only), running now; the newest change of its .exe files is
+weak evidence only. A program without evidence is a removal *candidate*, never a certainty.
+
+Where: `pcstate.programs`. Defined in: `src/benchsuite/domains/pcstate/programs_logic.py`, `userassist.py`.
 
 ### Level
 
@@ -161,13 +160,6 @@ Where: `--level`, run folder name. Defined in: `src/benchsuite/core/model.py` (`
 
 ## M
 
-### Metric
-
-One measured quantity of a benchmark: stable `key`, unit from the units registry, direction
-(`higher`/`lower` is better, or `info`), samples and their summary.
-
-Where: report tables, `run.json` `metrics`. Defined in: `src/benchsuite/core/model.py` · units in `core/units.py`.
-
 ### Machine id
 
 A short hash (8 hex characters) of the id the operating system keeps for its installation; with
@@ -175,6 +167,13 @@ the host name it names a PC's folder of results, `<host>-<machine id>`. One inst
 two Windows on two disks of one PC are two machines. Missing when the system gives none.
 
 Where: `run.json` `meta.platform.machine_id`, the results folder. Defined in: `src/benchsuite/core/platform.py` · folder in `core/results.py`.
+
+### Metric
+
+One measured quantity of a benchmark: stable `key`, unit from the units registry, direction
+(`higher`/`lower` is better, or `info`), samples and their summary.
+
+Where: report tables, `run.json` `metrics`. Defined in: `src/benchsuite/core/model.py` · units in `core/units.py`.
 
 ## N
 
@@ -185,9 +184,18 @@ with non-overlapping confidence intervals of the medians.
 
 Where: comparison "≈". Defined in: `src/benchsuite/parameters/stats.py` (`NOISE_FLOOR_PCT`).
 
+### Non-OS app (non-system app)
+
+A running program that is not part of the operating system: on Windows an executable outside
+`C:\Windows` (and Defender's folders), not a kernel pseudo-process. A heuristic stated in the
+report; what it cannot classify is shown as "not classifiable".
+
+Where: `pcstate.processes`. Defined in: `src/benchsuite/domains/pcstate/common.py`,
+`process_logic.py`; folder lists in `parameters/pcstate.py`.
+
 ## P
 
-### PC test, device test (test del PC, test del dispositivo)
+### PC test, device test
 
 A PC test measures the PC alone, the same way on every system (`audio.dsp_rt`: no audio device);
 its numbers compare PCs and make the score. A device test measures a device the user named
@@ -198,7 +206,7 @@ same rule.
 Where: report, comparison. Defined in: `src/benchsuite/core/model.py` (`Benchmark.scored`) ·
 See: [domains](domains.md).
 
-### Possibili residui (possible leftovers)
+### Possible leftovers
 
 Folders in AppData, ProgramData or Program Files whose name matches no installed program (name,
 publisher, install folder) and that hold no running program or service. A heuristic: listed to
@@ -206,15 +214,7 @@ check by hand, never counted as reclaimable space.
 
 Where: `pcstate.disk_usage`. Defined in: `src/benchsuite/domains/pcstate/leftovers.py`.
 
-### Last use (ultimo utilizzo)
-
-When a program was last started, from evidence labelled by source: UserAssist (Start, taskbar,
-Explorer launches), Prefetch (admin only), running now; the newest change of its .exe files is
-weak evidence only. A program without evidence is a removal *candidate*, never a certainty.
-
-Where: `pcstate.programs`. Defined in: `src/benchsuite/domains/pcstate/programs_logic.py`, `userassist.py`.
-
-### Power mode (modalità energetica)
+### Power mode
 
 The Windows setting "best performance / balanced / best efficiency", separate from the power
 plan, which often stays "Balanced" whatever the mode is. On Linux the firmware's platform profile.
@@ -223,7 +223,7 @@ Where: PC card, `conditions.power_mode`. Defined in: `src/benchsuite/core/power_
 
 ## R
 
-### Real-time scheduling (priorità real-time)
+### Real-time scheduling
 
 What the system grants an audio thread so that nothing interrupts it mid-buffer: MMCSS "Pro
 Audio" on Windows, SCHED_FIFO on Linux (needs an rtprio limit), the time-constraint policy on
@@ -232,7 +232,7 @@ macOS. `audio.dsp_rt` asks for it as a DAW would; a run where it was refused is 
 Where: `rt_priority` in `audio.dsp_rt` info, finding `audio.rt_priority_refused`. Defined in:
 `native/portable/audiort_platform.h`.
 
-### Reference run (run di riferimento)
+### Reference run
 
 The run that counts as 100 in the scores, one per level, saved in `.bench/config.json`. The first
 full run of a level becomes it by itself and says so; `bench config reference <run>` changes it.
@@ -249,7 +249,7 @@ See: [results format](results-format.md).
 
 ## S
 
-### Score (punteggio)
+### Score
 
 100 × the geometric mean of the goodness ratios to the reference run: per benchmark, then per
 domain, then overall (120 = 20% better). Never absolute. Domains about the state of the PC have
@@ -275,7 +275,7 @@ Where: report, `run.json`. Defined in: `src/benchsuite/core/model.py` (`Status`)
 Statistics of a metric's samples: median (headline value), 95% confidence interval of the
 median, coefficient of variation; "unstable" when CV > 5%.
 
-Where: report "Dispersione". Defined in: `src/benchsuite/core/stats.py`, thresholds in `parameters/stats.py`.
+Where: report "Spread". Defined in: `src/benchsuite/core/stats.py`, thresholds in `parameters/stats.py`.
 
 ## T
 
@@ -286,4 +286,3 @@ downloaded into `.bench/tools/<id>/<version>/`.
 
 Where: `bench list`, `bench fetch`, download prompt. Defined in: `src/benchsuite/core/model.py`
 (`ToolSpec`, `Asset`), `core/fetch.py`.
-
