@@ -8,8 +8,18 @@ from pathlib import Path
 
 from benchsuite.core import proc
 from benchsuite.core.context import Context
+from benchsuite.core.gpus import GpuChoice
 from benchsuite.core.i18n import T, Text, UserText
-from benchsuite.core.model import BenchSkipped, Better, Finding, Level, Metric, Outcome, Severity
+from benchsuite.core.model import (
+    BenchSkipped,
+    BenchUnsupported,
+    Better,
+    Finding,
+    Level,
+    Metric,
+    Outcome,
+    Severity,
+)
 from benchsuite.domains.render.ffmpeg_parse import encode_rate, parse_progress
 from benchsuite.domains.render.tools import FFMPEG_ID
 from benchsuite.parameters.render import (
@@ -17,6 +27,7 @@ from benchsuite.parameters.render import (
     CPU_FRAMES,
     CPU_HEIGHT,
     CPU_WIDTH,
+    ENCODER_BY_PCI_VENDOR,
     FFMPEG_TIMEOUT_S,
     FRAMES_GROWTH,
     FRAMES_GROWTH_STEPS,
@@ -157,7 +168,7 @@ def run(ctx: Context) -> Outcome:
         "workload": workload(ctx.level, cpu_frames, gpu_frames),
     }
     frames_used: dict[str, int] = {}
-    for key, encoder, extra in CPU_ENCODERS:
+    for key, encoder, extra in () if ctx.gpu_only else CPU_ENCODERS:
         if encoder == "libsvtav1" and not ctx.level.includes(Level(SVTAV1_MIN_LEVEL)):
             continue
         ctx.progress(_encoding(encoder, CPU_SOURCE, cpu_frames))
@@ -177,13 +188,24 @@ def run(ctx: Context) -> Outcome:
                 samples,
             )
         )
-    hw, tried = _hardware(ctx, ffmpeg, gpu_frames, frames_used)
+    vendors = encoder_vendors(ctx.gpu)
+    if not vendors and ctx.gpu is not None:
+        reason = T("render.video_encode.skip.same_vendor", gpu=ctx.gpu.main.name)
+        if ctx.gpu_only:
+            raise BenchUnsupported(reason)
+        info["not_run"] = [reason]
+    hw, tried = _hardware(ctx, ffmpeg, gpu_frames, frames_used, vendors) if vendors else ([], {})
+    if hw and ctx.gpu is not None:
+        if encoder_is_certain(ctx.gpu):
+            info["gpu_tested"] = ctx.gpu.main.name
+        else:
+            info["encoder_gpu"] = T("render.video_encode.info.gpu_uncertain")
     metrics += hw
     info["frames_used"] = frames_used
     info["hw_encoders"] = tried
     if not metrics:
         raise BenchSkipped(T("render.video_encode.skip.no_encoder"))
-    return Outcome(metrics=metrics, info=info, findings=_findings(hw, tried))
+    return Outcome(metrics=metrics, info=info, findings=_findings(hw, tried, vendors, ctx.gpu))
 
 
 def workload(level: Level, cpu_frames: int, gpu_frames: int) -> dict[str, object]:
@@ -224,20 +246,45 @@ def _encoding(encoder: str, source: Source, frames: int) -> Text:
     )
 
 
-def hw_candidates(codec: str) -> list[str]:
+def encoder_vendors(choice: GpuChoice | None) -> tuple[str, ...]:
+    """The encoder families of the chosen GPU; all of them when its vendor is not known.
+
+    An encoder is opened by vendor, not by GPU: with two GPUs of one vendor ffmpeg uses the
+    first, assumed to be the main one: for the second there is none (its numbers would carry
+    the wrong name)."""
+    if choice is None:
+        return GPU_VENDORS
+    vendor = choice.main.vendor_id
+    same = [g for g in choice.present if g.vendor_id == vendor]
+    if choice.main != (same[0] if same else choice.main):
+        return ()
+    encoder = ENCODER_BY_PCI_VENDOR.get(vendor)
+    return GPU_VENDORS if encoder is None else (encoder,)
+
+
+def encoder_is_certain(choice: GpuChoice) -> bool:
+    """False when ffmpeg may have opened the encoder of another GPU: a second one of the same
+    maker, or several GPUs whose makers are not known."""
+    vendor = choice.main.vendor_id
+    if vendor not in ENCODER_BY_PCI_VENDOR:
+        return len(choice.present) == 1
+    return sum(1 for g in choice.present if g.vendor_id == vendor) == 1
+
+
+def hw_candidates(codec: str, vendors: tuple[str, ...] = GPU_VENDORS) -> list[str]:
     """ffmpeg encoder names tried for a codec: `<codec>_<vendor>`, e.g. `hevc_videotoolbox`.
     An encoder missing from the build or the hardware (e.g. AV1 on VideoToolbox) fails to open
     in the probe and is reported as unavailable."""
-    return [f"{codec}_{vendor}" for vendor in GPU_VENDORS]
+    return [f"{codec}_{vendor}" for vendor in vendors]
 
 
 def _hardware(
-    ctx: Context, ffmpeg: Path, frames: int, frames_used: dict[str, int]
+    ctx: Context, ffmpeg: Path, frames: int, frames_used: dict[str, int], vendors: tuple[str, ...]
 ) -> tuple[list[Metric], dict[str, UserText]]:
     metrics: list[Metric] = []
     tried: dict[str, UserText] = {}
     for codec in GPU_CODECS:
-        candidates = hw_candidates(codec)
+        candidates = hw_candidates(codec, vendors)
         chosen = next((e for e in candidates if _opens(ctx, ffmpeg, e)), None)
         tried[codec] = chosen or T("render.video_encode.info.hw_none", candidates=candidates)
         if chosen is None:
@@ -261,17 +308,26 @@ def _hardware(
     return metrics, tried
 
 
-def _findings(hw: list[Metric], tried: dict[str, UserText]) -> list[Finding]:
+def _findings(
+    hw: list[Metric],
+    tried: dict[str, UserText],
+    vendors: tuple[str, ...],
+    choice: GpuChoice | None,
+) -> list[Finding]:
+    if not vendors:
+        return []  # not tried: nothing is known about its encoders
     if not hw:
         return [
             Finding(
                 "render.no_hw_encoder",
                 Severity.INFO,
                 AREA,
-                T("render.video_encode.finding.no_hw_encoder.message"),
+                T("render.video_encode.finding.no_hw_encoder.message")
+                if choice is None
+                else T("render.video_encode.finding.no_hw_encoder.on_gpu", gpu=choice.main.name),
                 evidence=T(
                     "render.video_encode.finding.no_hw_encoder.evidence",
-                    candidates=[c for codec in GPU_CODECS for c in hw_candidates(codec)],
+                    candidates=[c for codec in GPU_CODECS for c in hw_candidates(codec, vendors)],
                 ),
                 recommendation=T("render.video_encode.finding.no_hw_encoder.recommendation"),
                 source=T("render.video_encode.finding.no_hw_encoder.source"),

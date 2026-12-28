@@ -63,6 +63,9 @@ CPU_ENCODERS = (
 # NVIDIA NVENC, AMD AMF, Intel QSV (Windows/Linux), Apple VideoToolbox (macOS). VAAPI is not
 # tried: it needs a device and a hwupload filter chain per GPU (backlog).
 GPU_VENDORS = ("nvenc", "amf", "qsv", "videotoolbox")
+# The encoder that belongs to a GPU, by PCI vendor id (pcisig.com member list): the test must
+# measure the chosen GPU, not the first encoder that opens. macOS gives no vendor: all are tried.
+ENCODER_BY_PCI_VENDOR = {0x10DE: "nvenc", 0x1002: "amf", 0x8086: "qsv"}
 GPU_CODECS = ("h264", "hevc", "av1")
 
 # Timeout of one ffmpeg pass, seconds (x265 deep pass: 600 frames at ~10 fps ≈ 60 s).

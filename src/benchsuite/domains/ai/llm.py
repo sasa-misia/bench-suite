@@ -93,6 +93,19 @@ def _gpu_devices(ctx: Context) -> list[Device]:
     return parse_devices(listing.stdout)
 
 
+def _chosen(ctx: Context, devices: list[Device], notes: list[Text]) -> Device | None:
+    """The GPU of this run among llama.cpp's devices (which include CPU libraries, such as
+    Accelerate on macOS); without a choice, the first one."""
+    if not devices:
+        return None
+    at = 0 if ctx.gpu is None else ctx.gpu.find([d.name for d in devices])
+    if at is None:
+        assert ctx.gpu is not None
+        notes.append(T("gpus.not_seen", gpu=ctx.gpu.main.name))
+        return None
+    return devices[at]
+
+
 def run(ctx: Context) -> Outcome:
     notes: list[Text] = []
     findings: list[Finding] = []
@@ -109,6 +122,7 @@ def run(ctx: Context) -> Outcome:
         {"device": d.id, "name": d.name, "vram_total_mib": d.total_mib, "vram_free_mib": d.free_mib}
         for d in devices
     ]
+    gpu = _chosen(ctx, devices, notes)
     available_mb = psutil.virtual_memory().available / MB
     for model_id in ctx.param(LEVEL_MODELS):
         spec = MODELS[model_id]
@@ -118,32 +132,28 @@ def run(ctx: Context) -> Outcome:
                 T("ai.llm.note.ram_short", model=spec.title, free_mb=available_mb, need_mb=need)
             )
             findings.append(_memory_finding(spec.title, "RAM", available_mb, need))
+            info[f"{SHORT[model_id]}_no_memory"] = True  # read by the verdict per use
             continue
         model = _model_path(ctx, model_id, notes)
         if model is None:
             continue
         key = SHORT[model_id]
-        ctx.progress(T("ai.llm.progress.cpu", model=spec.title, threads=threads))
-        runs = [
-            Run(
-                "cpu",
-                _bench(
-                    ctx,
-                    ctx.tools.path(CPU_ID),
-                    model,
-                    CPU_LAYERS,
-                    ["-t", str(threads)],
-                    f"{key}_cpu.json.log",
-                ),
-            )
-        ]
-        gpu = devices[0] if devices else None
-        if gpu is not None and gpu.free_mib * MIB / MB < need:
-            findings.append(
-                _memory_finding(spec.title, f"VRAM ({gpu.name})", gpu.free_mib * MIB / MB, need)
+        runs: list[Run] = []
+        if not ctx.gpu_only:
+            ctx.progress(T("ai.llm.progress.cpu", model=spec.title, threads=threads))
+            cpu = ["-t", str(threads)]
+            log_name = f"{key}_cpu.json.log"
+            exe = ctx.tools.path(CPU_ID)
+            runs.append(Run("cpu", _bench(ctx, exe, model, CPU_LAYERS, cpu, log_name)))
+        vram_mb = 0.0 if gpu is None else gpu.free_mib * MIB / MB
+        if gpu is not None and vram_mb < need:
+            findings.append(_memory_finding(spec.title, f"VRAM ({gpu.name})", vram_mb, need))
+            notes.append(
+                T("ai.llm.note.vram_short", model=spec.title, free_mb=vram_mb, need_mb=need)
             )
         elif gpu is not None:
             ctx.progress(T("ai.llm.progress.gpu", model=spec.title, gpu=gpu.name))
+            info["gpu_tested"] = ctx.gpu.main.name if ctx.gpu else gpu.name
             runs.append(
                 Run(
                     "gpu",

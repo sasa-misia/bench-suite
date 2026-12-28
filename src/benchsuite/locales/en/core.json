@@ -142,7 +142,19 @@
     "source": "Source",
     "rate": "Rate",
     "tests": "Tests",
-    "backend": "Backend"
+    "backend": "Backend",
+    "gpu_tested": "GPU tested",
+    "gpus_present": "GPUs in this PC",
+    "other_gpus": "Other GPUs (not in the scores)",
+    "metric": "Metric",
+    "value": "Value",
+    "unit": "Unit",
+    "min": "Min",
+    "max": "Max",
+    "samples": "Samples",
+    "llama8b_no_memory": "8B model: too little free memory",
+    "llama1b_no_memory": "1B model: too little free memory",
+    "encoder_gpu": "GPU of the encoder"
   },
   "fetch": {
     "installed": "installed {tool} {version} in {folder}",
@@ -351,6 +363,7 @@
       "exclude": "domains or ids to skip",
       "label": "label of the run (e.g. 'after-bios-update')",
       "drive": "drives or folders for the storage tests",
+      "gpu": "GPU to test: part of its name, or 'all' (default: the main one, a discrete GPU if there is one)",
       "audio_device": "name or index of the audio device",
       "audio_loopback": "an output is cabled to an input: measure the real round-trip latency",
       "game_process": "process of a running game whose frame times are captured (PresentMon)",
@@ -537,6 +550,93 @@
       "mixed": "changed during the run",
       "high_performance_plan": "High performance plan",
       "power_saver_plan": "Power saver plan"
+    }
+  },
+  "gpus": {
+    "not_found": "No GPU of this PC matches \"{wanted}\". GPUs: {gpus}.",
+    "ambiguous": "\"{wanted}\" matches more than one GPU: {gpus}. Write a longer part of the name.",
+    "not_seen": "this tool does not see the chosen GPU ({gpu})",
+    "cannot_list": "The GPUs of this PC cannot be listed: {error}",
+    "testing_one": "GPU tested: {gpu}. Not tested: {others} (choose with --gpu, or --gpu all).",
+    "testing_all": "GPU tested: {gpu}, the only one in the scores. Also measured: {others}.",
+    "progress": "now on {gpu}",
+    "finding": "{gpu}: {message}",
+    "no_test": "No chosen test uses the GPU: --gpu has no effect."
+  },
+  "uses": {
+    "heading": "What this PC is good for",
+    "heading_n": "What each PC is good for",
+    "note": "An absolute answer, unlike the scores: it needs no other PC. It rests on the few tests shown, so it is a first indication, not a guarantee.",
+    "sources": "Where the limits come from",
+    "evidence": "{metric}: {value} (needed {limit})",
+    "unknown": "Not all its tests are in this run, or the PC was busy or in standby during them.",
+    "absent": {
+      "hw_encoders": "No hardware video encoder works on this GPU.",
+      "llama8b_no_memory": "The 8B model does not fit in the free memory."
+    },
+    "verdict": {
+      "good": "suitable",
+      "fair": "borderline",
+      "poor": "not suitable",
+      "unknown": "not measured"
+    },
+    "audio": {
+      "title": "Music and live audio",
+      "good": "Records and plays through plug-ins at 128 samples without dropouts.",
+      "fair": "No dropouts at 256 samples; at 128, the usual size for recording, there are some.",
+      "poor": "Dropouts even at 256 samples: fix the causes listed in the report before recording.",
+      "source": "Suitable: no dropout at 128 samples, the buffer Steinberg suggests for recording. Borderline: none at 256, the largest one playable live (Lester & Boley, AES 2007). Load: 40% of one core. An audio interface with a poor driver can still do worse."
+    },
+    "games": {
+      "title": "Recent 3D games",
+      "good": "At least the GPU power and memory speed of an Xbox Series S: medium settings at 1080p-1440p are a fair expectation.",
+      "fair": "Between a Steam Deck and an Xbox Series S: low settings or reduced resolution in demanding games.",
+      "poor": "Less GPU power than a Steam Deck: older or light games only.",
+      "source": "Xbox Series S: 4 TFLOPS and 224 GB/s, of which a real copy is assumed to reach 80% (xbox.com). Steam Deck: 1.6 TFLOPS (steamdeck.com). Raw power is not a frame rate: architectures and drivers differ, and what settings to expect is our reading, not a measurement."
+    },
+    "video": {
+      "title": "Video editing and export",
+      "good": "The GPU exports 4K footage in real time or faster.",
+      "fair": "4K export is slower than real time, or not done by the GPU; 1080p is in real time.",
+      "poor": "Even 1080p export takes longer than the footage lasts.",
+      "source": "Real time by definition: 30 frames per second. Export only: playback of many tracks and effects is not measured."
+    },
+    "ai": {
+      "title": "Local AI assistants",
+      "good": "A model of useful size (8B) writes faster than you read, if it fits in memory. Estimated from a 1B model, unless the 8B one is shown below.",
+      "fair": "Only small models (1B) write as fast as you read.",
+      "poor": "Even a small model writes slower than you read.",
+      "source": "Reading speed: 238 words per minute (Brysbaert 2019) at 0.75 words per token (OpenAI). The speed of an 8B model is estimated from the 1B one by file size (4.92 against 0.81 GB), assuming memory speed is the limit; the deep level measures it."
+    },
+    "programming": {
+      "title": "Programming",
+      "good": "Building a small project and searching the code stay under 10 seconds.",
+      "fair": "Some everyday waits go over 10 seconds, enough to lose the thread.",
+      "poor": "Everyday waits go over a minute.",
+      "source": "10 seconds is the longest wait that keeps attention on a task (Nielsen Norman Group). One minute as tolerable is our assumption. An antivirus that scans every file read is a common cause of slow searches."
+    }
+  },
+  "devices": {
+    "heading": "What was tested",
+    "gpu": "GPU",
+    "disk": "Disks",
+    "audio": "Audio interface",
+    "extra": "{name} (out of the scores)",
+    "none": {
+      "gpu": "none",
+      "disk": "none",
+      "audio": "none: the audio tests measure the PC itself"
+    },
+    "how": {
+      "gpu": "--gpu \"part of the name\", or --gpu all",
+      "disk": "--drive D: (the letter of that disk)",
+      "audio": "--audio-device \"part of the name\""
+    },
+    "col": {
+      "kind": "Device",
+      "used": "Tested",
+      "unused": "In this PC, not tested",
+      "how": "How to test it"
     }
   }
 }

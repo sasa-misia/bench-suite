@@ -142,7 +142,19 @@
     "source": "Fonte",
     "rate": "Frequenza",
     "tests": "Test",
-    "backend": "Backend"
+    "backend": "Backend",
+    "gpu_tested": "GPU provata",
+    "gpus_present": "GPU di questo PC",
+    "other_gpus": "Altre GPU (fuori dai punteggi)",
+    "metric": "Metrica",
+    "value": "Valore",
+    "unit": "Unità",
+    "min": "Min",
+    "max": "Max",
+    "samples": "Campioni",
+    "llama8b_no_memory": "Modello 8B: memoria libera insufficiente",
+    "llama1b_no_memory": "Modello 1B: memoria libera insufficiente",
+    "encoder_gpu": "GPU dell'encoder"
   },
   "fetch": {
     "installed": "installato {tool} {version} in {folder}",
@@ -351,6 +363,7 @@
       "exclude": "domini o id da saltare",
       "label": "etichetta della run (es. 'dopo-aggiornamento-bios')",
       "drive": "unità o cartelle per i test di archiviazione",
+      "gpu": "GPU da provare: una parte del nome, oppure 'all' (predefinita: la principale, una scheda dedicata se c'è)",
       "audio_device": "nome o indice del dispositivo audio",
       "audio_loopback": "un'uscita è collegata con un cavo a un ingresso: misura la latenza reale",
       "game_process": "processo di un gioco in esecuzione di cui catturare i frame time (PresentMon)",
@@ -537,6 +550,93 @@
       "mixed": "cambiata durante la run",
       "high_performance_plan": "piano Prestazioni elevate",
       "power_saver_plan": "piano Risparmio di energia"
+    }
+  },
+  "gpus": {
+    "not_found": "Nessuna GPU di questo PC corrisponde a \"{wanted}\". GPU: {gpus}.",
+    "ambiguous": "\"{wanted}\" corrisponde a più GPU: {gpus}. Scrivi una parte più lunga del nome.",
+    "not_seen": "questo strumento non vede la GPU scelta ({gpu})",
+    "cannot_list": "Non è possibile elencare le GPU di questo PC: {error}",
+    "testing_one": "GPU provata: {gpu}. Non provate: {others} (scegli con --gpu, oppure --gpu all).",
+    "testing_all": "GPU provata: {gpu}, l'unica nei punteggi. Misurate anche: {others}.",
+    "progress": "ora su {gpu}",
+    "finding": "{gpu}: {message}",
+    "no_test": "Nessun test scelto usa la GPU: --gpu non ha effetto."
+  },
+  "uses": {
+    "heading": "Per cosa va bene questo PC",
+    "heading_n": "Per cosa va bene ogni PC",
+    "note": "Una risposta assoluta, a differenza dei punteggi: non serve un altro PC. Si basa sui pochi test indicati, quindi è una prima indicazione, non una garanzia.",
+    "sources": "Da dove vengono i limiti",
+    "evidence": "{metric}: {value} (serve {limit})",
+    "unknown": "In questa esecuzione mancano alcuni dei suoi test, oppure il PC era occupato o in standby mentre giravano.",
+    "absent": {
+      "hw_encoders": "Nessun codificatore video hardware funziona su questa GPU.",
+      "llama8b_no_memory": "Il modello 8B non entra nella memoria libera."
+    },
+    "verdict": {
+      "good": "adatto",
+      "fair": "al limite",
+      "poor": "non adatto",
+      "unknown": "non misurato"
+    },
+    "audio": {
+      "title": "Musica e audio dal vivo",
+      "good": "Registra e suona attraverso i plug-in a 128 campioni senza interruzioni.",
+      "fair": "Nessuna interruzione a 256 campioni; a 128, la misura usuale per registrare, ce ne sono.",
+      "poor": "Interruzioni anche a 256 campioni: prima di registrare, risolvi le cause elencate nel report.",
+      "source": "Adatto: nessuna interruzione a 128 campioni, il buffer che Steinberg suggerisce per registrare. Al limite: nessuna a 256, il più grande suonabile dal vivo (Lester & Boley, AES 2007). Carico: 40% di un core. Un'interfaccia audio con un driver scadente può comunque andare peggio."
+    },
+    "games": {
+      "title": "Giochi 3D recenti",
+      "good": "Almeno la potenza grafica e la velocità di memoria di una Xbox Series S: impostazioni medie a 1080p-1440p sono un'aspettativa ragionevole.",
+      "fair": "Tra una Steam Deck e una Xbox Series S: impostazioni basse o risoluzione ridotta nei giochi pesanti.",
+      "poor": "Meno potenza grafica di una Steam Deck: solo giochi vecchi o leggeri.",
+      "source": "Xbox Series S: 4 TFLOPS e 224 GB/s, di cui si assume che una copia reale raggiunga l'80% (xbox.com). Steam Deck: 1,6 TFLOPS (steamdeck.com). La potenza grezza non è un numero di fotogrammi: architetture e driver cambiano, e le impostazioni da aspettarsi sono una nostra lettura, non una misura."
+    },
+    "video": {
+      "title": "Montaggio ed esportazione video",
+      "good": "La GPU esporta riprese 4K in tempo reale o più in fretta.",
+      "fair": "L'esportazione 4K è più lenta del tempo reale, o non la fa la GPU; il 1080p è in tempo reale.",
+      "poor": "Anche esportare in 1080p richiede più tempo della durata del filmato.",
+      "source": "Tempo reale per definizione: 30 fotogrammi al secondo. Solo esportazione: la riproduzione di molte tracce ed effetti non è misurata."
+    },
+    "ai": {
+      "title": "Assistenti IA in locale",
+      "good": "Un modello di dimensione utile (8B) scrive più in fretta di quanto leggi, se entra in memoria. Stimato da un modello 1B, se qui sotto non c'è quello 8B.",
+      "fair": "Solo i modelli piccoli (1B) scrivono alla velocità di lettura.",
+      "poor": "Anche un modello piccolo scrive più lentamente di quanto leggi.",
+      "source": "Velocità di lettura: 238 parole al minuto (Brysbaert 2019) a 0,75 parole per token (OpenAI). La velocità di un modello 8B è stimata da quella del modello 1B in base alla dimensione del file (4,92 contro 0,81 GB), assumendo che il limite sia la memoria; il livello approfondito la misura."
+    },
+    "programming": {
+      "title": "Programmazione",
+      "good": "Compilare un piccolo progetto e cercare nel codice restano sotto i 10 secondi.",
+      "fair": "Alcune attese quotidiane superano i 10 secondi, abbastanza da perdere il filo.",
+      "poor": "Le attese quotidiane superano il minuto.",
+      "source": "10 secondi è l'attesa più lunga che mantiene l'attenzione su un compito (Nielsen Norman Group). Un minuto come tollerabile è una nostra assunzione. Un antivirus che controlla ogni file letto è una causa comune di ricerche lente."
+    }
+  },
+  "devices": {
+    "heading": "Cosa è stato provato",
+    "gpu": "GPU",
+    "disk": "Dischi",
+    "audio": "Interfaccia audio",
+    "extra": "{name} (fuori dai punteggi)",
+    "none": {
+      "gpu": "nessuna",
+      "disk": "nessuno",
+      "audio": "nessuna: i test audio misurano il PC in sé"
+    },
+    "how": {
+      "gpu": "--gpu \"parte del nome\", oppure --gpu all",
+      "disk": "--drive D: (la lettera di quel disco)",
+      "audio": "--audio-device \"parte del nome\""
+    },
+    "col": {
+      "kind": "Dispositivo",
+      "used": "Provato",
+      "unused": "In questo PC, non provato",
+      "how": "Come provarlo"
     }
   }
 }

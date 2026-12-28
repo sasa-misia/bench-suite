@@ -62,7 +62,8 @@ stored in `run.json`.
                    "min": …, "max": …, "p05": …, "p95": …, "series": false },
       "note": ""
     }],
-    "info": { "workload": { … }, … },   // workload parameters + facts that explain the numbers
+    "info": { "workload": { … }, … },   // workload parameters + facts that explain the numbers;
+                                        // GPU tests: "gpu_tested", "gpus_present", "other_gpus"
     "findings": [{ "id": "…", "severity": "info|warning|critical", "area": "<domain id>",
                    "message": {"key": "…", "params": {…}}, "evidence": …, "recommendation": …,
                    "source": … }],

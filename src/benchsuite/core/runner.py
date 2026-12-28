@@ -18,10 +18,11 @@ from pathlib import Path
 from typing import Any
 
 from benchsuite import __version__
-from benchsuite.core import awake, conditions, control
+from benchsuite.core import awake, conditions, control, other_gpus
 from benchsuite.core.context import Context, Options
 from benchsuite.core.fetch import FetchError, ToolStore
 from benchsuite.core.files import remove_tree
+from benchsuite.core.gpus import GpuChoice
 from benchsuite.core.i18n import FALLBACK, Lines, T, Text, UserText, render
 from benchsuite.core.model import (
     Benchmark,
@@ -133,11 +134,13 @@ class Runner:
         progress: ProgressFn,
         confirm: ConfirmFn,
         event: EventFn = lambda _kind, **_data: None,
+        gpu: GpuChoice | None = None,
     ):
         self.registry = registry
         self.paths = paths
         self.platform = platform
         self.options = options
+        self.gpu = gpu
         self.level = level
         self.label = label
         self._progress = progress
@@ -417,10 +420,13 @@ class Runner:
             downloads_approved=bench.id in self.self_download_approved,
             log=bench_log,
             progress=progress,
+            gpu=self.gpu if bench.per_gpu else None,
         )
         t0 = time.perf_counter()
         try:
             outcome = bench.run(ctx)
+            if bench.per_gpu and other_gpus.wants_all(self.options.gpu):
+                outcome = other_gpus.add_to(outcome, bench, ctx)
         except BenchSkipped as exc:
             return _result(
                 bench, Status.SKIPPED, _reason(exc), started, time.perf_counter() - t0, cond
@@ -461,12 +467,18 @@ class Runner:
             Status.OK,
             "",
             tuple(outcome.metrics),
-            outcome.info,
+            self._with_gpus(bench, outcome.info),
             tuple(outcome.findings),
             started,
             duration,
             cond,
         )
+
+    def _with_gpus(self, bench: Benchmark, info: dict[str, Any]) -> dict[str, Any]:
+        """Every GPU of the PC next to the one tested: the report says which were left out."""
+        if not bench.per_gpu or self.gpu is None:
+            return info
+        return {**info, "gpus_present": [g.name for g in self.gpu.present]}
 
     def _tidy(self, work_dir: Path, raw_dir: Path) -> None:
         """Remove a benchmark's temporary files, and its evidence folder when it is empty."""

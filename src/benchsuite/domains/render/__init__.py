@@ -13,6 +13,7 @@ BENCHMARKS = [
         min_level=Level.QUICK,
         run=video_encode.run,
         tools=(tools.FFMPEG_ID,),
+        per_gpu=True,
         est_minutes={"quick": 1.5, "standard": 4.0, "deep": 9.0},
     ),
     Benchmark(
@@ -22,6 +23,7 @@ BENCHMARKS = [
         run=blender.run,
         tools=(tools.LAUNCHER_ID,),
         self_download_mb=blender.pending_mb,
+        per_gpu=True,
         est_minutes={"quick": 4.0, "standard": 4.0, "deep": 15.0},
     ),
 ]

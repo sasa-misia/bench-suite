@@ -15,6 +15,7 @@ BENCHMARKS = [
         run=llm.run,
         tools=(tools.CPU_ID, tools.GPU_ID),
         level_tools=LEVEL_MODELS,
+        per_gpu=True,
         est_minutes={"quick": 1.5, "standard": 2.5, "deep": 12.0},
     ),
 ]

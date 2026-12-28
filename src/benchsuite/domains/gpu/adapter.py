@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from types import ModuleType
 from typing import Any
 
+from benchsuite.core.gpus import GpuChoice
 from benchsuite.core.i18n import T
 from benchsuite.core.model import BenchUnsupported
 from benchsuite.parameters.gpu import ADAPTER_TYPE_PREFERENCE, BACKEND_PREFERENCE
@@ -57,9 +58,13 @@ def _rank(info: dict[str, Any], os_name: str) -> tuple[int, int]:
 
 
 def open_gpu(
-    os_name: str, limits: dict[str, int] | None = None, features: tuple[str, ...] = ()
+    os_name: str,
+    limits: dict[str, int] | None = None,
+    features: tuple[str, ...] = (),
+    choice: GpuChoice | None = None,
 ) -> Gpu:
-    """Best hardware adapter (discrete first, then the OS's game API) and a device on it.
+    """The chosen GPU (without a choice, a discrete one first) through the OS's game API, and a
+    device on it.
     `limits` asks for larger buffer limits, capped at what the adapter supports; `features`
     are requested only when the adapter has them (`info["features_granted"]` says which)."""
     wgpu = load_wgpu()
@@ -68,13 +73,19 @@ def open_gpu(
     ]
     if not adapters:
         raise BenchUnsupported(T("gpu.adapter.unsupported.no_gpu"))
+    listed = [_describe(a) for a in adapters]
+    if choice is not None:
+        adapters = [a for a in adapters if choice.main.is_adapter(a.info)]
+        if not adapters:
+            raise BenchUnsupported(T("gpus.not_seen", gpu=choice.main.name))
     chosen = min(adapters, key=lambda a: _rank(a.info, os_name))
     required = {k: min(v, chosen.limits[k]) for k, v in (limits or {}).items()}
     granted = [f for f in features if f in chosen.features]
     device = chosen.request_device_sync(required_limits=required, required_features=granted)
     info = {
         "adapter": _describe(chosen),
-        "all_adapters": [_describe(a) for a in adapters],
+        "gpu_tested": choice.main.name if choice else chosen.info.get("device"),
+        "all_adapters": listed,
         "wgpu_version": getattr(wgpu, "__version__", "?"),
         "limits_granted": {k: device.limits[k] for k in required},
         "features_granted": granted,

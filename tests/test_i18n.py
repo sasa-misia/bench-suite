@@ -50,6 +50,8 @@ DYNAMIC_PREFIXES = (
     "compare.verdict.",
     "compare.from_zero.",  # report tables
     "pc.col.",  # PC table of the reports (report/pcs.py markdown)
+    "uses.",  # verdicts per use (report/uses.py, parameters/uses.py)
+    "devices.",  # tested devices (report/devices.py)
     "fix.",  # resolution guides (report/guides.py)
     "system.setting.",  # names of Windows settings (domains/system/settings.py)
     "system.finding.",  # domains/system/health.py finding()

@@ -45,6 +45,20 @@ M = macOS; "all" = portable.
 | `network.latency` | Q | all | calls, gaming | RTT, jitter, loss to router and Internet, DNS |
 | `network.throughput` | Q | all | downloads, streaming, bufferbloat | down/up Mbit/s, latency under load |
 
+## Which device is tested
+
+| Device | By default | Choose another | In the report |
+| --- | --- | --- | --- |
+| GPU | one, the same in every test: a discrete one if there is one, else the first listed | `--gpu "part of the name"`; `--gpu all` also measures the others, out of the scores | "What was tested" lists the GPUs left out |
+| Disk | the system disk | `--drive D,E` | the disks left out |
+| Audio interface | none: `audio.dsp_rt` measures the PC | `--audio-device "part of the name"` | the interfaces left out |
+| Network | the active connection | — | — |
+
+Hardware video encoders are opened by maker (NVENC, AMF, QSV): with two GPUs of the same maker
+ffmpeg picks one, the result says so, and a GPU that is not the main one has no video numbers. Two identical cards
+cannot be told apart. The choice was tested with lists of several GPUs, not yet on a PC that has
+them.
+
 ## Corrections to common assumptions
 
 - **A single score says little.** Each domain stands for a different use; the report keeps

@@ -12,6 +12,7 @@ BENCHMARKS = [
         domain="gpu",
         min_level=Level.QUICK,
         run=compute.run,
+        per_gpu=True,
         est_minutes={"quick": 0.3, "standard": 0.5, "deep": 1.0},
     ),
     Benchmark(
@@ -19,6 +20,7 @@ BENCHMARKS = [
         domain="gpu",
         min_level=Level.QUICK,
         run=raster.run,
+        per_gpu=True,
         est_minutes={"quick": 0.3, "standard": 2.5, "deep": 5.0},
     ),
     Benchmark(
@@ -26,6 +28,7 @@ BENCHMARKS = [
         domain="gpu",
         min_level=Level.DEEP,
         run=sustained.run,
+        per_gpu=True,
         est_minutes={"quick": 3.0, "standard": 4.0, "deep": 6.0},
     ),
     Benchmark(

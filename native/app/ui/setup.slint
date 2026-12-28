@@ -5,7 +5,7 @@ import { Theme, Tr, Words, Muted, Heading, Card, Action, Tick } from "theme.slin
 export struct LevelItem { id: string, title: string, about: string, minutes: string }
 export struct ModuleItem { id: string, title: string, count: string, state: int }
 export struct TestItem { id: string, title: string, about: string, note: string, checked: bool, enabled: bool }
-export struct DriveItem { path: string, checked: bool }
+export struct ChipItem { value: string, text: string, checked: bool }
 
 export global Setup {
     in property <[LevelItem]> levels;
@@ -15,7 +15,8 @@ export global Setup {
     in property <string> shown-title;
     in property <string> shown-about;
     in property <[TestItem]> tests;
-    in property <[DriveItem]> drives;
+    in property <[ChipItem]> drives;
+    in property <[ChipItem]> gpus;  // empty: nothing to choose
     in property <string> summary;
     in property <string> warning;
     in property <bool> can-start;
@@ -31,6 +32,7 @@ export global Setup {
     callback toggle-module(string);
     callback toggle-test(string);
     callback toggle-drive(string);
+    callback pick-gpu(string);
     callback select-all(bool);
     callback options-changed();
     callback start();
@@ -162,6 +164,25 @@ component Switch inherits Rectangle {
     }
 }
 
+component Chip inherits Rectangle {
+    in property <ChipItem> item;
+    callback clicked <=> touch.clicked;
+    min-width: 72px; height: 34px; border-radius: 8px;
+    border-width: 1px;
+    border-color: item.checked ? Theme.accent : Theme.line;
+    background: item.checked ? Theme.tint : Theme.card;
+    accessible-role: checkbox;
+    accessible-label: item.text;
+    accessible-checkable: true;
+    accessible-checked: item.checked;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: 12px; padding-right: 12px;
+        Words { text: item.text; font-weight: item.checked ? 600 : 400; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    touch := TouchArea { mouse-cursor: pointer; }
+}
+
 component OptionsPanel inherits VerticalLayout {
     spacing: 18px;
     padding: 10px;
@@ -172,20 +193,15 @@ component OptionsPanel inherits VerticalLayout {
         HorizontalLayout {
             spacing: 8px;
             alignment: start;
-            for d in Setup.drives: Rectangle {
-                width: 72px; height: 34px; border-radius: 8px;
-                border-width: 1px;
-                border-color: d.checked ? Theme.accent : Theme.line;
-                background: d.checked ? Theme.tint : Theme.card;
-                accessible-role: checkbox;
-                accessible-label: d.path;
-                accessible-checked: d.checked;
-                accessible-action-default => { Setup.toggle-drive(d.path); }
-                Words { text: d.path; font-weight: d.checked ? 600 : 400; }
-                TouchArea { mouse-cursor: pointer; clicked => { Setup.toggle-drive(d.path); } }
-            }
+            for d in Setup.drives: Chip { item: d; clicked => { Setup.toggle-drive(d.value); } }
         }
         Muted { text: Tr.t("app.option.drives_about", Tr.lang); wrap: word-wrap; }
+    }
+    if Setup.gpus.length > 0: VerticalLayout {
+        spacing: 6px;
+        Words { text: Tr.t("app.option.gpu", Tr.lang); font-weight: 600; }
+        for g in Setup.gpus: Chip { item: g; accessible-role: radio-button; clicked => { Setup.pick-gpu(g.value); } }
+        Muted { text: Tr.t("app.option.gpu_about", Tr.lang); wrap: word-wrap; }
     }
     Field {
         title: Tr.t("app.option.audio_device", Tr.lang);

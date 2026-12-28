@@ -105,6 +105,11 @@ dl.hw dt { color: var(--mut); } dl.hw dd { margin: 0; }
 .pc-problems { border-top: 1px solid var(--line); padding-top: 8px; font-size: .9rem; }
 ul.top { list-style: none; padding: 0; margin: 6px 0 0; } ul.top .sev { margin-right: 4px; }
 
+/* uses: one card per use */
+.uses { display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr)); }
+.use h3 { margin-bottom: 8px; } .use p { margin: 8px 0 0; }
+
 /* scores: one ranking of the overall score, then modules as tinted numbers */
 .ranking { display: grid; gap: 10px; margin-bottom: 12px; }
 .rank-row { display: grid; grid-template-columns: minmax(180px, 260px) 1fr 70px; gap: 14px;

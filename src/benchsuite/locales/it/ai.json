@@ -35,7 +35,8 @@
     "llm": {
       "note": {
         "not_installed": "{model}: non installato",
-        "ram_short": "{model}: RAM libera {free_mb:,.0f} MB < {need_mb:,.0f} MB"
+        "ram_short": "{model}: RAM libera {free_mb:,.0f} MB < {need_mb:,.0f} MB",
+        "vram_short": "{model}: memoria GPU libera {free_mb:,.0f} MB < {need_mb:,.0f} MB"
       },
       "progress": {
         "cpu": "{model}: CPU, {threads} thread",

@@ -11,3 +11,4 @@ old one "Superseded by NNNN".
 | [0004](0004-relative-scores.md) | Scores relative to a reference run, geometric means, no absolute scale | Proposed |
 | [0005](0005-optimisation-module.md) | A module that changes settings, one consent per change | Accepted |
 | [0006](0006-desktop-app.md) | Desktop app: a thin Rust + Slint window over the command line | Accepted |
+| [0007](0007-verdict-per-use.md) | A verdict per use, with limits from published sources | Proposed |
