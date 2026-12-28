@@ -49,12 +49,12 @@ def test_questions_are_answered_by_the_app(
     app = App()
     out = cli_output.JsonLines(app)
     app.lines.put("yes\n")
-    assert out.confirm("Scaricare 2 GB? è grande") is True
+    assert out.confirm("Download 2 GB? “naïve” café") is True
     app.lines.put("no\n")
     assert out.confirm("again?") is False
     assert _events(capsys.readouterr().out)[0] == {
         "event": "ask",
-        "text": "Scaricare 2 GB? è grande",
+        "text": "Download 2 GB? “naïve” café",
     }
     assert stops.empty()
     app.lines.put(None)

@@ -24,7 +24,7 @@ def run(ctx: Context) -> Outcome:
     size = ctx.param(ZLIB_INPUT_MB)                  # per-level value from parameters/<domain>.py
     samples = ctx.repeat(lambda: one_pass(size), runs=ctx.param(RUNS), warmup=1)
     return Outcome(
-        metrics=[Metric.of("zlib_1t", "Compressione zlib, 1 thread", "MB/s", Better.HIGHER, samples)],
+        metrics=[Metric.of("zlib_1t", T("cpu.zlib.metric.one_thread"), "MB/s", Better.HIGHER, samples)],
         info={"input_mb": size},                     # facts that explain the numbers
         findings=[...],                              # objective problems, with a recommendation
     )

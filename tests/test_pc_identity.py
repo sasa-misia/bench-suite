@@ -94,12 +94,12 @@ def test_other_pcs_once_each_whatever_their_folders(tmp_path: Path) -> None:
 
 def test_runs_with_the_same_label_are_named_apart(tmp_path: Path) -> None:
     paths = BenchPaths(tmp_path)
-    ref = _record(paths, "a", "Studio", "riferimento")
+    ref = _record(paths, "a", "Studio", "baseline")
     beelink = _record(paths, "b", "MINI-PC", "before")
     xiaomi = _record(paths, "c", "LAPTOP-B", "before")
     names = run_names([ref, beelink, xiaomi])
     assert len(set(names)) == 3 and "MINI-PC" in names[1]
-    assert run_names([ref, beelink]) == ["riferimento", "before"]
+    assert run_names([ref, beelink]) == ["baseline", "before"]
     later = dataclasses.replace(
         beelink, meta=dataclasses.replace(beelink.meta, run_id="2026-01-02_0_quick_before")
     )

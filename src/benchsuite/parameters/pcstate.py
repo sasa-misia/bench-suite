@@ -308,7 +308,7 @@ DEPENDENCY_PUBLISHER_PATTERNS = (
 # --- Windows format constants (definitions, not tunables) ---------------------------------
 
 # Cloud placeholder attributes (Microsoft Learn: "File Attribute Constants"): the data is not
-# on the local disk, so the file takes no local space (OneDrive "solo online").
+# on the local disk, so the file takes no local space (OneDrive "online-only").
 FILE_ATTRIBUTE_RECALL_ON_OPEN = 0x40000
 FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS = 0x400000
 

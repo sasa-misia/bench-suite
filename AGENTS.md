@@ -83,10 +83,11 @@ piped output. `agents <cmd>` means `.bench\venv\Scripts\python scripts/agents.py
 
 ## Engineering conventions
 
-- Code, ids, comments, agent docs: English only, with **no user-facing sentence in code**: user
+- The repository is in English only: code, ids, comments, every document (README included),
+  commits, pull requests and releases. **No user-facing sentence in code**: user
   text is `T("key", **params)` with catalogs in `src/benchsuite/locales/<lang>/` (English and
   Italian today; the UI follows `--lang`, `bench config lang`, else the system language).
-  `tests/test_i18n.py` guards it ([i18n](docs/i18n.md)). README: Italian.
+  `tests/test_i18n.py` guards the files ([i18n](docs/i18n.md)).
 - Every source file starts with one sentence saying what it is for (feeds the code map).
 - A benchmark id is `<domain>.<name>`; metric keys are stable `snake_case` — renaming one breaks
   comparisons with older runs (treat it as a format change: [results format](docs/results-format.md)).

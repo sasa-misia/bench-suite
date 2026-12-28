@@ -23,7 +23,7 @@ and shows the progress, in C++, Rust or other, packed in one exe if feasible.
 
 A second language to maintain, limited to choices and drawing. Windows only for now (the source is
 portable, the build script is not). Slint is used under its royalty-free licence, which asks for
-the "Made with Slint" badge: it is in the page "Informazioni". The exe is not signed: SmartScreen
+the "Made with Slint" badge: it is in the page "About". The exe is not signed: SmartScreen
 or an antivirus may warn.
 
 Left to the terminal on purpose, being rare: `fetch` (download everything in advance), `clean

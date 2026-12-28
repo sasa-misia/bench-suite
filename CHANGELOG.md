@@ -3,6 +3,12 @@
 User-visible changes, newest first. One line per change, with its PR/MR. Internal refactors and
 changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) need no entry.
 
+## Unreleased
+
+- README, quick guide and glossary are in English. The app, the terminal and the reports stay in
+  English and Italian.
+- Windows: an unreadable program version was reported with an Italian word whatever the language.
+
 ## 0.4.2 — 2026-12-26
 
 - The desktop app no longer contains the folder names of the PC that built it.

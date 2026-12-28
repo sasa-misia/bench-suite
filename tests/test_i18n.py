@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ast
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -61,10 +62,22 @@ DYNAMIC_PREFIXES = (
 )
 
 ITALIAN_ACCENTS = re.compile(r"[àèéìíòóùú]")
+# The only tracked files that may hold Italian, each for its reason. A line of a test that
+# names the language ("it") may too: it checks an Italian text.
+ITALIAN_ALLOWED = (
+    "src/benchsuite/locales/it/",
+    "tests/domains/samples/",  # recorded outputs, some from an Italian Windows
+    "native/app/licenses/",  # licence texts and authors' names
+    "tests/test_i18n.py",  # this list
+)
+# Words English does not have, and final accents: a name such as "José" is not Italian text.
 ITALIAN_WORDS = re.compile(
-    r"\b(della|delle|degli|nella|nelle|sono|questo|questa|perché|anche|oppure|cartella|"
-    r"eseguire|nessun[ao]?|disponibil[ei]|attenzione|scaricare|scaricati|misurare|"
-    r"riavvio|avvio|spazio|programmi|dispositivo|velocità|prestazioni|consigliat[oa])\b",
+    r"[a-z][àèìòù]\b|\b(è|perché|poiché|della|delle|degli|dello|nella|nelle|dalla|alla|sono|viene|"
+    r"questo|questa|anche|oppure|senza|quando|ogni|tutti|tutte|dopo|prima di|non è|il|gli|"
+    r"cartella|gioco|risultati|riferimento|livello|scheda|modifica|misura|misurare|eseguire|"
+    r"chiudere|scaricare|scaricati|nessun[ao]?|disponibil[ei]|attenzione|avvio|riavvio|spazio|"
+    r"programmi|dispositivo|prestazioni|consigliat[oa]|punteggio|copertura|versione|condizioni|"
+    r"osservazioni|problemi|sistemare|dispersione|compressione|registro|informazioni)\b",
     re.IGNORECASE,
 )
 
@@ -166,6 +179,31 @@ def _string_literals(path: Path) -> list[tuple[int, str]]:
         for n in ast.walk(tree)
         if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docstrings
     ]
+
+
+def test_the_repository_is_in_english() -> None:
+    root = SRC.parent.parent
+    listed = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True, check=True)
+    hits = []
+    for name in listed.stdout.decode("utf-8").split("\0"):
+        path = root / name
+        if not name or name.startswith(ITALIAN_ALLOWED) or not path.is_file():
+            continue
+        content = path.read_bytes()
+        if b"\0" in content:  # an image
+            continue
+        for number, line in enumerate(content.decode("utf-8").splitlines(), 1):
+            checks_italian = name.startswith("tests/") and '"it"' in line
+            if ITALIAN_WORDS.search(line) and not checks_italian:
+                hits.append(f"{name}:{number}: {line.strip()[:80]}")
+    assert not hits, "Italian text in the repository:\n" + "\n".join(hits[:40])
+
+
+@pytest.mark.parametrize(
+    "text", ["# perché non funziona", "# chiudere il file", "Scaricare 2 GB", "il valore letto"]
+)
+def test_the_guard_sees_common_italian(text: str) -> None:
+    assert ITALIAN_WORDS.search(text)
 
 
 def test_no_italian_text_in_code() -> None:

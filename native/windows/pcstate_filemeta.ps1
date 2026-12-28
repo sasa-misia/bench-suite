@@ -20,7 +20,7 @@ foreach ($line in (Get-Content -LiteralPath $ListFile -Encoding UTF8)) {
             $vi = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($path)
             if ($vi.CompanyName) { $company = $vi.CompanyName.Trim() }
             if ($vi.ProductName) { $product = $vi.ProductName.Trim() }
-        } catch { $errors.Add("versione ${path}: $($_.Exception.Message)") }
+        } catch { $errors.Add("version ${path}: $($_.Exception.Message)") }
     }
     $files.Add([ordered]@{ path = $path; exists = $exists; company = $company; product = $product })
 }
