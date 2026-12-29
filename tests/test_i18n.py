@@ -45,6 +45,7 @@ DYNAMIC_PREFIXES = (
     "field.",  # info field / column labels (report/blocks.py label)
     "cli.help.",  # argparse help (cli.py _h)
     "cli.examples.",  # examples in each command's --help (cli.py _parser)
+    "cli.devices.",  # sections and kinds of drive (device_list.py lines)
     "report.col.",
     "compare.col.",
     "compare.verdict.",

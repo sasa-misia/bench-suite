@@ -3,6 +3,7 @@
 
 mod choice;
 mod controller;
+mod devices;
 mod engine;
 mod project;
 mod runs;

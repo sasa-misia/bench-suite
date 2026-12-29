@@ -18,12 +18,14 @@ from pathlib import Path
 
 from benchsuite.parameters.core import (
     DRIVE_QUERY_TIMEOUT_S,
+    WINDOWS_ANSWER_BYTES,
     WINDOWS_BUS_TYPE_OFFSET,
-    WINDOWS_DESCRIPTOR_BYTES,
     WINDOWS_DRIVE_TYPES_EXTERNAL,
     WINDOWS_EXTERNAL_BUS_TYPES,
     WINDOWS_IOCTL_STORAGE_QUERY_PROPERTY,
     WINDOWS_OPEN_EXISTING,
+    WINDOWS_PATH_CHARS,
+    WINDOWS_PRODUCT_ID_OFFSET,
 )
 
 
@@ -51,36 +53,80 @@ def drive_kind(path: Path) -> DriveKind:
 def _windows(path: Path) -> DriveKind:
     if sys.platform != "win32":
         return DriveKind.UNKNOWN
-    drive = path.drive
-    if drive.startswith("\\\\"):  # UNC: a network share
+    root, device = windows_volume(path)
+    if is_share(root):
         return DriveKind.EXTERNAL
+    if ctypes.WinDLL("kernel32").GetDriveTypeW(root) in WINDOWS_DRIVE_TYPES_EXTERNAL:
+        return DriveKind.EXTERNAL
+    return bus_kind(device_descriptor(device))
+
+
+def is_share(root: str) -> bool:
+    r"""\\server\share, and not a volume by its own name (\\?\Volume{…}, seen in resolved paths)."""
+    return root.startswith("\\\\") and not root.startswith("\\\\?\\")
+
+
+def windows_volume(path: Path) -> tuple[str, str]:
+    """Where the volume of a path starts and the name to ask it questions by; "" when it has none.
+    Not the letter of the path: a volume can be mounted in a folder of another one."""
+    if sys.platform != "win32":
+        return "", ""
+    kernel = ctypes.WinDLL("kernel32")
+    text = ctypes.create_unicode_buffer(WINDOWS_PATH_CHARS)
+    root = text.value if kernel.GetVolumePathNameW(str(path), text, len(text)) else path.anchor
+    if is_share(root) or not root:
+        return root, ""
+    letter = Path(root).drive
+    if len(root) <= len("C:\\") and letter:
+        return root, f"\\\\.\\{letter}"
+    if not kernel.GetVolumeNameForVolumeMountPointW(root, text, len(text)):
+        return root, ""
+    return root, text.value.rstrip("\\")
+
+
+def ask_volume(device: str, question: int, query: bytes = b"") -> tuple[bytes | None, int]:
+    """Send a control code to a volume (the name `windows_volume` gives): its answer and 0, or None
+    and the error."""
+    if sys.platform != "win32" or not device:
+        return None, 0
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    if kernel.GetDriveTypeW(drive + "\\") in WINDOWS_DRIVE_TYPES_EXTERNAL:
-        return DriveKind.EXTERNAL
     kernel.CreateFileW.restype = ctypes.c_void_p
     share_read_write = 1 | 2
-    handle = kernel.CreateFileW(
-        f"\\\\.\\{drive}", 0, share_read_write, None, WINDOWS_OPEN_EXISTING, 0, None
-    )
+    handle = kernel.CreateFileW(device, 0, share_read_write, None, WINDOWS_OPEN_EXISTING, 0, None)
     if handle is None or handle == ctypes.c_void_p(-1).value:
-        return DriveKind.UNKNOWN
+        return None, ctypes.get_last_error()
     try:
-        query = struct.pack("<III", 0, 0, 0)  # StorageDeviceProperty, PropertyStandardQuery
-        buffer = ctypes.create_string_buffer(WINDOWS_DESCRIPTOR_BYTES)
+        buffer = ctypes.create_string_buffer(WINDOWS_ANSWER_BYTES)
         returned = ctypes.c_ulong(0)
         ok = kernel.DeviceIoControl(
             ctypes.c_void_p(handle),
-            WINDOWS_IOCTL_STORAGE_QUERY_PROPERTY,
-            query,
+            question,
+            query or None,
             len(query),
             buffer,
             len(buffer),
             ctypes.byref(returned),
             None,
         )
+        error = ctypes.get_last_error()
     finally:
         kernel.CloseHandle(ctypes.c_void_p(handle))
-    return bus_kind(buffer.raw[: returned.value]) if ok else DriveKind.UNKNOWN
+    return (buffer.raw[: returned.value], 0) if ok else (None, error)
+
+
+def device_descriptor(device: str) -> bytes:
+    """STORAGE_DEVICE_DESCRIPTOR of the disk of a Windows volume; empty when it is not given."""
+    query = struct.pack("<III", 0, 0, 0)  # StorageDeviceProperty, PropertyStandardQuery
+    return ask_volume(device, WINDOWS_IOCTL_STORAGE_QUERY_PROPERTY, query)[0] or b""
+
+
+def descriptor_model(descriptor: bytes) -> str:
+    """Model of the disk (ProductId of a STORAGE_DEVICE_DESCRIPTOR); "" when it is not there."""
+    if len(descriptor) < WINDOWS_PRODUCT_ID_OFFSET + struct.calcsize("<I"):
+        return ""
+    (start,) = struct.unpack_from("<I", descriptor, WINDOWS_PRODUCT_ID_OFFSET)
+    text = descriptor[start:].split(b"\0", 1)[0] if start else b""
+    return text.decode("ascii", errors="replace").strip()
 
 
 def bus_kind(descriptor: bytes) -> DriveKind:

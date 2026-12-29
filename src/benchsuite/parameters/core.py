@@ -55,11 +55,28 @@ PREFLIGHT_KNOWN_HOGS = {
 # Windows drive queries (core/drives.py). Source: winioctl.h / fileapi.h, Microsoft Learn.
 WINDOWS_IOCTL_STORAGE_QUERY_PROPERTY = 0x2D1400
 WINDOWS_OPEN_EXISTING = 3  # CreateFile: OPEN_EXISTING
-WINDOWS_DESCRIPTOR_BYTES = 1024  # STORAGE_DEVICE_DESCRIPTOR plus its strings
+WINDOWS_ANSWER_BYTES = 1024  # STORAGE_DEVICE_DESCRIPTOR plus its strings, or 42 disk extents
 WINDOWS_BUS_TYPE_OFFSET = 28  # of BusType in STORAGE_DEVICE_DESCRIPTOR
+WINDOWS_PRODUCT_ID_OFFSET = 16  # of ProductIdOffset in STORAGE_DEVICE_DESCRIPTOR
+WINDOWS_DRIVE_REMOTE = 4
 WINDOWS_DRIVE_TYPES_EXTERNAL = (2, 4)  # DRIVE_REMOVABLE, DRIVE_REMOTE
 WINDOWS_EXTERNAL_BUS_TYPES = (4, 7, 9, 12)  # 1394, USB, iSCSI, SD (eMMC, 13, is internal)
 DRIVE_QUERY_TIMEOUT_S = 20.0
+
+# What is behind a volume (core/volumes.py). Source: winioctl.h (VOLUME_DISK_EXTENTS, DISK_EXTENT:
+# disk number, padding, starting offset, length) and winerror.h, Microsoft Learn. Answers recorded
+# 2026-12-29 on Windows 11: Google Drive gives one extent of length 0, pCloud error 1.
+WINDOWS_IOCTL_VOLUME_DISK_EXTENTS = 0x560000
+WINDOWS_EXTENTS_OFFSET = 8  # of the first DISK_EXTENT
+WINDOWS_EXTENT_FORMAT = "<I4xqq"
+WINDOWS_LABEL_CHARS = 261  # MAX_PATH + 1: the most GetVolumeInformationW writes (Microsoft docs)
+WINDOWS_PATH_CHARS = 32768  # the longest path of Windows (Microsoft docs, "Maximum Path Length")
+WINDOWS_ERROR_INVALID_FUNCTION = 1
+WINDOWS_ERROR_MORE_DATA = 234
+# Names of file systems in /proc/mounts and `mount`. Sources: nfs(5), mount.cifs(8), sshfs(1),
+# mount_smbfs(8), mount_webdav(8) of macOS; rclone.org, "rclone mount".
+NETWORK_FILE_SYSTEMS = ("nfs", "nfs4", "cifs", "smb3", "fuse.sshfs", "smbfs", "webdav")
+NO_DISK_FILE_SYSTEMS = ("fuse.rclone",)
 
 # Free space that staging a tool on the internal disk must leave. Maintainer decision
 # 2026-12-13: enough for Windows to keep working (updates, page file growth).

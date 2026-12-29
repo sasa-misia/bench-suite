@@ -82,3 +82,13 @@ fn a_state_of_the_pc_that_cannot_be_read_is_said() {
     assert_eq!(shell.get_pc_title(), Texts::new("en").get("app.pc.unknown").as_str());
     assert!(shell.get_pc_about().contains("no answer"));
 }
+
+#[test]
+fn the_devices_found_follow_the_language() {
+    let (app, mut c) = window();
+    c.devices = Some(Devices::failed("driver lost"));
+    c.use_catalog(&app, Catalog { lang: "it".into(), ..Catalog::default() });
+    let setup = Setup::get(&app);
+    let italian = Texts::new("it").with("app.option.unreadable", &[("error", "driver lost")]);
+    assert!(!setup.get_looking() && setup.get_audio_note() == italian.as_str());
+}

@@ -5,10 +5,8 @@ from __future__ import annotations
 
 from typing import Any
 
-import psutil
-
 from benchsuite import __version__
-from benchsuite.core import gpus, i18n, preflight, results
+from benchsuite.core import i18n, preflight, results, volumes
 from benchsuite.core.fetch import ToolStore
 from benchsuite.core.i18n import T, UserText, render
 from benchsuite.core.model import Benchmark, Level, Status, UsageError
@@ -27,8 +25,8 @@ def catalog(reg: Registry, info: PlatformInfo, paths: BenchPaths) -> dict[str, A
         "host": info.hostname,
         "os": info.os,
         "admin": info.is_admin,
-        "drives": _drives(),
-        "gpus": _gpus(),
+        # For the app 0.4.2, which stops without it; the newer ones read `devices --json`.
+        "drives": volumes.writable_paths(),
         "levels": [{"id": lv.value, "title": render(T(f"level.{lv.value}"))} for lv in Level],
         # MB still to download, by tool: tests share tools, so the app adds each one once.
         "downloads": {p.tool.id: p.asset.size_mb for p in store.pending(set(reg.tools))},
@@ -53,20 +51,6 @@ def pc_state(pre: preflight.Preflight) -> dict[str, Any]:
     """How ready the PC is right now. Apart from the catalog: it takes seconds."""
     keys = ("level", "ram_available_gb", "ram_total_gb", "cpu_pct", "on_battery")
     return {key: getattr(pre, key) for key in keys}
-
-
-def _drives() -> list[str]:
-    """Mounted disks the storage tests can be pointed at (optical and read-only ones left out)."""
-    found = psutil.disk_partitions(all=False)
-    return [p.mountpoint for p in found if p.fstype and "ro" not in p.opts.split(",")]
-
-
-def _gpus() -> list[str] | None:
-    """The main GPU first; None when they cannot be listed."""
-    try:
-        return [g.name for g in gpus.present()]
-    except (ImportError, OSError, RuntimeError):
-        return None
 
 
 def _test(bench: Benchmark, info: PlatformInfo, paths: BenchPaths) -> dict[str, Any]:

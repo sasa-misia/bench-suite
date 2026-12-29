@@ -117,6 +117,8 @@ def test_devices_left_out_are_listed() -> None:
                 {"model": "Big HDD"},
                 {"model": "Msft", "bus": "File Backed Virtual"},
             ],
+            # A cloud drive is a volume without a disk: it is not a disk left out.
+            "volumes": [{"drive": "C"}, {"drive": "G", "label": "Google Drive", "type": "Fixed"}],
             "audio_devices": [{"name": "Realtek(R) Audio"}],
         },
     )
@@ -143,6 +145,6 @@ def test_devices_left_out_are_listed() -> None:
     assert found["gpu"].unused == ("Intel(R) UHD Graphics",)
     assert (found["disk"].used, found["disk"].unused) == (("Fast SSD",), ("Big HDD",))
     assert found["audio"].used == () and found["audio"].unused == ("Realtek(R) Audio",)
-    assert "Big HDD" in devices.section(record)
+    assert "Big HDD" in devices.section(record) and "Google" not in devices.section(record)
     only_scan = dataclasses.replace(record, results=(inventory,))
     assert devices.section(only_scan) == "" and devices.markdown(only_scan) == []

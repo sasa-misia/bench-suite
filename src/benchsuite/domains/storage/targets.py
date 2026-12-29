@@ -17,8 +17,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypeVar
 
-import psutil
-
 from benchsuite.core import proc
 from benchsuite.core.context import Context
 from benchsuite.core.files import remove_tree
@@ -26,6 +24,7 @@ from benchsuite.core.footprint import outside_folder
 from benchsuite.core.i18n import T, Text, UserText
 from benchsuite.core.model import BenchSkipped
 from benchsuite.core.paths import OUTSIDE_PREFIX, safe_name
+from benchsuite.core.volumes import Backing, backing, file_system, volume_name
 from benchsuite.parameters.storage import (
     FREE_MARGIN_BYTES,
     FREE_MARGIN_PCT,
@@ -138,23 +137,22 @@ def require_space(target: Target, needed_bytes: int) -> Space:
     return sp
 
 
-def file_system(folder: Path) -> str | None:
-    """Type of the file system a folder is on ("ext4", "tmpfs"); None when it is not listed."""
-    here = folder.resolve()
-    mounts = [
-        p
-        for p in psutil.disk_partitions(all=True)
-        if here.is_relative_to(p.mountpoint) and p.fstype
-    ]
-    best = max(mounts, key=lambda p: len(p.mountpoint), default=None)
-    return best.fstype if best is not None else None
-
-
-def require_disk(target: Target) -> None:
-    """Refuse a folder in memory (/tmp on many Linux systems): it would measure the RAM."""
+def require_disk(ctx: Context, target: Target) -> None:
+    """Refuse what is not a disk of the PC: a folder in memory (/tmp on many Linux systems) would
+    measure the RAM; a cloud drive its cache or the network, and it would upload the test files."""
     kind = file_system(target.base)
     if kind in MEMORY_FILE_SYSTEMS:
         raise BenchSkipped(T("storage.target.skip.in_memory", target=target.label, kind=kind))
+    behind = backing(target.base)
+    # Maybe a cloud drive, but a real disk must not be refused. Outside Windows only FUSE can hide
+    # a cloud, and "unknown" is the normal answer for an encrypted or LVM system disk.
+    may_be_cloud = ctx.platform.os == "windows" or kind is None or "fuse" in kind
+    if behind is Backing.UNKNOWN and may_be_cloud:
+        ctx.progress(T("storage.target.progress.unknown_backing", target=target.label))
+    if behind is Backing.NO_DISK:
+        name = volume_name(target.base)
+        shown = f"{target.label} ({name})" if name else target.label
+        raise BenchSkipped(T("storage.target.skip.no_disk", target=shown))
 
 
 @contextmanager
@@ -230,7 +228,7 @@ def run_each(ctx: Context, measure: Callable[[Target], R]) -> tuple[list[R], lis
     skipped: list[UserText] = []
     for target in resolve(ctx):
         try:
-            require_disk(target)
+            require_disk(ctx, target)
             done.append(measure(target))
         except BenchSkipped as exc:
             reason = skip_reason(exc)

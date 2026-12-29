@@ -15,7 +15,9 @@ import pytest
 
 from benchsuite.core import footprint
 from benchsuite.core.drives import DriveKind, bus_kind, drive_kind, sysfs_kind
+from benchsuite.core.i18n import render
 from benchsuite.core.paths import OUTSIDE_PREFIX, BenchPaths
+from benchsuite.core.volumes import Backing
 from benchsuite.domains.pcstate.common import expand
 
 DEAD_PID = 2**22 + 1  # above the PID range of every supported system
@@ -26,6 +28,7 @@ def paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> BenchPaths:
     internal = tmp_path / "internal"
     internal.mkdir()
     monkeypatch.setattr(footprint, "user_temp_base", lambda: internal)
+    monkeypatch.setattr(footprint, "backing", lambda _p: Backing.DISK)
     return BenchPaths(tmp_path / "stick" / ".bench")
 
 
@@ -212,6 +215,25 @@ def test_bus_type_of_a_windows_disk() -> None:
     assert bus_kind(descriptor(17)) is DriveKind.INTERNAL  # NVMe
     assert bus_kind(descriptor(0)) is DriveKind.UNKNOWN
     assert bus_kind(b"") is DriveKind.UNKNOWN
+
+
+def test_a_cloud_drive_is_told_and_keeps_no_temporary_files(
+    paths: BenchPaths, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    cloud = tmp_path / "stick"
+    monkeypatch.setattr(footprint, "drive_kind", lambda _p: DriveKind.UNKNOWN)
+    monkeypatch.setattr(
+        footprint,
+        "backing",
+        lambda p: Backing.NO_DISK if p.is_relative_to(cloud) else Backing.DISK,
+    )
+    location = footprint.locate(paths)
+    assert location.relocated and location.temp.is_relative_to(tmp_path / "internal")
+    assert str(paths.root) in render(footprint.notice(location)[0])
+    assert str(location.temp) in render(footprint.notice(location)[1])
+    chosen = footprint.locate(paths, str(cloud / "temp"))
+    assert len(footprint.notice(chosen)) == 2
+    assert "no_disk" not in location.as_dict()  # the results format does not change
 
 
 def test_linux_block_devices() -> None:

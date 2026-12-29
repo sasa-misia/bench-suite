@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import dataclasses
 import sys
 from pathlib import Path
 
 import pytest
 
+from benchsuite.core import volumes
 from benchsuite.core.context import Options
 from benchsuite.core.model import BenchSkipped, Better, Level, Metric, Severity
 from benchsuite.domains.storage import diskspd, sequential, small_files, sustained, targets
@@ -138,6 +140,38 @@ def test_require_space_skips_when_too_big(tmp_path: Path) -> None:
     target = targets.resolve(ctx)[0]
     with pytest.raises(BenchSkipped):
         targets.require_space(target, 10**18)
+
+
+@pytest.mark.parametrize(
+    ("system", "kind", "warned"),
+    [("windows", "NTFS", True), ("linux", "fuse.other", True), ("linux", "ext4", False)],
+)
+def test_a_drive_that_may_be_a_cloud_is_measured_and_said(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, system: str, kind: str, warned: bool
+) -> None:
+    monkeypatch.setattr(targets, "backing", lambda _p: volumes.Backing.UNKNOWN)
+    monkeypatch.setattr(targets, "file_system", lambda _p: kind)
+    said: list[object] = []
+    ctx = make_context(tmp_path)
+    ctx = dataclasses.replace(
+        ctx,
+        platform=dataclasses.replace(ctx.platform, os=system),
+        progress=lambda text: said.append(getattr(text, "key", text)),
+    )
+    targets.require_disk(ctx, targets.resolve(ctx)[0])
+    assert said == (["storage.target.progress.unknown_backing"] if warned else [])
+
+
+def test_a_cloud_drive_is_refused_before_anything_is_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(targets, "backing", lambda _f: volumes.Backing.NO_DISK)
+    monkeypatch.setattr(targets, "volume_name", lambda _p: "Google Drive")
+    ctx = make_context(tmp_path, options=Options(drives=(str(tmp_path),)))
+    before = sorted(tmp_path.rglob("*"))
+    with pytest.raises(BenchSkipped, match="no physical disk"):
+        targets.run_each(ctx, lambda _t: pytest.fail("measured"))
+    assert sorted(tmp_path.rglob("*")) == before
 
 
 def test_a_folder_in_memory_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

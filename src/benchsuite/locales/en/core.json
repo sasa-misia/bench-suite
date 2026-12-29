@@ -326,6 +326,17 @@
       "tool_present": "{tool}: present",
       "tool_download": "{tool}: {mb:,.0f} MB to download"
     },
+    "devices": {
+      "unknown": "the system does not say what is behind it: if it is a cloud drive, the test files are uploaded",
+      "same_name": "its name does not tell it apart from another output",
+      "gpus": "GPUs (--gpu), the main one first",
+      "drives": "Drives (--drive)",
+      "audio": "Audio outputs (--audio-device)",
+      "none": "none found",
+      "no_disk": "no physical disk behind it (cloud or virtual): the storage tests refuse it",
+      "network": "network share",
+      "unreadable": "cannot be listed: {error}"
+    },
     "runs": {
       "none": "No runs in {folder}",
       "unreadable": "{path}  [unreadable: {error}]",
@@ -389,6 +400,7 @@
       "help": "quick guide, or help on a command, module or test",
       "help_topic": "a command, module or test, e.g. run, audio, audio.dsp_rt",
       "epilog": "Modules: {modules}\n\nExamples\n  {cmd} scan --open               state of the PC\n  {cmd} run --level quick --open  quick check of every module\n  {cmd} <command> --help          options and examples of a command\n  {cmd} <module or test> --help   what it measures, e.g. {cmd} audio --help",
+      "devices": "list the GPUs, drives and audio outputs of this PC, with what to write in --gpu, --drive and --audio-device",
       "events": "progress as JSON lines for the app, which answers on the standard input",
       "json": "print the data as JSON, for programs",
       "pc": "check if this PC is ready for a run now: free memory, busy CPU, power"
@@ -397,6 +409,7 @@
       "run": "Examples\n  {cmd} run --level quick --open\n  {cmd} run --level standard --domains audio,cpu --label studio\n  {cmd} run --only audio.dsp_rt",
       "scan": "Example\n  {cmd} scan --open",
       "list": "Example\n  {cmd} list --level quick",
+      "devices": "Example\n  {cmd} devices",
       "runs": "Example\n  {cmd} runs",
       "compare": "Examples\n  {cmd} compare previous latest --open\n  {cmd} compare studio laptop --open",
       "report": "Examples\n  {cmd} report latest --open\n  {cmd} report latest --lang it",
@@ -428,6 +441,8 @@
   "footprint": {
     "external_relocated": "NOTE: bench-suite is running from an external drive ({home}). To measure this PC and not that drive, temporary files go to the internal disk, in {temp}, and are deleted at the end. Results and downloads stay on the external drive.",
     "external_here": "NOTE: bench-suite is running from an external drive ({home}) and no internal disk is available for temporary files: results that read or write files measure that drive.",
+    "no_disk": "NOTE: {folder} is on a drive with no physical disk behind it (cloud or virtual). What is written there may be uploaded to your account, and the results may be slower: better to work from a folder on a disk of the PC.",
+    "no_disk_temp": "Temporary files go to the internal disk instead, in {temp}, and are deleted at the end.",
     "unknown_drive": "NOTE: the system does not say whether {home} is on an internal or an external disk: if it is external, use --temp-dir with a folder of the internal disk.",
     "used": "Folder used: {home} (results, downloads, settings).",
     "temp_removed": "Temporary files: {folder} — deleted, nothing left.",

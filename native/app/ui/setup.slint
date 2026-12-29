@@ -2,6 +2,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Tr, Words, Muted, Title, Card, Action, Entry, Tick, Press } from "theme.slint";
 import { Rule } from "handmade.slint";
+import { Progress } from "progress.slint";
 
 export struct LevelItem { id: string, title: string, about: string, minutes: string }
 export struct ModuleItem { id: string, title: string, count: string, state: int }
@@ -17,7 +18,12 @@ export global Setup {
     in property <string> shown-about;
     in property <[TestItem]> tests;
     in property <[ChipItem]> drives;
+    in property <string> drives-note;
     in property <[ChipItem]> gpus;  // empty: nothing to choose
+    in property <string> gpus-note;
+    in property <[ChipItem]> audio-outputs;
+    in property <string> audio-note;
+    in property <bool> looking;  // for the devices
     in property <string> summary;
     in property <string> warning;
     in property <bool> can-start;
@@ -34,6 +40,8 @@ export global Setup {
     callback toggle-test(string);
     callback toggle-drive(string);
     callback pick-gpu(string);
+    callback pick-audio(string);
+    callback look-again();
     callback select-all(bool);
     callback options-changed();
     callback start();
@@ -172,33 +180,57 @@ component Chip inherits Rectangle {
     accessible-action-default => { root.clicked(); }
     HorizontalLayout {
         padding-left: 12px; padding-right: 12px;
-        Words { text: item.text; font-weight: item.checked ? 600 : 400; horizontal-alignment: center; vertical-alignment: center; }
+        Words { text: item.text; font-weight: item.checked ? 600 : 400; horizontal-stretch: 1; overflow: elide; }
     }
     press := Press { }
+}
+
+// The devices of one kind, one per line: their names are long.
+component DeviceList inherits VerticalLayout {
+    in property <string> title;
+    in property <[ChipItem]> items;
+    in property <string> note;
+    in property <bool> one-only;
+    callback picked(string);
+    spacing: 6px;
+    Words { text: root.title; font-weight: 600; }
+    // Two lists, because the role of an element cannot change.
+    for item in root.one-only ? root.items : []: Chip {
+        item: item;
+        accessible-role: radio-button;
+        clicked => { root.picked(item.value); }
+    }
+    for item in root.one-only ? [] : root.items: Chip { item: item; clicked => { root.picked(item.value); } }
+    if root.note != "": Muted { text: root.note; wrap: word-wrap; }
 }
 
 component OptionsPanel inherits VerticalLayout {
     spacing: 18px;
     padding: 10px;
     padding-right: 20px;
-    VerticalLayout {
-        spacing: 6px;
-        Words { text: Tr.t("app.option.drives", Tr.lang); font-weight: 600; }
-        FlexboxLayout {
-            spacing: 8px;
-            for d in Setup.drives: Chip { item: d; clicked => { Setup.toggle-drive(d.value); } }
+    HorizontalLayout {
+        spacing: 12px;
+        Muted {
+            horizontal-stretch: 1;
+            wrap: word-wrap;
+            text: Setup.looking ? Tr.t("app.option.looking", Tr.lang) : Tr.t("app.option.look_about", Tr.lang);
         }
-        Muted { text: Tr.t("app.option.drives_about", Tr.lang); wrap: word-wrap; }
+        Action {
+            text: Tr.t("app.option.look_again", Tr.lang);
+            enabled: !Setup.looking && !Progress.running;  // asking the drivers would disturb a test
+            clicked => { Setup.look-again(); }
+        }
     }
-    if Setup.gpus.length > 0: VerticalLayout {
-        spacing: 6px;
-        Words { text: Tr.t("app.option.gpu", Tr.lang); font-weight: 600; }
-        for g in Setup.gpus: Chip { item: g; accessible-role: radio-button; clicked => { Setup.pick-gpu(g.value); } }
-        Muted { text: Tr.t("app.option.gpu_about", Tr.lang); wrap: word-wrap; }
+    DeviceList {
+        title: Tr.t("app.option.audio_device", Tr.lang);
+        items: Setup.audio-outputs;
+        note: Setup.audio-note;
+        one-only: true;
+        picked(value) => { Setup.pick-audio(value); }
     }
     Field {
-        title: Tr.t("app.option.audio_device", Tr.lang);
-        about: Tr.t("app.option.audio_device_about", Tr.lang);
+        title: Tr.t("app.option.audio_other", Tr.lang);
+        about: Tr.t("app.option.audio_other_about", Tr.lang);
         value <=> Setup.audio-device;
         edited => { Setup.options-changed(); }
     }
@@ -207,6 +239,19 @@ component OptionsPanel inherits VerticalLayout {
         about: Tr.t("app.option.audio_loopback_about", Tr.lang);
         on <=> Setup.audio-loopback;
         changed-by-user => { Setup.options-changed(); }
+    }
+    DeviceList {
+        title: Tr.t("app.option.gpu", Tr.lang);
+        items: Setup.gpus;
+        note: Setup.gpus-note;
+        one-only: true;
+        picked(value) => { Setup.pick-gpu(value); }
+    }
+    DeviceList {
+        title: Tr.t("app.option.drives", Tr.lang);
+        items: Setup.drives;
+        note: Setup.drives-note;
+        picked(value) => { Setup.toggle-drive(value); }
     }
     Field {
         title: Tr.t("app.option.game", Tr.lang);

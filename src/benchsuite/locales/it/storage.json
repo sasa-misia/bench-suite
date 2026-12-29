@@ -31,6 +31,7 @@
       "progress": {
         "missing": "Destinazioni inesistenti ignorate: {targets}",
         "skipped": "{target}: saltato ({reason})",
+        "unknown_backing": "{target}: il sistema non dice se dietro c'è un disco fisico. Se è un disco cloud, ferma qui: i file di prova verrebbero caricati",
         "scratch_left": "ATTENZIONE: cartella di test non rimossa, cancellarla a mano: {folder}",
         "scratch": "file di test in {folder} (cancellati alla fine)"
       },
@@ -38,6 +39,7 @@
         "none_valid": "Nessuna destinazione valida tra {targets}",
         "no_space": "{target}: spazio libero insufficiente ({free_gb:.1f} GB liberi; il test scrive {needed_gb:.2f} GB e lascia sempre liberi {margin_gb:.1f} GB)",
         "all": "Tutte le destinazioni sono state saltate: {reasons}",
+        "no_disk": "{target} non ha un disco fisico dietro (unità cloud o virtuale): i file di prova potrebbero essere caricati sul tuo account, e i numeri non sarebbero quelli di un disco",
         "in_memory": "{target} è in memoria ({kind}), non su un disco: scegliere una cartella del disco con --drive"
       }
     },

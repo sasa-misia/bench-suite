@@ -14,12 +14,14 @@ from dataclasses import dataclass
 from types import ModuleType
 from typing import Any
 
+from benchsuite.core import names
 from benchsuite.core.i18n import T, UserText
 from benchsuite.core.model import BenchSkipped, BenchUnsupported
 from benchsuite.parameters.audio import SAMPLE_RATE
 
+ASIO = "ASIO"
 HOSTAPI_PREFERENCE = (
-    "ASIO",
+    ASIO,
     "Windows WASAPI",
     "Core Audio",
     "JACK Audio Connection Kit",
@@ -39,6 +41,16 @@ class Endpoint:
     host_api: str
     channels: int
     default_rate: float
+
+
+@dataclass(frozen=True)
+class Output:
+    """An output the user can choose; `value` is what `find` turns into exactly this one, None when
+    its name does not tell it apart from another."""
+
+    value: str | None
+    name: str
+    host_api: str
 
 
 @dataclass(frozen=True)
@@ -122,6 +134,53 @@ def find(sd: ModuleType, choice: str, kind: str, host_api: str = "") -> Endpoint
         )
     best = min(matches, key=lambda i: (_rank(apis[devices[i]["hostapi"]]), i))
     return _endpoint(sd, best, kind)
+
+
+def outputs(sd: ModuleType) -> list[Output]:
+    """The outputs to choose from, each interface once: the ASIO drivers, then what the best other
+    host API lists (the lower ones repeat the same interfaces, with cut or other names). Opens
+    no stream. Assumption: an endpoint whose name holds the name of an ASIO driver, or the
+    reverse, is the same interface; with unlike names both are listed."""
+    devices = list(sd.query_devices())
+    apis = [a["name"] for a in sd.query_hostapis()]
+    by_api: dict[str, list[int]] = {}
+    for i, d in enumerate(devices):
+        if d["max_output_channels"] > 0:
+            by_api.setdefault(apis[d["hostapi"]], []).append(i)
+    asio = by_api.pop(ASIO, [])
+    system = by_api[min(by_api, key=_rank)] if by_api else []
+    drivers = [devices[i]["name"] for i in asio]
+    rest = [i for i in system if not any(names.within(devices[i]["name"], n) for n in drivers)]
+    return [
+        Output(_value(sd, i, devices[i]["name"]), devices[i]["name"], apis[devices[i]["hostapi"]])
+        for i in (*asio, *rest)
+    ]
+
+
+def _value(sd: ModuleType, index: int, name: str) -> str | None:
+    """A text that names this output and no other: the interface inside "Speakers (…)", which its
+    inputs share, or the whole name. Never the index, nor a text that finds the first of two:
+    both change when a device is plugged in, and the test would run on another one."""
+    inside = name.partition(" (")[2].rpartition(")")[0]
+    for text in (inside.strip(), name.strip()):
+        if text and _names_only(sd, text, index):
+            return text
+    return None
+
+
+def _names_only(sd: ModuleType, text: str, index: int) -> bool:
+    devices = list(sd.query_devices())
+    same_api = [
+        d
+        for d in devices
+        if d["hostapi"] == devices[index]["hostapi"]
+        and d["max_output_channels"] > 0
+        and text.lower() in d["name"].lower()
+    ]
+    try:
+        return len(same_api) == 1 and find(sd, text, "output").index == index
+    except BenchSkipped:
+        return False
 
 
 def candidate_modes(sd: ModuleType, ep: Endpoint) -> list[Mode]:

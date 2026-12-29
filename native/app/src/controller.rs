@@ -10,7 +10,8 @@ use std::time::{Duration, Instant};
 
 use slint::{CloseRequestResponse, ComponentHandle, Global, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 
-use crate::choice::{ALL_GPUS, Catalog, Choice, Minutes, Pc, Test, all};
+use crate::choice::{Catalog, Choice, Minutes, Pc, Test, all};
+use crate::devices::{Devices, Entry, Offer};
 use crate::engine::{self, Engine, Run};
 use crate::runs::{Picked, Saved};
 use crate::running::Running;
@@ -57,6 +58,10 @@ struct Controller {
     /// Chosen before the engine was there to save it.
     wanted_language: Option<String>,
     catalog: Catalog,
+    /// `None`: still looking.
+    devices: Option<Devices>,
+    /// Asked and not answered yet: a second listing would load the audio drivers twice at once.
+    looking: bool,
     choice: Choice,
     shown: String,
     running: Option<Running>,
@@ -156,6 +161,11 @@ fn connect(app: &App) {
         });
     });
     setup.on_pick_gpu(|value| edit(move |c| c.choice.options.gpu = value.into()));
+    setup.on_pick_audio(|value| {
+        with(|_, app| Setup::get(app).set_audio_device(value)); // the text field says it too
+        edit(|_| {});
+    });
+    setup.on_look_again(|| with(Controller::read_devices));
     setup.on_options_changed(|| edit(|_| {}));
     setup.on_start(|| with(Controller::start_run));
 
@@ -218,6 +228,8 @@ impl Controller {
             loading: Loading::default(),
             wanted_language: None,
             catalog: Catalog::default(),
+            devices: None,
+            looking: false,
             choice: Choice { level: FIRST_LEVEL.into(), ..Choice::default() },
             shown: String::new(),
             running: None,
@@ -418,7 +430,13 @@ impl Controller {
     fn read_pc(&self) {
         self.background(
             |engine| engine.json::<Pc>(&["pc", "--json"]),
-            |c, app, result| c.pc_read(app, result),
+            |c, app, result| {
+                c.pc_read(app, result);
+                // Only now, because asking the drivers loads the CPU. Kept when the language changes.
+                if c.devices.is_none() && c.running.as_ref().is_none_or(|r| r.ended.is_some()) {
+                    c.read_devices(app);
+                }
+            },
         );
     }
 
@@ -455,6 +473,44 @@ impl Controller {
             ],
         );
         shell.set_pc_about(about.into());
+    }
+
+    /// Asking the drivers takes seconds: the page does not wait for it either.
+    fn read_devices(&mut self, app: &App) {
+        if std::mem::replace(&mut self.looking, true) {
+            return;
+        }
+        self.devices = None;
+        self.show_devices(&Setup::get(app));
+        self.background(
+            |engine| engine.json::<Devices>(&["devices", "--json"]),
+            |c, app, result| {
+                let devices = result.unwrap_or_else(|why| Devices::failed(&why));
+                devices.forget_missing(&mut c.choice.options);
+                c.devices = Some(devices);
+                c.looking = false;
+                c.show_setup(app);
+            },
+        );
+    }
+
+    fn show_devices(&self, setup: &Setup) {
+        setup.set_looking(self.devices.is_none());
+        let Some(devices) = &self.devices else { return };
+        let (options, texts) = (&self.choice.options, self.texts.borrow());
+        let chips = |shown: ModelRc<ChipItem>, offer: Offer| {
+            let chip = |e: Entry| ChipItem { value: e.value.into(), text: e.text.into(), checked: e.checked };
+            (refill(shown, offer.entries.into_iter().map(chip)), SharedString::from(offer.note))
+        };
+        let (gpus, note) = chips(setup.get_gpus(), devices.gpus(options, &texts));
+        setup.set_gpus(gpus);
+        setup.set_gpus_note(note);
+        let (drives, note) = chips(setup.get_drives(), devices.drives(options, &texts));
+        setup.set_drives(drives);
+        setup.set_drives_note(note);
+        let (audio, note) = chips(setup.get_audio_outputs(), devices.audio(options, &texts));
+        setup.set_audio_outputs(audio);
+        setup.set_audio_note(note);
     }
 
     // --- choice ----------------------------------------------------------------------------
@@ -514,20 +570,7 @@ impl Controller {
                 enabled: choice.possible(test),
             })));
         }
-        setup.set_drives(refill(setup.get_drives(), catalog.drives.iter().map(|path| ChipItem {
-            value: path.as_str().into(),
-            text: path.as_str().into(),
-            checked: choice.options.drives.contains(path),
-        })));
-        setup.set_gpus(refill(setup.get_gpus(), catalog.gpu_choices().into_iter().map(|(value, name)| ChipItem {
-            value: value.into(),
-            text: match value {
-                "" => self.with_text("app.option.gpu_main", &[("gpu", name)]),
-                ALL_GPUS => self.text("app.option.gpu_all"),
-                _ => name.into(),
-            },
-            checked: choice.options.gpu == value,
-        })));
+        self.show_devices(&setup);
         let count = choice.tests(catalog).count();
         let bad_seconds = choice.options.seconds().is_err();
         setup.set_can_start(count > 0 && !bad_seconds && self.process.is_none());
@@ -625,6 +668,9 @@ impl Controller {
         }
         self.show_run(app);
         self.show_setup(app); // a new run can start
+        if self.devices.is_none() {
+            self.read_devices(app); // it had waited, not to disturb the tests
+        }
     }
 
     fn show_times(&self, app: &App) {

@@ -64,6 +64,7 @@ and opens the report.
 | `help`, `help audio`, `help cpu.7zip` | quick guide; help on a command, a module or a test (also `--help`: `audio --help`) |
 | `clean` | deletes the temporary files left by an interrupted run (never the results) |
 | `list` | modules, benchmarks, downloads needed |
+| `devices` | GPUs, drives and audio outputs, with what to write in the options |
 | `runs` | saved runs |
 | `pc` | says whether the PC is ready for a run right now: free memory, CPU load, power supply |
 | `compare previous latest --open` | A/B comparison (more than two runs are fine; the first is the reference) |

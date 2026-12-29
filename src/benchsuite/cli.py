@@ -1,5 +1,5 @@
-"""Command line: `bench help | run | scan | list | runs | compare | report | fetch | clean |
-config`. Without a command it shows the quick guide.
+"""Command line: `bench help | run | scan | list | devices | runs | compare | report | fetch |
+clean | config`. Without a command it shows the quick guide.
 
 The language is resolved first (`--lang`, BENCH_LANG, saved setting, system), then the parser is
 built, so help texts are translated too.
@@ -14,7 +14,7 @@ from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
-from benchsuite import __version__, app_data, cli_help
+from benchsuite import __version__, app_data, cli_help, device_list
 from benchsuite.cli_output import JsonLines, Output, Terminal
 from benchsuite.core import (
     conditions,
@@ -116,6 +116,9 @@ def _parser() -> argparse.ArgumentParser:
 
     rs = sub.add_parser("runs", parents=[common], help=_h("runs"))
     rs.add_argument("--json", action="store_true", help=_h("json"))
+
+    dv = sub.add_parser("devices", parents=[common], help=_h("devices"))
+    dv.add_argument("--json", action="store_true", help=_h("json"))
 
     pc = sub.add_parser("pc", parents=[common], help=_h("pc"))
     pc.add_argument("--json", action="store_true", help=_h("json"))
@@ -404,6 +407,15 @@ def cmd_pc(args: argparse.Namespace, _paths: BenchPaths) -> int:
     return 0
 
 
+def cmd_devices(args: argparse.Namespace, _paths: BenchPaths) -> int:
+    found = device_list.read()
+    if args.json:
+        print(json.dumps(device_list.as_dict(found)))
+    else:
+        print("\n".join(device_list.lines(found)))
+    return 0
+
+
 def cmd_compare(args: argparse.Namespace, paths: BenchPaths) -> int:
     if len(args.runs) < 2:
         raise UsageError(T("cli.compare.need_two"))
@@ -506,6 +518,7 @@ def _pre_language(argv: Sequence[str] | None, paths: BenchPaths) -> None:
 COMMANDS = {
     "run": cmd_run,
     "pc": cmd_pc,
+    "devices": cmd_devices,
     "compare": cmd_compare,
     "report": cmd_report,
     "fetch": cmd_fetch,

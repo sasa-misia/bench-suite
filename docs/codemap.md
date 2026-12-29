@@ -20,6 +20,7 @@ Add a row whenever a shared building block appears.
 | Delete a scratch tree (read-only files included) | `core/files.py` (`remove_tree`) |
 | Temporary space; a folder outside `.bench` | `ctx.work_dir`; `core/footprint.py` (`outside_folder`), never `tempfile` on another path |
 | Keep the PC awake, seconds in standby | `core/awake.py` (`keep`, `standby_since`), `conditions.was_in_standby` |
+| Is there a physical disk behind a drive, or a cloud; the drives of the PC with name and size | `core/volumes.py` (`backing`, `mounted`) |
 | Is a folder on an internal or external disk | `core/drives.py` (`drive_kind`) |
 | Which GPU to test, finding it in a tool's list; the same device under another name | `ctx.gpu` (`core/gpus.py`), `Benchmark.per_gpu`; `core/names.py` |
 | Terminal help | `cli_help.py`, texts in `guide.*` |
@@ -42,6 +43,7 @@ Add a row whenever a shared building block appears.
 | Arrays and module path of Windows PowerShell | `core/proc.py` (`as_list`, `windows_powershell_env`) |
 | Compile a portable C probe | `core/native.py` (`build_c`, zig as an `os_tools` entry of the benchmark) |
 | Text, yes/no questions and progress for the terminal or the app | `cli_output.py` (`Terminal`, `JsonLines`), never `print`/`input` in a run |
+| What `--gpu`, `--drive`, `--audio-device` can point at on this PC | `device_list.py` (`read`), `domains/audio/devices.py` (`outputs`); in the app `src/devices.rs` |
 | Data for the app (tests, runs, PC state) | `app_data.py`; [app protocol](app-protocol.md) |
 | App window: colours, texts, buttons; mouse and keyboard of a control; test a page without a screen | `native/app/ui/theme.slint` (`Theme`, `Action`, `Entry`, `Press`), `handmade.slint` (`Rule`, `Cutout`, `Waiting`); `native/app/src/window_tests.rs` |
 | Run one program as administrator (Windows prompt), read its JSON | `core/elevate.py` (`run_as_admin`, `run_json_as_admin`) |

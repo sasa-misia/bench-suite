@@ -8,7 +8,8 @@ script can do with the same commands. Why it is built so: [0006](decisions/0006-
 
 | Command | Answer |
 | --- | --- |
-| `list --json` | version, language, PC, drives, GPUs (the main one first), levels, MB still to download by tool, modules with their tests (minutes, tools and downloads per level; the option a test needs; if it asks for administrator rights) |
+| `list --json` | version, language, PC, drives (paths only, kept for the app 0.4.2: use `devices`), levels, MB still to download by tool, modules with their tests (minutes, tools and downloads per level; the option a test needs; if it asks for administrator rights) |
+| `devices --json` | what the options can be pointed at: `gpus` (names, the main one first), `drives` (`path`, `name`, `model`, `size_gb`, `backing`: `disk`, `network`, `no_disk` for cloud and virtual drives, `unknown`), `audio_outputs` (`value` for `--audio-device`, `null` when its name does not tell it apart from another; `name`, `host_api`). Each is `found`, a list, or `null` with the reason in `error`. Takes some seconds, so the app asks after its first page is there, and again on request. With an ASIO driver installed, listing loads it: no stream is opened |
 | `runs --json` | saved runs, newest first (folder, host, level, label, results, report, if it is the reference), and those that cannot be read, with the reason |
 | `pc --json` | is the PC ready now: state, free memory, busy CPU, battery. Takes some seconds |
 
