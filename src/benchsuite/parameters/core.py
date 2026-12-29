@@ -70,6 +70,7 @@ WINDOWS_IOCTL_VOLUME_DISK_EXTENTS = 0x560000
 WINDOWS_EXTENTS_OFFSET = 8  # of the first DISK_EXTENT
 WINDOWS_EXTENT_FORMAT = "<I4xqq"
 WINDOWS_LABEL_CHARS = 261  # MAX_PATH + 1: the most GetVolumeInformationW writes (Microsoft docs)
+WINDOWS_PATH_CHARS = 32768  # the longest path of Windows (Microsoft docs, "Maximum Path Length")
 WINDOWS_ERROR_INVALID_FUNCTION = 1
 WINDOWS_ERROR_MORE_DATA = 234
 # Names of file systems in /proc/mounts and `mount`. Sources: nfs(5), mount.cifs(8), sshfs(1),

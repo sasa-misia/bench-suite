@@ -74,13 +74,12 @@ def test_asio_is_offered_and_hides_the_windows_name_of_the_same_interface() -> N
         LAPTOP,
         _sd(("Windows WASAPI", "Speakers"), ("Windows WASAPI", "Speakers 2"), ("MME", "Speakers")),
         _sd(("Windows WASAPI", "Out (USB)"), ("Windows WASAPI", "Line (USB)")),
-        _sd(("Core Audio", "USB Codec"), ("Core Audio", "USB Codec")),
         _sd(("Windows WASAPI", "Line 2 (Desk)"), ("ASIO", "Line 2 (Desk) Pro")),
         _sd(("Windows WASAPI", "Out (3)"), ("Windows WASAPI", "4")),
     ],
 )
 def test_the_value_finds_exactly_that_device(sd: Any) -> None:
-    listed = audio.outputs(sd)
+    listed = [o for o in audio.outputs(sd) if o.value is not None]
     chosen = [audio.find(sd, o.value, "output") for o in listed]
     assert [(e.name, e.host_api) for e in chosen] == [(o.name, o.host_api) for o in listed]
     assert len({e.index for e in chosen}) == len(listed)
@@ -127,3 +126,20 @@ def test_the_terminal_lists_what_each_option_takes(
     out = capsys.readouterr().out
     assert "--audio-device" in out and "Realtek(R) Audio" in out
     assert "Google Drive" in out and "no physical disk" in out
+
+
+def test_two_outputs_with_one_name_are_not_told_apart_by_an_index_that_changes() -> None:
+    sd = _sd(("Core Audio", "USB Codec"), ("Core Audio", "USB Codec"))
+    assert [o.value for o in audio.outputs(sd)] == ["USB Codec", None]
+
+
+def test_the_terminal_says_what_cannot_be_chosen_or_is_not_known(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _pretend(monkeypatch)
+    twin = SimpleNamespace(name="RTX 3060")
+    monkeypatch.setattr(gpus, "present", lambda: (twin, twin))
+    monkeypatch.setattr(volumes, "mounted", lambda: [Volume("U:\\", "", "", 9, Backing.UNKNOWN)])
+    assert cli.main(["devices", "--lang", "en"]) == 0
+    out = capsys.readouterr().out
+    assert "several with this name" in out and "does not say what is behind it" in out

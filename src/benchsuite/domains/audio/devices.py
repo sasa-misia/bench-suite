@@ -47,7 +47,9 @@ class Endpoint:
 class Output:
     """An output the user can choose; `value` is what `find` turns into exactly this one."""
 
-    value: str
+    value: (
+        str | None
+    )  # None: another output has the same name, and nothing lasting tells them apart
     name: str
     host_api: str
 
@@ -156,14 +158,15 @@ def outputs(sd: ModuleType) -> list[Output]:
     ]
 
 
-def _value(sd: ModuleType, index: int, name: str) -> str:
+def _value(sd: ModuleType, index: int, name: str) -> str | None:
     """The first text that `find` turns into this device: the interface inside "Speakers (…)",
-    which its inputs share; the whole name; the index, for two devices with the same name."""
+    which its inputs share, or the whole name. Never the index: it changes when a device is
+    plugged in, and the test would run on another one."""
     inside = name.partition(" (")[2].rpartition(")")[0]
     for text in (inside.strip(), name.strip()):
         if text and _found_index(sd, text) == index:
             return text
-    return str(index)
+    return None
 
 
 def _found_index(sd: ModuleType, text: str) -> int | None:

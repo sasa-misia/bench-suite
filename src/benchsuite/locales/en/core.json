@@ -327,6 +327,9 @@
       "tool_download": "{tool}: {mb:,.0f} MB to download"
     },
     "devices": {
+      "unknown": "the system does not say what is behind it: if it is a cloud drive, the test files are uploaded",
+      "same_name": "another output has the same name: they cannot be told apart",
+      "same_gpu": "several with this name: use the main one, or --gpu all",
       "gpus": "GPUs (--gpu), the main one first",
       "drives": "Drives (--drive)",
       "audio": "Audio outputs (--audio-device)",
@@ -440,6 +443,7 @@
     "external_relocated": "NOTE: bench-suite is running from an external drive ({home}). To measure this PC and not that drive, temporary files go to the internal disk, in {temp}, and are deleted at the end. Results and downloads stay on the external drive.",
     "external_here": "NOTE: bench-suite is running from an external drive ({home}) and no internal disk is available for temporary files: results that read or write files measure that drive.",
     "no_disk": "NOTE: {folder} is on a drive with no physical disk behind it (cloud or virtual). What is written there may be uploaded to your account, and the results may be slower: better to work from a folder on a disk of the PC.",
+    "no_disk_temp": "Temporary files go to the internal disk instead, in {temp}, and are deleted at the end.",
     "unknown_drive": "NOTE: the system does not say whether {home} is on an internal or an external disk: if it is external, use --temp-dir with a folder of the internal disk.",
     "used": "Folder used: {home} (results, downloads, settings).",
     "temp_removed": "Temporary files: {folder} — deleted, nothing left.",

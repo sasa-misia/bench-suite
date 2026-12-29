@@ -7,6 +7,7 @@ later. A list that cannot be read carries the reason and is never an empty list.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Generic, TypeVar
@@ -83,17 +84,28 @@ def _list(found: Found[V], show: Callable[[V], Any]) -> dict[str, Any]:
 
 def lines(devices: Devices) -> list[str]:
     """For the terminal: under each option, the value to write and what it is."""
+    twins = Counter(devices.gpus.items)
     return [
-        *_section("gpus", devices.gpus, lambda name: (name, "")),
+        *_section("gpus", devices.gpus, lambda g: (g, _said("same_gpu") if twins[g] > 1 else "")),
         *_section("drives", devices.drives, _drive),
-        *_section("audio", devices.audio_outputs, lambda o: (o.value, f"{o.name} · {o.host_api}")),
+        *_section("audio", devices.audio_outputs, _audio),
     ]
+
+
+def _said(key: str) -> str:
+    return render(T(f"cli.devices.{key}"))
+
+
+def _audio(output: audio.Output) -> tuple[str, str]:
+    about = f"{output.name} · {output.host_api}"
+    return (output.value, about) if output.value else ("—", f"{about} · {_said('same_name')}")
 
 
 def _drive(volume: volumes.Volume) -> tuple[str, str]:
     size = "" if volume.size_bytes is None else f"{volume.size_bytes / 1e9:.0f} GB"
-    kinds = (volumes.Backing.NO_DISK, volumes.Backing.NETWORK)
-    kind = render(T(f"cli.devices.{volume.backing.value}")) if volume.backing in kinds else ""
+    if volume.backing is volumes.Backing.NO_DISK:
+        size = ""  # what the service likes to say
+    kind = "" if volume.backing is volumes.Backing.DISK else _said(volume.backing.value)
     return volume.path, " · ".join(t for t in (volume.name, volume.model, size, kind) if t)
 
 

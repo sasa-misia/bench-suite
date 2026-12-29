@@ -24,7 +24,8 @@ pub struct Drive {
 
 #[derive(Deserialize, Clone)]
 pub struct AudioOutput {
-    pub value: String,
+    /// `None`: another output has the same name, and it cannot be chosen.
+    pub value: Option<String>,
     pub name: String,
     pub host_api: String,
 }
@@ -69,9 +70,14 @@ impl Drive {
     }
 
     fn text(&self, texts: &Texts) -> String {
-        let size = self.size_gb.map(|gb| format!("{gb:.0} GB")).unwrap_or_default();
-        let network = if self.backing == "network" { texts.get("app.option.network") } else { String::new() };
-        let known = [&self.name, &self.model, &size, &network].map(String::as_str);
+        // The size of a cloud drive is what the service likes to say.
+        let size = self.size_gb.filter(|_| self.offered()).map(|gb| format!("{gb:.0} GB")).unwrap_or_default();
+        let kind = match self.backing.as_str() {
+            "network" => texts.get("app.option.network"),
+            "disk" | "no_disk" => String::new(),
+            _ => texts.get("app.option.unknown"),
+        };
+        let known = [&self.name, &self.model, &size, &kind].map(String::as_str);
         let about: Vec<&str> = known.into_iter().filter(|t| !t.is_empty()).collect();
         format!("{}  {}", self.path.trim_end_matches('\\'), about.join(" · ")).trim_end().to_owned()
     }
@@ -110,9 +116,16 @@ impl Devices {
             [only] => Offer { entries: Vec::new(), note: texts.with("app.option.gpu_one", &[("gpu", only)]) },
             [main, others @ ..] => {
                 let mut entries = vec![entry("", texts.with("app.option.gpu_main", &[("gpu", main)]))];
-                entries.extend(others.iter().map(|g| entry(g, g.clone())));
+                let all = self.gpus.items();
+                let (alone, twins): (Vec<&String>, Vec<&String>) =
+                    others.iter().partition(|g| all.iter().filter(|other| other == g).count() == 1);
+                entries.extend(alone.iter().map(|g| entry(g, g.to_string())));
                 entries.push(entry(ALL_GPUS, texts.get("app.option.gpu_all")));
-                Offer { entries, note: texts.get("app.option.gpu_about") }
+                let mut note = texts.get("app.option.gpu_about");
+                if !twins.is_empty() {
+                    note += &format!("\n{}", texts.with("app.option.gpu_twins", &[("devices", &joined(&twins))]));
+                }
+                Offer { entries, note }
             }
         }
     }
@@ -138,14 +151,23 @@ impl Devices {
         let entry = |value: &str, text: String| Entry { value: value.into(), text, checked: chosen == value };
         let mut entries = vec![entry("", texts.get("app.option.audio_none"))];
         let found = self.audio_outputs.items();
-        entries.extend(found.iter().map(|o| entry(&o.value, format!("{} · {}", o.name, o.host_api))));
-        let note = match self.audio_outputs.unreadable(texts) {
+        let chosen_by = |o: &AudioOutput| o.value.as_ref().map(|v| entry(v, format!("{} · {}", o.name, o.host_api)));
+        entries.extend(found.iter().filter_map(chosen_by));
+        let twins: Vec<&String> = found.iter().filter(|o| o.value.is_none()).map(|o| &o.name).collect();
+        let mut note = match self.audio_outputs.unreadable(texts) {
             Some(why) => why,
             None if found.is_empty() => texts.get("app.option.audio_empty"),
             None => texts.get("app.option.audio_device_about"),
         };
+        if !twins.is_empty() {
+            note += &format!("\n{}", texts.with("app.option.audio_twins", &[("devices", &joined(&twins))]));
+        }
         Offer { entries, note }
     }
+}
+
+fn joined(names: &[&String]) -> String {
+    names.iter().map(|n| n.as_str()).collect::<Vec<_>>().join(", ")
 }
 
 #[cfg(test)]
@@ -159,6 +181,7 @@ mod tests {
             "drives": {"found": [
                 {"path": "C:\\", "name": "win-ssd", "model": "SAMSUNG X", "size_gb": 654.8, "backing": "disk"},
                 {"path": "Z:\\", "name": "", "model": "", "size_gb": null, "backing": "network"},
+                {"path": "U:\\", "name": "", "model": "", "size_gb": 9.0, "backing": "unknown"},
                 {"path": "G:\\", "name": "Google Drive", "model": "", "size_gb": 654.8, "backing": "no_disk"}
             ], "error": null},
             "audio_outputs": {"found": [
@@ -182,13 +205,28 @@ mod tests {
     }
 
     #[test]
+    fn devices_with_the_same_name_are_not_offered_as_a_choice_that_fails() {
+        let (texts, options) = (Texts::new("en"), Options::default());
+        let offer = devices(&["RTX", "RTX", "Iris"]).gpus(&options, &texts);
+        assert_eq!(values(&offer), ["", "Iris", ALL_GPUS]);
+        assert!(offer.note.contains("same name: RTX."));
+        let mut twins = devices(&[]);
+        let outputs = twins.audio_outputs.found.as_mut().unwrap();
+        outputs.push(AudioOutput { value: None, name: "USB Codec".into(), host_api: "ASIO".into() });
+        let offer = twins.audio(&options, &texts);
+        assert_eq!(values(&offer), ["", "Realtek"]);
+        assert!(offer.note.contains("USB Codec"));
+    }
+
+    #[test]
     fn a_cloud_drive_is_named_apart_and_never_offered() {
         let texts = Texts::new("en");
         let offer = devices(&[]).drives(&Options::default(), &texts);
-        assert_eq!(values(&offer), ["C:\\", "Z:\\"]);
+        assert_eq!(values(&offer), ["C:\\", "Z:\\", "U:\\"]);
         assert_eq!(offer.entries[0].text, "C:  win-ssd · SAMSUNG X · 655 GB");
         assert_eq!(offer.entries[1].text, "Z:  network");
-        assert!(offer.note.contains("Google Drive"));
+        assert_eq!(offer.entries[2].text, "U:  9 GB · not known what is behind it");
+        assert!(offer.note.contains("Google Drive.") && !offer.note.contains("655"));
     }
 
     #[test]

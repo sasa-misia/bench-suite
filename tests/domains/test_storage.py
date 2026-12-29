@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import sys
 from pathlib import Path
 
@@ -139,6 +140,17 @@ def test_require_space_skips_when_too_big(tmp_path: Path) -> None:
     target = targets.resolve(ctx)[0]
     with pytest.raises(BenchSkipped):
         targets.require_space(target, 10**18)
+
+
+def test_a_drive_the_system_says_nothing_about_is_measured_and_said(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(targets, "backing", lambda _p: targets.Backing.UNKNOWN)
+    said: list[object] = []
+    ctx = make_context(tmp_path)
+    ctx = dataclasses.replace(ctx, progress=lambda text: said.append(getattr(text, "key", text)))
+    targets.require_disk(ctx, targets.resolve(ctx)[0])
+    assert said == ["storage.target.progress.unknown_backing"]
 
 
 def test_a_cloud_drive_is_refused_before_anything_is_written(

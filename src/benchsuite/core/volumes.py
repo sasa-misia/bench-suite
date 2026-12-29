@@ -6,9 +6,10 @@ pCloud as a removable exFAT one, with the sizes they like. Windows is asked on w
 which disk the volume lies; those drives answer "none" or do not know the question. Read-only
 and instant, no administrator rights.
 
-Assumptions: only the drive is judged, so a folder of a real disk that a cloud program keeps in
-sync counts as on a disk; outside Windows only the file systems listed in the parameters are
-recognised, the rest is "unknown".
+Assumptions: the volume is judged and not the folder, so a folder of a real disk that a cloud
+program keeps in sync counts as on a disk. A cloud mounted as a network share is a network share.
+Outside Windows only the file systems listed in the parameters are recognised: any other volume
+the system calls internal or external counts as a disk, the rest is "unknown".
 """
 
 from __future__ import annotations
@@ -30,6 +31,8 @@ from benchsuite.core.drives import (
     device_descriptor,
     drive_kind,
     existing_parent,
+    is_share,
+    windows_volume,
 )
 from benchsuite.parameters.core import (
     NETWORK_FILE_SYSTEMS,
@@ -63,7 +66,7 @@ class Volume:
 def backing(path: Path) -> Backing:
     where = existing_parent(path)
     if sys.platform == "win32":
-        return _windows(where.drive)
+        return _windows(*windows_volume(where))
     by_name = _by_file_system(file_system(where))
     if by_name is not None:
         return by_name
@@ -88,14 +91,12 @@ def file_system(folder: Path) -> str | None:
     return best.fstype if best is not None else None
 
 
-def _windows(drive: str) -> Backing:
-    if sys.platform != "win32" or not drive:
+def _windows(root: str, device: str) -> Backing:
+    if sys.platform != "win32" or not root:
         return Backing.UNKNOWN
-    if drive.startswith("\\\\"):  # UNC
+    if is_share(root) or ctypes.WinDLL("kernel32").GetDriveTypeW(root) == WINDOWS_DRIVE_REMOTE:
         return Backing.NETWORK
-    if ctypes.WinDLL("kernel32").GetDriveTypeW(drive + "\\") == WINDOWS_DRIVE_REMOTE:
-        return Backing.NETWORK
-    return extents_backing(*ask_volume(drive, WINDOWS_IOCTL_VOLUME_DISK_EXTENTS))
+    return extents_backing(*ask_volume(device, WINDOWS_IOCTL_VOLUME_DISK_EXTENTS))
 
 
 def extents_backing(answer: bytes | None, error: int) -> Backing:
@@ -115,13 +116,15 @@ def extents_backing(answer: bytes | None, error: int) -> Backing:
     return Backing.DISK if any(lengths) else Backing.NO_DISK
 
 
-def volume_name(path: str) -> str:
-    """The label of a Windows drive; "" elsewhere, without one or when it cannot be read."""
+def volume_name(path: Path) -> str:
+    """The label of the Windows volume a path is on; "" elsewhere, without one or when it cannot be read."""
     if sys.platform != "win32":
         return ""
     label = ctypes.create_unicode_buffer(WINDOWS_LABEL_CHARS)
     kernel = ctypes.WinDLL("kernel32")
-    ok = kernel.GetVolumeInformationW(path, label, len(label), None, None, None, None, 0)
+    ok = kernel.GetVolumeInformationW(
+        windows_volume(path)[0], label, len(label), None, None, None, None, 0
+    )
     return label.value if ok else ""
 
 
@@ -139,5 +142,7 @@ def _volume(path: str) -> Volume:
         size: int | None = shutil.disk_usage(path).total
     except OSError:
         size = None
-    model = descriptor_model(device_descriptor(Path(path).drive)) if kind is Backing.DISK else ""
-    return Volume(path, volume_name(path), model, size, kind)
+    model = ""
+    if kind is Backing.DISK:
+        model = descriptor_model(device_descriptor(windows_volume(Path(path))[1]))
+    return Volume(path, volume_name(Path(path)), model, size, kind)

@@ -89,7 +89,10 @@ def locate(paths: BenchPaths, chosen: str = "") -> Location:
 
 def notice(location: Location) -> list[UserText]:
     if location.no_disk:
-        return [T("footprint.no_disk", folder=str(f)) for f in location.no_disk]
+        notes: list[UserText] = [T("footprint.no_disk", folder=str(f)) for f in location.no_disk]
+        if location.relocated and location.temp not in location.no_disk:
+            notes.append(T("footprint.no_disk_temp", temp=str(location.temp)))
+        return notes
     if location.kind is DriveKind.EXTERNAL:
         home, temp = str(location.home), str(location.temp)
         if location.relocated:

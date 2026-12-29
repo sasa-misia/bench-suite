@@ -60,6 +60,8 @@ struct Controller {
     catalog: Catalog,
     /// `None`: still looking.
     devices: Option<Devices>,
+    /// Asked and not answered yet: a second listing would load the audio drivers twice at once.
+    looking: bool,
     choice: Choice,
     shown: String,
     running: Option<Running>,
@@ -227,6 +229,7 @@ impl Controller {
             wanted_language: None,
             catalog: Catalog::default(),
             devices: None,
+            looking: false,
             choice: Choice { level: FIRST_LEVEL.into(), ..Choice::default() },
             shown: String::new(),
             running: None,
@@ -474,6 +477,9 @@ impl Controller {
 
     /// Asking the drivers takes seconds: the page does not wait for it either.
     fn read_devices(&mut self, app: &App) {
+        if std::mem::replace(&mut self.looking, true) {
+            return;
+        }
         self.devices = None;
         self.show_devices(&Setup::get(app));
         self.background(
@@ -482,6 +488,7 @@ impl Controller {
                 let devices = result.unwrap_or_else(|why| Devices::failed(&why));
                 devices.forget_missing(&mut c.choice.options);
                 c.devices = Some(devices);
+                c.looking = false;
                 c.show_setup(app);
             },
         );

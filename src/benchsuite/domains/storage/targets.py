@@ -137,14 +137,17 @@ def require_space(target: Target, needed_bytes: int) -> Space:
     return sp
 
 
-def require_disk(target: Target) -> None:
+def require_disk(ctx: Context, target: Target) -> None:
     """Refuse what is not a disk of the PC: a folder in memory (/tmp on many Linux systems) would
     measure the RAM; a cloud drive its cache or the network, and it would upload the test files."""
     kind = file_system(target.base)
     if kind in MEMORY_FILE_SYSTEMS:
         raise BenchSkipped(T("storage.target.skip.in_memory", target=target.label, kind=kind))
-    if backing(target.base) is Backing.NO_DISK:
-        name = volume_name(target.base.anchor)
+    behind = backing(target.base)
+    if behind is Backing.UNKNOWN:  # maybe a cloud drive, but a real disk must not be refused
+        ctx.progress(T("storage.target.progress.unknown_backing", target=target.label))
+    if behind is Backing.NO_DISK:
+        name = volume_name(target.base)
         shown = f"{target.label} ({name})" if name else target.label
         raise BenchSkipped(T("storage.target.skip.no_disk", target=shown))
 
@@ -222,7 +225,7 @@ def run_each(ctx: Context, measure: Callable[[Target], R]) -> tuple[list[R], lis
     skipped: list[UserText] = []
     for target in resolve(ctx):
         try:
-            require_disk(target)
+            require_disk(ctx, target)
             done.append(measure(target))
         except BenchSkipped as exc:
             reason = skip_reason(exc)

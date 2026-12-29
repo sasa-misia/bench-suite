@@ -230,6 +230,7 @@ def test_a_cloud_drive_is_told_and_keeps_no_temporary_files(
     location = footprint.locate(paths)
     assert location.relocated and location.temp.is_relative_to(tmp_path / "internal")
     assert str(paths.root) in render(footprint.notice(location)[0])
+    assert str(location.temp) in render(footprint.notice(location)[1])
     chosen = footprint.locate(paths, str(cloud / "temp"))
     assert len(footprint.notice(chosen)) == 2
     assert "no_disk" not in location.as_dict()  # the results format does not change

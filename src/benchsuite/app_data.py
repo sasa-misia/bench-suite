@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from benchsuite import __version__
-from benchsuite.core import i18n, preflight, results
+from benchsuite.core import i18n, preflight, results, volumes
 from benchsuite.core.fetch import ToolStore
 from benchsuite.core.i18n import T, UserText, render
 from benchsuite.core.model import Benchmark, Level, Status, UsageError
@@ -25,6 +25,8 @@ def catalog(reg: Registry, info: PlatformInfo, paths: BenchPaths) -> dict[str, A
         "host": info.hostname,
         "os": info.os,
         "admin": info.is_admin,
+        # For the app 0.4.2, which stops without it; the newer ones read `devices --json`.
+        "drives": [v.path for v in volumes.mounted() if v.backing is not volumes.Backing.NO_DISK],
         "levels": [{"id": lv.value, "title": render(T(f"level.{lv.value}"))} for lv in Level],
         # MB still to download, by tool: tests share tools, so the app adds each one once.
         "downloads": {p.tool.id: p.asset.size_mb for p in store.pending(set(reg.tools))},

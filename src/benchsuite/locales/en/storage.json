@@ -31,6 +31,7 @@
       "progress": {
         "missing": "Ignoring targets that do not exist: {targets}",
         "skipped": "{target}: skipped ({reason})",
+        "unknown_backing": "{target}: the system does not say if there is a physical disk behind it. If it is a cloud drive, stop here: the test files would be uploaded",
         "scratch_left": "WARNING: test folder not removed, delete it manually: {folder}",
         "scratch": "test files in {folder} (deleted at the end)"
       },
