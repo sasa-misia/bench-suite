@@ -392,7 +392,7 @@
       "fetch": "download tools and models in advance (for offline use)",
       "config": "show or change a setting",
       "config_setting": "lang (language) or reference (the run that counts as 100 in scores)",
-      "config_value": "the new value: it, en or auto for lang; a run (latest, part of its name) or none for reference",
+      "config_value": "the new value: en, it or auto for lang; a run (latest, part of its name) or none for reference",
       "force": "start even if the machine check finds too little memory",
       "temp_dir": "parent folder for the temporary files (default: inside .bench, or the internal disk when running from an external drive)",
       "clean": "remove the temporary files left by an interrupted run (never the results)",

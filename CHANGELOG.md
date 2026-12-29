@@ -21,8 +21,14 @@ changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) ne
   a warning. When the system does not say what is behind a drive, the run and the lists say so.
   Results of real disks do not change.
 - Desktop app: new hand-drawn icon.
-- Desktop app: new look in petrol and cream, light and dark, with a few hand-drawn touches; every
-  text is easier to read (contrast of at least 4.5 to 1).
+- Desktop app: new look in petrol and cream, light and dark, with a few hand-drawn touches; quiet
+  background, cards that stand out, strong colour only for what is chosen; every text is easier to
+  read (contrast of at least 4.5 to 1).
+- Language: English first, then Italian, wherever they are listed. The app has "Auto", to follow the
+  system again after a choice. On a Mac the language is the first one of System Settings (before, a
+  program opened from the Finder could start in English); not tried on a real Mac.
+- Desktop app: a run that was stopped says how many tests were done before the stop, no longer
+  "1 of 1 tests done".
 - Desktop app: everything can be used from the keyboard (Tab, Enter, Space, arrows in long
   lists), with a visible focus that stays where it is after a choice.
 - Desktop app: a first start without a network says what to check, in plain words and with the

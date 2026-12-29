@@ -392,7 +392,7 @@
       "fetch": "scarica in anticipo strumenti e modelli (per l'uso offline)",
       "config": "mostra o cambia un'impostazione",
       "config_setting": "lang (lingua) o reference (la run che vale 100 nei punteggi)",
-      "config_value": "il nuovo valore: it, en o auto per lang; una run (latest, parte del nome) o none per reference",
+      "config_value": "il nuovo valore: en, it o auto per lang; una run (latest, parte del nome) o none per reference",
       "force": "avvia anche se il controllo macchina trova memoria insufficiente",
       "temp_dir": "cartella in cui creare i file temporanei (predefinita: dentro .bench, o sul disco interno se si esegue da un disco esterno)",
       "clean": "elimina i file temporanei lasciati da una run interrotta (mai i risultati)",

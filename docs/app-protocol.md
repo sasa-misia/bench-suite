@@ -54,6 +54,7 @@ the engine of its own version; next to a clone it uses the clone.
 
 ```powershell
 .bench\venv\Scripts\python scripts/build_app.py --check   # tests of the app
+.bench\venv\Scripts\python scripts/build_app.py --pages X # every page as a picture in folder X
 .bench\venv\Scripts\python scripts/build_app.py           # dist\bench-suite.exe
 ```
 

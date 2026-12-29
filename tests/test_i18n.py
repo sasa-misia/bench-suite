@@ -13,6 +13,7 @@ import pytest
 from benchsuite.core import i18n, registry
 from benchsuite.core.i18n import T, catalog, placeholders, render
 from benchsuite.core.model import Level, Severity, Status
+from benchsuite.core.paths import repo_root
 from benchsuite.core.units import unit_ids
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "benchsuite"
@@ -266,3 +267,33 @@ def test_language_resolution(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
 def test_texts_survive_a_json_round_trip() -> None:
     text = T("runner.tool_problem", tool="7zip", problem=T("runner.admin_declined"))
     assert i18n.from_json(i18n.to_json(text)) == text
+
+
+def test_the_language_of_a_mac_is_the_first_of_its_settings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(i18n.sys, "platform", "darwin")
+    monkeypatch.setenv("LC_ALL", "en_US.UTF-8")  # a terminal may say something else
+    for listed, expected in (
+        ('(\n    "it-IT",\n    "en-US"\n)\n', "it"),
+        ("(\n    en,\n    it\n)\n", "en"),
+        ('(\n    "de-DE",\n    "it-IT"\n)\n', "en"),
+    ):
+        monkeypatch.setattr(i18n, "_apple_languages", lambda listed=listed: listed)
+        assert i18n.system_language() == expected
+    monkeypatch.setattr(i18n, "_apple_languages", lambda: "")
+    monkeypatch.setenv("LC_ALL", "it_IT.UTF-8")
+    assert i18n.system_language() == "it"  # no answer: the environment
+
+
+def test_the_environment_is_read_in_the_posix_order() -> None:
+    read = i18n.environment_language
+    assert read({"LANG": "en_US.UTF-8", "LC_ALL": "it_IT.UTF-8"}) == "it_IT.UTF-8"
+    assert read({"LANG": "it_IT.UTF-8", "LC_ALL": "C"}) == "it_IT.UTF-8"
+    assert read({}) == ""
+
+
+def test_the_app_offers_the_same_languages_in_the_same_order() -> None:
+    source = (repo_root() / "native/app/src/texts.rs").read_text(encoding="utf-8")
+    listed = re.search(r"LANGUAGES: \[&str; \d+\] = \[(.*?)\]", source)
+    assert listed and tuple(re.findall(r'"(\w+)"', listed[1])) == i18n.SUPPORTED

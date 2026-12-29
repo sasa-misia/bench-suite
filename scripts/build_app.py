@@ -1,5 +1,6 @@
 """Builds the desktop app (`native/app`, Rust + Slint) into one exe that carries the whole
-project: `.bench/venv/Scripts/python scripts/build_app.py [--check | --debug]`.
+project: `.bench/venv/Scripts/python scripts/build_app.py [--check | --debug | --pages FOLDER]`.
+`--pages` draws every page of the window in a folder, to look at after a change of the look.
 
 Everything stays in `.bench/`: a pinned Rust toolchain (about 130 MB, SHA-256 checked), the crates
 (pinned with their checksums by `Cargo.lock`) and the build. The exe goes to `dist/`, with
@@ -19,7 +20,7 @@ from pathlib import Path
 
 from licenses import third_party
 
-from benchsuite.core import platform
+from benchsuite.core import i18n, platform
 from benchsuite.core.fetch import FetchError, ToolStore, download, sha256_of
 from benchsuite.core.files import remove_tree
 from benchsuite.core.i18n import UserText, render
@@ -36,6 +37,7 @@ RUST_COMPONENTS = {
     "rust-mingw": "a63c7279ce292c600744bbfac11c108e9f8712bf4c7e24f671cd56826bae3488",
 }
 APP = repo_root() / "native" / "app"
+PAGES = "--pages"
 # Windows libraries some crates link by name and rust-mingw does not have. Zig (a pinned tool of
 # the suite) has their definitions, and the resource compiler for the icon.
 IMPORT_LIBRARIES = ("advapi32", "gdi32", "shell32")
@@ -147,6 +149,18 @@ def zig_parts(paths: BenchPaths, out: Path) -> None:
     run("rc", "icon.rc", "icon.res")
 
 
+def engine_answers(folder: Path) -> Path:
+    """What the pages of the app show of this PC, for `--pages`."""
+    folder.mkdir(parents=True, exist_ok=True)
+    asked = {f"list-{lang}": ["list", "--json", "--lang", lang] for lang in i18n.SUPPORTED}
+    for name, args in {**asked, "devices": ["devices", "--json"]}.items():
+        answer = subprocess.run(
+            [sys.executable, "-m", "benchsuite", *args], capture_output=True, check=True
+        )
+        (folder / f"{name}.json").write_bytes(answer.stdout)
+    return folder
+
+
 def main(argv: list[str]) -> int:
     if platform.current().key != "windows-x86_64":
         print("the app is built on Windows x86-64 only")
@@ -171,9 +185,9 @@ def main(argv: list[str]) -> int:
         "BENCH_BUNDLE": str(generated),
         "BENCH_LINK": str(link),
     }
-    kinds = {"--check": ["test"], "--debug": ["build"]}
+    kinds = {"--check": ["test"], "--debug": ["build"], PAGES: ["test"]}
     command = kinds.get(argv[0], []) if argv else ["build", "--release"]
-    if not command or len(argv) > 1:
+    if not command or len(argv) > 1 + (argv[:1] == [PAGES]) or argv == [PAGES]:
         print(f"unknown option: {' '.join(argv)} (one of {', '.join(kinds)}, or none)")
         return 2
     cargo = str(home / "bin" / "cargo.exe")
@@ -182,7 +196,11 @@ def main(argv: list[str]) -> int:
     rust_licences = build / "RUST_STANDARD_LIBRARY_LICENSES.html"
     shutil.copy2(home / RUST_NOTICES, rust_licences)
     bundle(generated, [licences, rust_licences])
-    done = subprocess.run([cargo, *command, "--locked"], cwd=APP, env=env, check=False)
+    only: list[str] = []
+    if argv[:1] == [PAGES]:
+        env["BENCH_PAGES"] = str(engine_answers(Path(argv[1]).resolve()))
+        only = ["every_page", "--", "--ignored"]
+    done = subprocess.run([cargo, *command, "--locked", *only], cwd=APP, env=env, check=False)
     if done.returncode or command == ["test"]:
         return done.returncode
     exe = repo_root() / "dist" / "bench-suite.exe"

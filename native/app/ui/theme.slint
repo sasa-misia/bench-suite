@@ -3,17 +3,20 @@ import { Palette, LineEdit } from "std-widgets.slint";
 import { Cutout, Rule } from "handmade.slint";
 
 // Every colour of the app is here, dark theme first: petrol, night, light teal and warm cream, as in
-// the sister apps. A test checks the contrast of the pairs in use (src/look_tests.rs).
+// the sister apps. Three quiet levels (page, side, card), and the strong teal only for what is chosen
+// and for the main button. Tests check the contrast of the pairs in use (src/look_tests.rs).
 export global Theme {
-    in-out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
-    out property <color> page: dark ? #023135 : #fff5e6;
-    out property <color> card: dark ? #04464b : #fffdf9;
-    out property <color> soft: dark ? #045258 : #e8f1ea;  // under the mouse, quiet areas
+    in-out property <ColorScheme> scheme <=> Palette.color-scheme;
+    out property <bool> dark: scheme == ColorScheme.dark;
+    out property <color> page: dark ? #0b1719 : #f1e6d3;
+    out property <color> side: dark ? #102023 : #f8f0e2;
+    out property <color> card: dark ? #182c2f : #fffdf9;
+    out property <color> soft: dark ? #21393d : #edf1ea;  // under the mouse, quiet areas
     out property <color> tint: dark ? #00626a : #b9dcda;  // what is chosen
-    out property <color> line: dark ? #1d6a6e : #c9dfda;  // decoration only
-    out property <color> outline: dark ? #4fbcb8 : #467f83;  // edge of what can be used
+    out property <color> line: dark ? #2b474b : #ddd3c0;  // decoration only
+    out property <color> outline: dark ? #8fb3b2 : #4f7779;  // edge of what can be used
     out property <color> fg: dark ? #fff5e6 : #023135;
-    out property <color> mut: dark ? #b9dcda : #3d6164;
+    out property <color> mut: dark ? #c6d9d6 : #3d5c5f;
     out property <color> accent: dark ? #3dbdb8 : #00666d;  // fill: main button, ticks, bar
     out property <color> accent-hover: dark ? #b9dcda : #04464b;
     out property <color> on-accent: dark ? #023135 : #fff5e6;
@@ -52,9 +55,9 @@ export component Heading inherits Text {
 export component Title inherits VerticalLayout {
     in property <string> text;
     vertical-stretch: 0;
-    spacing: 4px;
+    spacing: 2px;
     Heading { text: root.text; }
-    Rule { ink: Theme.outline; }
+    Rule { ink: Theme.accent; }
 }
 
 export component Card inherits Rectangle {
@@ -114,11 +117,12 @@ export component Action inherits Rectangle {
     opacity: !enabled ? 0.45 : press.pressed ? 0.8 : 1.0;
     if root.primary: Cutout {
         width: 100%; height: 100%;
-        fill: press.has-hover ? Theme.accent-hover : Theme.accent;
+        // Switched off it is not strong: dimmed, dark words on the accent could not be read.
+        fill: !root.enabled ? Theme.tint : press.has-hover ? Theme.accent-hover : Theme.accent;
     }
     label := Text {
         text: root.text;
-        color: root.primary ? Theme.on-accent : Theme.fg;
+        color: root.primary && root.enabled ? Theme.on-accent : Theme.fg;
         font-size: 14px;
         font-weight: 600;
         horizontal-alignment: center;

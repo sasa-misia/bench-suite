@@ -35,6 +35,7 @@ fn first_page() -> App {
     setup.set_can_start(true);
     let shell = Shell::get(&app);
     shell.set_ready(true);
+    shell.set_languages(list(["en", "it", "auto"].map(SharedString::from)));
     shell.set_page("setup".into());
     app.window().set_size(SMALLEST);
     app.show().unwrap();
@@ -77,7 +78,7 @@ fn walk(key: Key) -> Vec<String> {
 fn everything_on_the_first_page_can_be_done_with_the_keyboard() {
     let done = walk(Key::Return);
     for what in [
-        "page setup", "page runs", "page about", "language it", "language en", "level quick", "all on", "all off",
+        "page setup", "page runs", "page about", "language en", "language it", "language auto", "level quick", "all on", "all off",
         "show cpu", "show options", "test cpu.a", "start ",
     ] {
         assert!(done.iter().any(|d| d == what), "{what:?} is missing: {done:?}");
@@ -132,13 +133,58 @@ fn no_results_is_said_only_after_looking() {
     assert!(said());
 }
 
+/// The top of the highest element of these kinds.
+fn top(app: &App, kinds: &[&str]) -> f32 {
+    let found = kinds.iter().flat_map(|kind| ElementHandle::find_by_element_type_name(app, kind));
+    let highest = found.map(|e| e.absolute_position().y).fold(f32::INFINITY, f32::min);
+    assert!(highest.is_finite(), "no {kinds:?}");
+    highest
+}
+
 #[test]
-fn the_title_leaves_the_room_to_the_page() {
+fn every_page_starts_right_under_its_title() {
     let app = first_page();
     Tr::get(&app).on_t(|key, _| key);
-    app.window().set_size(LogicalSize::new(1120.0, 1000.0));
-    let level = ElementHandle::find_by_accessible_label(&app, "Quick. ").next().unwrap();
-    assert!(level.absolute_position().y < 110.0, "the levels start at {}", level.absolute_position().y);
+    Runs::get(&app).set_none(true);
+    // What the page had before the line under its title: 24 of edge, 32 of title, 14 of space; one
+    // line of text more in the results. A run in progress has no title.
+    for (page, kinds, limit) in [
+        ("setup", ["LevelCard"], 72.0), ("runs", ["Card"], 105.0), ("about", ["Card"], 72.0), ("run", ["Card"], 26.0),
+    ] {
+        Shell::get(&app).set_page(page.into());
+        for (width, height) in [(860.0, 540.0), (1120.0, 760.0), (1120.0, 1600.0), (2560.0, 1400.0)] {
+            app.window().set_size(LogicalSize::new(width, height));
+            let start = top(&app, &kinds);
+            assert!(start <= limit, "{page} at {width}x{height}: the first card starts at {start}");
+        }
+    }
+}
+
+#[test]
+fn the_list_of_the_modules_keeps_its_rows() {
+    let app = first_page();
+    let row = |i: i32| ModuleItem { id: format!("m{i}").into(), title: format!("M{i}").into(), count: "1/1".into(), state: 2 };
+    Setup::get(&app).set_modules(list((0..14).map(row)));
+    Tr::get(&app).on_t(|key, _| key);
+    for (width, height, rows) in [(860.0, 540.0, 3), (1120.0, 760.0, 8)] {
+        app.window().set_size(LogicalSize::new(width, height));
+        let end = ElementHandle::find_by_accessible_label(&app, "app.setup.options ").next().unwrap().absolute_position().y;
+        let whole = |i: &i32| {
+            let found = ElementHandle::find_by_accessible_label(&app, &format!("M{i} 1/1")).next();
+            found.is_some_and(|e| e.absolute_position().y + e.size().height <= end)
+        };
+        let seen = (0..14).filter(whole).count();
+        assert!(seen >= rows, "{seen} rows at {width}x{height}");
+    }
+}
+
+#[test]
+fn every_text_field_has_the_same_height() {
+    let app = first_page();
+    app.window().set_size(LogicalSize::new(1120.0, 1800.0));
+    Setup::get(&app).set_shown("options".into());
+    let heights: Vec<f32> = ElementHandle::find_by_element_type_name(&app, "Entry").map(|e| e.size().height).collect();
+    assert!(heights.len() >= 5 && heights.iter().all(|h| (h - heights[0]).abs() < 0.1), "{heights:?}");
 }
 
 #[test]

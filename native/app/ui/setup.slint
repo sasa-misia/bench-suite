@@ -1,7 +1,6 @@
 // First page: how deep, which modules and tests, the options, and what it will cost.
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Tr, Words, Muted, Title, Card, Action, Entry, Tick, Press } from "theme.slint";
-import { Rule } from "handmade.slint";
 import { Progress } from "progress.slint";
 
 export struct LevelItem { id: string, title: string, about: string, minutes: string }
@@ -334,7 +333,7 @@ export component SetupPage inherits VerticalLayout {
                         }
                     }
                 }
-                Rule { ink: Theme.outline; }
+                Rectangle { height: 1px; background: Theme.line; }
                 ModuleRow {
                     item: { id: "options", title: Tr.t("app.setup.options", Tr.lang), count: "", state: 0 };
                     has-tick: false;
@@ -382,7 +381,6 @@ export component SetupPage inherits VerticalLayout {
                 alignment: center;
                 Entry {
                     width: 210px;
-                    height: 40px;
                     hint: Tr.t("app.option.label", Tr.lang);
                     label: Tr.t("app.option.label", Tr.lang);
                     value <=> Setup.label;

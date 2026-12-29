@@ -45,7 +45,7 @@ Add a row whenever a shared building block appears.
 | Text, yes/no questions and progress for the terminal or the app | `cli_output.py` (`Terminal`, `JsonLines`), never `print`/`input` in a run |
 | What `--gpu`, `--drive`, `--audio-device` can point at on this PC | `device_list.py` (`read`), `domains/audio/devices.py` (`outputs`); in the app `src/devices.rs` |
 | Data for the app (tests, runs, PC state) | `app_data.py`; [app protocol](app-protocol.md) |
-| App window: colours, texts, buttons; mouse and keyboard of a control; test a page without a screen | `native/app/ui/theme.slint` (`Theme`, `Action`, `Entry`, `Press`), `handmade.slint` (`Rule`, `Cutout`, `Waiting`); `native/app/src/window_tests.rs` |
+| App window: colours, texts, buttons; mouse and keyboard of a control; test a page without a screen; see every page as a picture | `native/app/ui/theme.slint` (`Theme`, `Action`, `Entry`, `Press`), `handmade.slint` (`Rule`, `Cutout`, `Waiting`); `native/app/src/window_tests.rs`; `scripts/build_app.py --pages FOLDER` (`controller/gallery.rs`) |
 | Run one program as administrator (Windows prompt), read its JSON | `core/elevate.py` (`run_as_admin`, `run_json_as_admin`) |
 
 ## Hot spots (touched by most changes)

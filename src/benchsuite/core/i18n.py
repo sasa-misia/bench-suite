@@ -15,9 +15,11 @@ from __future__ import annotations
 
 import ctypes
 import json
-import locale
+import logging
 import os
+import re
 import string
+import subprocess
 import sys
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -26,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from benchsuite.core import config
+from benchsuite.parameters.core import APPLE_LANGUAGES_TIMEOUT_S
 
 SUPPORTED = ("en", "it")
 FALLBACK = "en"
@@ -141,24 +144,46 @@ def render(text: UserText | None, lang: str | None = None) -> str:
 
 
 def system_language() -> str:
-    """The OS user-interface language if supported, else English."""
+    """The OS user-interface language if supported, else English. The app has the same rule for its
+    first screens (`native/app/src/system.rs`)."""
     if sys.platform == "win32":
         langid = ctypes.windll.kernel32.GetUserDefaultUILanguage()
         return WINDOWS_PRIMARY_LANG.get(langid & PRIMARY_LANG_MASK, FALLBACK)
-    for var in ("LC_ALL", "LC_MESSAGES", "LANG"):
-        value = os.environ.get(var, "")
-        if value and value not in ("C", "POSIX"):
-            return supported_or_fallback(value)
-    return supported_or_fallback(locale.getlocale()[0] or "")
+    asked = _apple_languages() if sys.platform == "darwin" else ""
+    return supported_or_fallback(first_apple_language(asked) or environment_language(os.environ))
+
+
+def _apple_languages() -> str:
+    """The languages of System Settings: a program opened from the Finder has no LANG."""
+    try:
+        return subprocess.run(
+            ["/usr/bin/defaults", "read", "-g", "AppleLanguages"],
+            capture_output=True,
+            text=True,
+            timeout=APPLE_LANGUAGES_TIMEOUT_S,
+            check=False,
+        ).stdout
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        logging.getLogger(__name__).warning("the system language cannot be read: %s", exc)
+        return ""
+
+
+def first_apple_language(listed: str) -> str:
+    """From what `defaults` writes: one language per line, in quotes when it has a dash."""
+    entries = (line.strip(' \t(),"') for line in listed.splitlines())
+    return next((entry for entry in entries if entry), "")
+
+
+def environment_language(env: Mapping[str, str]) -> str:
+    """The POSIX order; "C" names no language."""
+    values = (env.get(name, "") for name in ("LC_ALL", "LC_MESSAGES", "LANG"))
+    return next((v for v in values if v not in ("", "C", "POSIX")), "")
 
 
 def supported_or_fallback(code: str) -> str:
-    """'it_IT.UTF-8', 'it-IT', 'Italian_Italy' → 'it' when supported; else English."""
-    prefix = code.replace("-", "_").split("_")[0].split(".")[0].lower()
-    if prefix in SUPPORTED:
-        return prefix
-    names = {"italian": "it", "english": "en"}
-    return names.get(prefix, FALLBACK)
+    """'it_IT.UTF-8', 'it-IT' → 'it' when supported; else English."""
+    prefix = re.split(r"[-_.@]", code)[0].lower()
+    return prefix if prefix in SUPPORTED else FALLBACK
 
 
 def resolve(cli: str | None, config_file: Path) -> str:

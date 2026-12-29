@@ -22,6 +22,7 @@ def catalog(reg: Registry, info: PlatformInfo, paths: BenchPaths) -> dict[str, A
     return {
         "version": __version__,
         "lang": i18n.current(),
+        "lang_saved": i18n.saved_language(paths.config) or i18n.AUTO,
         "host": info.hostname,
         "os": info.os,
         "admin": info.is_admin,

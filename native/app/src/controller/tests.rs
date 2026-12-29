@@ -71,6 +71,30 @@ fn a_language_chosen_before_the_engine_is_there_is_kept_to_be_saved() {
     c.set_language(&app, "it".into());
     assert_eq!(Shell::get(&app).get_language(), "it");
     assert_eq!(c.wanted_language.as_deref(), Some("it"));
+    c.set_language(&app, "auto".into());
+    assert_eq!((Shell::get(&app).get_language(), c.texts.borrow().lang()), ("auto".into(), system_language()));
+    assert_eq!(c.wanted_language.as_deref(), Some("auto"));
+}
+
+#[test]
+fn the_languages_are_offered_in_order_and_the_saved_choice_is_marked() {
+    let (app, mut c) = window();
+    let shell = Shell::get(&app);
+    assert_eq!(shell.get_languages().iter().collect::<Vec<_>>(), ["en", "it", "auto"]);
+    c.use_catalog(&app, Catalog { lang: "it".into(), lang_saved: "auto".into(), ..Catalog::default() });
+    assert_eq!((shell.get_language(), c.texts.borrow().lang()), ("auto".into(), "it"));
+    c.use_catalog(&app, Catalog { lang: "it".into(), lang_saved: "it".into(), ..Catalog::default() });
+    assert_eq!(shell.get_language(), "it");
+}
+
+#[test]
+fn a_stopped_run_does_not_look_finished() {
+    let (app, mut c) = window();
+    let run = r#"{"unreadable": [], "runs": [{"path": "a", "host": "PC", "level": "quick", "label": "", "started_at": "2026-12-29T11:35:05",
+        "complete": false, "ok": 1, "total": 1, "reference": false, "report": null}]}"#;
+    c.runs_read(&app, String::new(), Ok(serde_json::from_str(run).unwrap()));
+    let about = Runs::get(&app).get_items().row_data(0).unwrap().about;
+    assert!(about.ends_with("tests done before the stop: 1"), "{about}");
 }
 
 #[test]
@@ -87,7 +111,7 @@ fn a_state_of_the_pc_that_cannot_be_read_is_said() {
 fn the_devices_found_follow_the_language() {
     let (app, mut c) = window();
     c.devices = Some(Devices::failed("driver lost"));
-    c.use_catalog(&app, Catalog { lang: "it".into(), ..Catalog::default() });
+    c.use_catalog(&app, Catalog { lang: "it".into(), lang_saved: "it".into(), ..Catalog::default() });
     let setup = Setup::get(&app);
     let italian = Texts::new("it").with("app.option.unreadable", &[("error", "driver lost")]);
     assert!(!setup.get_looking() && setup.get_audio_note() == italian.as_str());

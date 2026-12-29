@@ -115,11 +115,16 @@
       "failed": "failed: {reason}",
       "unsupported": "not possible here: {reason}"
     },
+    "language": {
+      "auto": "Auto",
+      "auto_about": "Language of the system"
+    },
     "runs": {
       "title": "Results",
       "about": "Choose one to open it, or two or more to compare them: the first one you choose counts as 100.",
       "empty": "No results yet",
       "line": "{level} · {date} · {ok} of {total} tests done",
+      "line_stopped": "{level} · {date} · tests done before the stop: {ok}",
       "incomplete": "stopped halfway",
       "is_reference": "reference",
       "reference": "Use as reference",

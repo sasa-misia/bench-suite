@@ -10,7 +10,10 @@ pub const ALL_GPUS: &str = "all";
 #[derive(Deserialize, Clone, Default)]
 pub struct Catalog {
     pub version: String,
+    /// The language of the texts, and the choice behind it ("auto": the one of the system).
     pub lang: String,
+    #[serde(default)] // an older engine does not say: then no choice is marked
+    pub lang_saved: String,
     pub levels: Vec<Level>,
     /// MB still to download, by tool.
     pub downloads: BTreeMap<String, f64>,
