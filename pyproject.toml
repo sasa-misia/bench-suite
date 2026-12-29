@@ -1,6 +1,6 @@
 [project]
 name = "bench-suite"
-version = "0.4.2"
+version = "0.5.0"
 description = "Modular, repeatable PC benchmarks for real workloads: audio real-time, gaming/GPU, rendering, data, development, local AI."
 readme = "README.md"
 license = "MIT"

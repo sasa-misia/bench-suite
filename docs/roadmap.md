@@ -3,11 +3,14 @@
 What remains, in priority order, with enough context to pick each item up. Decisions:
 [decisions/](decisions/README.md). Plans for multi-step items: [plans/](plans/TEMPLATE.md).
 
-## Status (2026-12-13)
+## Status (2026-12-29)
 
 Where the work stands, to pick it up later (≤ 30 lines; history goes to `CHANGELOG.md`):
 
-- v0.1: portable Python core (uv launcher into `.bench/`), 13 domains; scores against a reference run, guides per problem, reports
+- v0.5.0: public repository (MIT), Windows app beside the terminal, verdict per use, devices chosen from a list.
+  Not tried on a real Mac: system language, high priority of `memory.latency`. Effect of the new priorities on the
+  numbers not measured yet: the before/after runs (2026-12-29) were on a busy PC (BASE-01).
+- Base (v0.1): portable Python core (uv launcher into `.bench/`), 13 domains; scores against a reference run, guides per problem, reports
   and comparisons, agentic workflow. Domains built and checked on Windows 11 (i7-1260P laptop);
   macOS run on one Mac (2026-12-26), from the terminal; Linux only in a clean container.
 - Interface localised (en, it) by catalog keys; machine pre-flight check; full run logs.
