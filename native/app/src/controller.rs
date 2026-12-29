@@ -14,7 +14,7 @@ use crate::choice::{ALL_GPUS, Catalog, Choice, Minutes, Pc, Test, all};
 use crate::engine::{self, Engine, Run};
 use crate::runs::{Picked, Saved};
 use crate::running::Running;
-use crate::system::{fit_to_screen, system_language};
+use crate::system::{fit_to_screen, system_language, use_exe_icons};
 use crate::texts::Texts;
 use crate::{
     App, ChipItem, LevelItem, ModuleItem, Progress, RunItem, Runs, Setup, Shell, StepItem, TestItem, Tr, project,
@@ -103,6 +103,7 @@ pub fn start() -> Result<(), Box<dyn std::error::Error>> {
     with(Controller::load);
     fit_to_screen(app.window());
     app.show()?;
+    Timer::single_shot(Duration::from_millis(100), use_exe_icons); // the window opens with the event loop
     slint::run_event_loop()?;
     CONTROLLER.set(None); // closes the input of a run in progress: the engine stops and tidies up
     Ok(())

@@ -60,6 +60,52 @@ pub fn fit_to_screen(window: &slint::Window) {
 #[cfg(not(windows))]
 pub fn fit_to_screen(_window: &slint::Window) {}
 
+/// Gives the window the exe's own icons, each drawn for its size: Slint sets one large picture that
+/// Windows then shrinks, and the thin strokes break. Call it once the window exists.
+#[cfg(windows)]
+pub fn use_exe_icons() {
+    use std::ffi::c_void;
+    use std::ptr::null_mut;
+    type Handle = *mut c_void;
+    #[link(name = "user32", kind = "raw-dylib")]
+    unsafe extern "system" {
+        fn EnumThreadWindows(thread: u32, each: extern "system" fn(Handle, isize) -> i32, data: isize) -> i32;
+        fn GetDpiForWindow(window: Handle) -> u32;
+        fn GetSystemMetricsForDpi(index: i32, dpi: u32) -> i32;
+        fn LoadImageW(module: Handle, name: usize, kind: u32, width: i32, height: i32, flags: u32) -> Handle;
+        fn SendMessageW(window: Handle, message: u32, which: usize, icon: Handle) -> isize;
+    }
+    #[link(name = "kernel32", kind = "raw-dylib")]
+    unsafe extern "system" {
+        fn GetCurrentThreadId() -> u32;
+        fn GetModuleHandleW(name: *const u16) -> Handle;
+    }
+    extern "system" fn give(window: Handle, _data: isize) -> i32 {
+        const EXE_ICON: usize = 1; // the name scripts/build_app.py gives it
+        const IMAGE_ICON: u32 = 1;
+        const WM_SETICON: u32 = 0x80;
+        const TITLE: (usize, i32) = (0, 49); // ICON_SMALL, SM_CXSMICON
+        const TASKBAR: (usize, i32) = (1, 11); // ICON_BIG, SM_CXICON
+        for (which, metric) in [TITLE, TASKBAR] {
+            // SAFETY: the window is one of this thread, alive while it is listed. The icon is never
+            // freed: the window uses it until the app ends.
+            unsafe {
+                let side = GetSystemMetricsForDpi(metric, GetDpiForWindow(window));
+                let icon = LoadImageW(GetModuleHandleW(null_mut()), EXE_ICON, IMAGE_ICON, side, side, 0);
+                if !icon.is_null() { // a build without the icon keeps the picture of Slint
+                    SendMessageW(window, WM_SETICON, which, icon);
+                }
+            }
+        }
+        1 // go on with the next window
+    }
+    // SAFETY: the callback matches the type Windows expects and keeps nothing.
+    unsafe { EnumThreadWindows(GetCurrentThreadId(), give, 0) };
+}
+
+#[cfg(not(windows))]
+pub fn use_exe_icons() {}
+
 /// The language of the first screens; then the engine says which one it uses.
 pub fn system_language() -> &'static str {
     #[cfg(windows)]
