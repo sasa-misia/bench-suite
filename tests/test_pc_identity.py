@@ -59,7 +59,7 @@ def test_the_machine_id_is_a_short_hash_or_missing(monkeypatch: pytest.MonkeyPat
 
 def test_same_name_different_machines_get_different_folders() -> None:
     """Windows ignores case: "studio" and "Studio" were one folder for two installations."""
-    one, two = results.pc_folder("Studio", "26400d8c"), results.pc_folder("studio", "1f2e3d4c")
+    one, two = results.pc_folder("Studio", "0a1b2c3d"), results.pc_folder("studio", "1f2e3d4c")
     assert one.lower() != two.lower()
     assert results.pc_folder("Studio", None) == "Studio"
 
@@ -67,7 +67,7 @@ def test_same_name_different_machines_get_different_folders() -> None:
 def test_the_pc_of_a_run_is_read_from_the_run(tmp_path: Path) -> None:
     """Windows put the runs of "studio" and "Studio" in one folder: the folder says nothing."""
     paths = BenchPaths(tmp_path)
-    now = _record(paths, "Studio-26400d8c", "Studio", machine_id="26400d8c")
+    now = _record(paths, "Studio-0a1b2c3d", "Studio", machine_id="0a1b2c3d")
     mine_before = _record(paths, "Studio", "Studio")  # before 0.2.3: no id
     beelink_before = _record(paths, "Studio", "studio")  # same folder, other PC
     beelink_now = _record(paths, "studio-1f2e3d4c", "studio", machine_id="1f2e3d4c")
@@ -83,7 +83,7 @@ def test_other_pcs_once_each_whatever_their_folders(tmp_path: Path) -> None:
         "cpu.compress", "cpu", Status.OK, "", (Metric.of("a", "a", "MB/s", Better.HIGHER, [1.0] * 3),),
         {}, (), "", 1.0, {},
     )  # fmt: skip
-    ref = _saved(paths, "Studio-26400d8c", "Studio", "2026-01-03_0_quick", item, "26400d8c")
+    ref = _saved(paths, "Studio-0a1b2c3d", "Studio", "2026-01-03_0_quick", item, "0a1b2c3d")
     _saved(paths, "Studio", "Studio", "2026-01-01_0_quick", item)  # this PC, before 0.2.3
     _saved(paths, "Studio", "studio", "2026-01-02_0_quick", item)  # the Beelink, same folder
     _saved(paths, "studio-1f2e3d4c", "studio", "2026-01-04_0_quick", item, "1f2e3d4c")

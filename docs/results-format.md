@@ -46,7 +46,7 @@ stored in `run.json`.
     "label": "", "level": "quick|standard|deep", "host": "…",
     "started_at": "ISO 8601 with offset", "finished_at": "…", "complete": true,
     "platform": { "os": "windows", "arch": "x86_64", "is_admin": false, "logical_cpus": 16,
-                  "machine_id": "26400d8c" or null, … },
+                  "machine_id": "0a1b2c3d" or null, … },
     "options": { "drives": [], "audio_loopback": false, … },   // CLI choices
     "selection": ["system.inventory", "cpu.compress", …]
   },

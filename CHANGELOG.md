@@ -3,7 +3,7 @@
 User-visible changes, newest first. One line per change, with its PR/MR. Internal refactors and
 changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) need no entry.
 
-## Unreleased
+## 0.5.0 — 2026-12-29
 
 - Report: **what this PC is good for**. Live audio, recent games, video, local AI and programming
   each get suitable, borderline or not suitable, from published limits and without another PC.
