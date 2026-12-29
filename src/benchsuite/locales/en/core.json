@@ -328,8 +328,7 @@
     },
     "devices": {
       "unknown": "the system does not say what is behind it: if it is a cloud drive, the test files are uploaded",
-      "same_name": "another output has the same name: they cannot be told apart",
-      "same_gpu": "several with this name: use the main one, or --gpu all",
+      "same_name": "its name does not tell it apart from another output",
       "gpus": "GPUs (--gpu), the main one first",
       "drives": "Drives (--drive)",
       "audio": "Audio outputs (--audio-device)",

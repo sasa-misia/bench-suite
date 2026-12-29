@@ -130,8 +130,17 @@ def volume_name(path: Path) -> str:
 
 def mounted() -> list[Volume]:
     """The volumes files can be written to (optical and read-only ones left out)."""
+    return [_volume(path) for path in _writable()]
+
+
+def writable_paths() -> list[str]:
+    """Where the volumes that are not cloud or virtual drives are, without asking their details."""
+    return [path for path in _writable() if backing(Path(path)) is not Backing.NO_DISK]
+
+
+def _writable() -> list[str]:
     found = psutil.disk_partitions(all=False)
-    return [_volume(p.mountpoint) for p in found if p.fstype and "ro" not in p.opts.split(",")]
+    return [p.mountpoint for p in found if p.fstype and "ro" not in p.opts.split(",")]
 
 
 def _volume(path: str) -> Volume:

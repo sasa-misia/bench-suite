@@ -328,8 +328,7 @@
     },
     "devices": {
       "unknown": "il sistema non dice cosa c'è dietro: se è un disco cloud, i file di prova vengono caricati",
-      "same_name": "un'altra uscita ha lo stesso nome: non si possono distinguere",
-      "same_gpu": "più di una con questo nome: usare la principale, o --gpu all",
+      "same_name": "il nome non basta a distinguerla da un'altra uscita",
       "gpus": "GPU (--gpu), la principale per prima",
       "drives": "Dischi (--drive)",
       "audio": "Uscite audio (--audio-device)",

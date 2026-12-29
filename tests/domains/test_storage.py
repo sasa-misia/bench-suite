@@ -142,15 +142,24 @@ def test_require_space_skips_when_too_big(tmp_path: Path) -> None:
         targets.require_space(target, 10**18)
 
 
-def test_a_drive_the_system_says_nothing_about_is_measured_and_said(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+@pytest.mark.parametrize(
+    ("system", "kind", "warned"),
+    [("windows", "NTFS", True), ("linux", "fuse.other", True), ("linux", "ext4", False)],
+)
+def test_a_drive_that_may_be_a_cloud_is_measured_and_said(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, system: str, kind: str, warned: bool
 ) -> None:
-    monkeypatch.setattr(targets, "backing", lambda _p: targets.Backing.UNKNOWN)
+    monkeypatch.setattr(targets, "backing", lambda _p: volumes.Backing.UNKNOWN)
+    monkeypatch.setattr(targets, "file_system", lambda _p: kind)
     said: list[object] = []
     ctx = make_context(tmp_path)
-    ctx = dataclasses.replace(ctx, progress=lambda text: said.append(getattr(text, "key", text)))
+    ctx = dataclasses.replace(
+        ctx,
+        platform=dataclasses.replace(ctx.platform, os=system),
+        progress=lambda text: said.append(getattr(text, "key", text)),
+    )
     targets.require_disk(ctx, targets.resolve(ctx)[0])
-    assert said == ["storage.target.progress.unknown_backing"]
+    assert said == (["storage.target.progress.unknown_backing"] if warned else [])
 
 
 def test_a_cloud_drive_is_refused_before_anything_is_written(

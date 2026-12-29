@@ -128,18 +128,28 @@ def test_the_terminal_lists_what_each_option_takes(
     assert "Google Drive" in out and "no physical disk" in out
 
 
-def test_two_outputs_with_one_name_are_not_told_apart_by_an_index_that_changes() -> None:
-    sd = _sd(("Core Audio", "USB Codec"), ("Core Audio", "USB Codec"))
-    assert [o.value for o in audio.outputs(sd)] == ["USB Codec", None]
+@pytest.mark.parametrize(
+    ("names", "values"),
+    [
+        (("USB Codec", "USB Codec"), [None, None]),
+        (("Out (USB)", "Line (USB)"), ["Out (USB)", "Line (USB)"]),
+        (("Headset Speakers", "Speakers"), ["Headset Speakers", None]),
+    ],
+)
+def test_a_value_never_depends_on_the_order_of_the_devices(
+    names: tuple[str, ...], values: list[str | None]
+) -> None:
+    sd = _sd(*(("Core Audio", name) for name in names))
+    assert [o.value for o in audio.outputs(sd)] == values
 
 
 def test_the_terminal_says_what_cannot_be_chosen_or_is_not_known(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _pretend(monkeypatch)
-    twin = SimpleNamespace(name="RTX 3060")
-    monkeypatch.setattr(gpus, "present", lambda: (twin, twin))
+    twins = _sd(("Core Audio", "USB Codec"), ("Core Audio", "USB Codec"))
+    monkeypatch.setattr(audio, "load_sounddevice", lambda: twins)
     monkeypatch.setattr(volumes, "mounted", lambda: [Volume("U:\\", "", "", 9, Backing.UNKNOWN)])
     assert cli.main(["devices", "--lang", "en"]) == 0
     out = capsys.readouterr().out
-    assert "several with this name" in out and "does not say what is behind it" in out
+    assert "does not tell it apart" in out and "does not say what is behind it" in out

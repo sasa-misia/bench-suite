@@ -144,7 +144,10 @@ def require_disk(ctx: Context, target: Target) -> None:
     if kind in MEMORY_FILE_SYSTEMS:
         raise BenchSkipped(T("storage.target.skip.in_memory", target=target.label, kind=kind))
     behind = backing(target.base)
-    if behind is Backing.UNKNOWN:  # maybe a cloud drive, but a real disk must not be refused
+    # Maybe a cloud drive, but a real disk must not be refused. Outside Windows only FUSE can hide
+    # a cloud, and "unknown" is the normal answer for an encrypted or LVM system disk.
+    may_be_cloud = ctx.platform.os == "windows" or kind is None or "fuse" in kind
+    if behind is Backing.UNKNOWN and may_be_cloud:
         ctx.progress(T("storage.target.progress.unknown_backing", target=target.label))
     if behind is Backing.NO_DISK:
         name = volume_name(target.base)

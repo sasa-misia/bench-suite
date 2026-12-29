@@ -7,7 +7,6 @@ later. A list that cannot be read carries the reason and is never an empty list.
 
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Generic, TypeVar
@@ -84,9 +83,8 @@ def _list(found: Found[V], show: Callable[[V], Any]) -> dict[str, Any]:
 
 def lines(devices: Devices) -> list[str]:
     """For the terminal: under each option, the value to write and what it is."""
-    twins = Counter(devices.gpus.items)
     return [
-        *_section("gpus", devices.gpus, lambda g: (g, _said("same_gpu") if twins[g] > 1 else "")),
+        *_section("gpus", devices.gpus, lambda g: (g, "")),
         *_section("drives", devices.drives, _drive),
         *_section("audio", devices.audio_outputs, _audio),
     ]

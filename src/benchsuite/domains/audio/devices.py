@@ -45,11 +45,10 @@ class Endpoint:
 
 @dataclass(frozen=True)
 class Output:
-    """An output the user can choose; `value` is what `find` turns into exactly this one."""
+    """An output the user can choose; `value` is what `find` turns into exactly this one, None when
+    its name does not tell it apart from another."""
 
-    value: (
-        str | None
-    )  # None: another output has the same name, and nothing lasting tells them apart
+    value: str | None
     name: str
     host_api: str
 
@@ -159,21 +158,29 @@ def outputs(sd: ModuleType) -> list[Output]:
 
 
 def _value(sd: ModuleType, index: int, name: str) -> str | None:
-    """The first text that `find` turns into this device: the interface inside "Speakers (…)",
-    which its inputs share, or the whole name. Never the index: it changes when a device is
-    plugged in, and the test would run on another one."""
+    """A text that names this output and no other: the interface inside "Speakers (…)", which its
+    inputs share, or the whole name. Never the index, nor a text that finds the first of two:
+    both change when a device is plugged in, and the test would run on another one."""
     inside = name.partition(" (")[2].rpartition(")")[0]
     for text in (inside.strip(), name.strip()):
-        if text and _found_index(sd, text) == index:
+        if text and _names_only(sd, text, index):
             return text
     return None
 
 
-def _found_index(sd: ModuleType, text: str) -> int | None:
+def _names_only(sd: ModuleType, text: str, index: int) -> bool:
+    devices = list(sd.query_devices())
+    same_api = [
+        d
+        for d in devices
+        if d["hostapi"] == devices[index]["hostapi"]
+        and d["max_output_channels"] > 0
+        and text.lower() in d["name"].lower()
+    ]
     try:
-        return find(sd, text, "output").index
+        return len(same_api) == 1 and find(sd, text, "output").index == index
     except BenchSkipped:
-        return None
+        return False
 
 
 def candidate_modes(sd: ModuleType, ep: Endpoint) -> list[Mode]:

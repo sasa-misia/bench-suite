@@ -24,7 +24,7 @@ pub struct Drive {
 
 #[derive(Deserialize, Clone)]
 pub struct AudioOutput {
-    /// `None`: another output has the same name, and it cannot be chosen.
+    /// `None`: its name does not tell it apart from another output, and it cannot be chosen.
     pub value: Option<String>,
     pub name: String,
     pub host_api: String,
@@ -116,16 +116,9 @@ impl Devices {
             [only] => Offer { entries: Vec::new(), note: texts.with("app.option.gpu_one", &[("gpu", only)]) },
             [main, others @ ..] => {
                 let mut entries = vec![entry("", texts.with("app.option.gpu_main", &[("gpu", main)]))];
-                let all = self.gpus.items();
-                let (alone, twins): (Vec<&String>, Vec<&String>) =
-                    others.iter().partition(|g| all.iter().filter(|other| other == g).count() == 1);
-                entries.extend(alone.iter().map(|g| entry(g, g.to_string())));
+                entries.extend(others.iter().map(|g| entry(g, g.clone())));
                 entries.push(entry(ALL_GPUS, texts.get("app.option.gpu_all")));
-                let mut note = texts.get("app.option.gpu_about");
-                if !twins.is_empty() {
-                    note += &format!("\n{}", texts.with("app.option.gpu_twins", &[("devices", &joined(&twins))]));
-                }
-                Offer { entries, note }
+                Offer { entries, note: texts.get("app.option.gpu_about") }
             }
         }
     }
@@ -153,21 +146,17 @@ impl Devices {
         let found = self.audio_outputs.items();
         let chosen_by = |o: &AudioOutput| o.value.as_ref().map(|v| entry(v, format!("{} · {}", o.name, o.host_api)));
         entries.extend(found.iter().filter_map(chosen_by));
-        let twins: Vec<&String> = found.iter().filter(|o| o.value.is_none()).map(|o| &o.name).collect();
+        let twins: Vec<&str> = found.iter().filter(|o| o.value.is_none()).map(|o| o.name.as_str()).collect();
         let mut note = match self.audio_outputs.unreadable(texts) {
             Some(why) => why,
             None if found.is_empty() => texts.get("app.option.audio_empty"),
             None => texts.get("app.option.audio_device_about"),
         };
         if !twins.is_empty() {
-            note += &format!("\n{}", texts.with("app.option.audio_twins", &[("devices", &joined(&twins))]));
+            note += &format!("\n{}", texts.with("app.option.audio_twins", &[("devices", &twins.join(", "))]));
         }
         Offer { entries, note }
     }
-}
-
-fn joined(names: &[&String]) -> String {
-    names.iter().map(|n| n.as_str()).collect::<Vec<_>>().join(", ")
 }
 
 #[cfg(test)]
@@ -205,11 +194,8 @@ mod tests {
     }
 
     #[test]
-    fn devices_with_the_same_name_are_not_offered_as_a_choice_that_fails() {
+    fn an_output_that_cannot_be_told_apart_is_named_and_not_offered() {
         let (texts, options) = (Texts::new("en"), Options::default());
-        let offer = devices(&["RTX", "RTX", "Iris"]).gpus(&options, &texts);
-        assert_eq!(values(&offer), ["", "Iris", ALL_GPUS]);
-        assert!(offer.note.contains("same name: RTX."));
         let mut twins = devices(&[]);
         let outputs = twins.audio_outputs.found.as_mut().unwrap();
         outputs.push(AudioOutput { value: None, name: "USB Codec".into(), host_api: "ASIO".into() });
