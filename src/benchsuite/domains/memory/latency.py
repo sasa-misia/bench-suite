@@ -8,7 +8,7 @@ import csv
 import statistics
 from pathlib import Path
 
-from benchsuite.core import native
+from benchsuite.core import native, scheduling
 from benchsuite.core.context import Context
 from benchsuite.core.i18n import T
 from benchsuite.core.model import Better, Metric, Outcome
@@ -21,6 +21,7 @@ from benchsuite.parameters.memory import (
     LATENCY_MIDPOINT_FROM_LEVEL,
     LATENCY_MIN_KB,
     LATENCY_MIN_TIME_MS,
+    LATENCY_NICE,
     LATENCY_RUNS,
     LATENCY_STEPS_PER_OCTAVE,
     PROBE_READ_BUFFER_MB,
@@ -28,6 +29,7 @@ from benchsuite.parameters.memory import (
     PROBE_TIMEOUT_S,
 )
 
+BENCH_ID = "memory.latency"
 PROBE = "MemProbe"
 TITLES = {
     "l1": T("memory.latency.metric.l1"),
@@ -118,10 +120,36 @@ def _probe(ctx: Context) -> Path:
 def run(ctx: Context) -> Outcome:
     exe = _probe(ctx)
     ctx.progress(T("memory.latency.progress.ladder", min_kb=LATENCY_MIN_KB))
+    priority = scheduling.needed(BENCH_ID)
+    raises_itself = ctx.platform.os != "windows"  # there a program is given it when it starts
     doc = native.run_json(
-        exe, probe_args(ctx), timeout_s=PROBE_TIMEOUT_S, log_to=ctx.raw_dir / "memprobe.txt"
+        exe,
+        [
+            *probe_args(ctx),
+            *(
+                ["--nice", str(LATENCY_NICE)]
+                if raises_itself and priority is scheduling.Priority.HIGH
+                else []
+            ),
+        ],
+        timeout_s=PROBE_TIMEOUT_S,
+        log_to=ctx.raw_dir / "memprobe.txt",
+        priority=scheduling.Priority.NORMAL if raises_itself else priority,
     )
     result = parse(doc)
+    raised = result.priority
+    if raised is not None:
+        given = str(raised.get("given"))
+        # Its word on the latency; for the bandwidth it goes back to what it started with.
+        scheduling.correct(scheduling.Given(exe.name, priority.value, given, None))
+        if given != priority:
+            ctx.progress(
+                T(
+                    "memory.latency.progress.priority_refused",
+                    given=given,
+                    error=str(raised.get("error")),
+                )
+            )
     metrics = metrics_for(result)
     # C# with a pinned thread on Windows, C without pinning elsewhere: a thread that moves between
     # cores changes the latency, not the memory. The read bandwidth is the same on every system.
@@ -129,6 +157,9 @@ def run(ctx: Context) -> Outcome:
         "probe": "csharp" if ctx.platform.os == "windows" else "c",
         "pinned": result.cpu.get("pinned"),
     }
+    if raised is not None and raised.get("given") == priority:
+        # Runs older than this ran at normal priority: not the same measure.
+        probe["priority"] = priority.value
     _save_ladder(ctx.raw_dir / "latency_ladder.csv", result)
     return Outcome(
         metrics=metrics,

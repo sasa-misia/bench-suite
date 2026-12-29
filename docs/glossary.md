@@ -223,6 +223,26 @@ check by hand, never counted as reclaimable space.
 
 Where: `pcstate.disk_usage`. Defined in: `src/benchsuite/domains/pcstate/leftovers.py`.
 
+### Priority
+
+How soon the system gives the processor to a program. Every test runs at normal priority, like the
+programs it stands for, except the ones whose measurement needs high priority (today
+`memory.latency`) and the audio threads of `audio.dsp_rt`, which work in real time as those of an
+audio program do. Never the Realtime class of Windows.
+
+Where: report (details of a test), `conditions.scheduling`. Defined in:
+`src/benchsuite/core/scheduling.py`; which tests and why: `HIGH_PRIORITY_TESTS` in
+`src/benchsuite/parameters/core.py`.
+
+### Power saving of a program (EcoQoS)
+
+Windows can slow down, by itself, the programs that seem to work in the background. The tests take
+the programs they start out of it (not those they start in turn, nor those that run as
+administrator); no setting of the PC changes. Not the [power mode](#power-mode).
+
+Where: report (details of a test), `conditions.scheduling`. Defined in:
+`src/benchsuite/core/scheduling.py`.
+
 ### Power mode
 
 The Windows setting "best performance / balanced / best efficiency", separate from the power

@@ -8,6 +8,7 @@ import time
 from functools import partial
 from multiprocessing.pool import Pool
 
+from benchsuite.core import scheduling
 from benchsuite.core.context import Context
 from benchsuite.core.i18n import T
 from benchsuite.core.model import Better, Metric, Outcome
@@ -126,6 +127,7 @@ def run(ctx: Context) -> Outcome:
         single[op] = metrics[-1].value
     spawn = multiprocessing.get_context("spawn")
     with spawn.Pool(logical, compress_work.init_worker, (settings,)) as pool:
+        scheduling.adopt_workers("python")
         for op in OPS:
             ctx.progress(T("cpu.compress.progress.multi", op=TITLES[op], processes=logical))
             samples = ctx.repeat(partial(_all_cores, pool, logical, op), runs=runs)

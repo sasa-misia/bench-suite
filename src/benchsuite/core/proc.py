@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from benchsuite.core import scheduling
 from benchsuite.parameters.core import PROCESS_TIMEOUT_S
 
 log = logging.getLogger("bench.proc")
@@ -38,33 +39,41 @@ def run(
     env: Mapping[str, str] | None = None,
     log_to: Path | None = None,
     check: bool = True,
+    priority: scheduling.Priority = scheduling.Priority.NORMAL,
 ) -> ProcResult:
-    """Run a program (never through a shell). With `log_to`, stdout and stderr are saved there."""
+    """Run a program (never through a shell). With `log_to`, stdout and stderr are saved there.
+    `priority`: what `scheduling.needed` says of the test."""
     argv = tuple(str(a) for a in args)
     log.info("run: %s", " ".join(argv))
     start = time.perf_counter()
     try:
-        done = subprocess.run(
+        with subprocess.Popen(
             argv,
             # Never this process's input: it is the app's pipe (cli_output.py), and on Windows
             # Python and git hang at their start while somebody else is reading it.
             stdin=subprocess.DEVNULL,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=timeout_s,
             cwd=cwd,
             env=dict(env) if env is not None else None,
-            check=False,
-        )
+            creationflags=scheduling.creation_flags(priority),
+        ) as program:
+            try:
+                scheduling.adopt(program.pid, Path(argv[0]).name, priority)
+                stdout, stderr = program.communicate(timeout=timeout_s)
+            except BaseException:  # also a stop asked by the user: nothing is left running
+                program.kill()
+                raise
     except subprocess.TimeoutExpired as exc:
         raise ProcessError(f"timeout after {timeout_s:.0f}s: {' '.join(argv)}") from exc
     except OSError as exc:
         raise ProcessError(f"cannot start {argv[0]}: {exc}") from exc
     elapsed = time.perf_counter() - start
-    log.info("exit %d after %.2fs: %s", done.returncode, elapsed, Path(argv[0]).name)
-    result = ProcResult(argv, done.returncode, done.stdout or "", done.stderr or "", elapsed)
+    log.info("exit %d after %.2fs: %s", program.returncode, elapsed, Path(argv[0]).name)
+    result = ProcResult(argv, program.returncode, stdout or "", stderr or "", elapsed)
     if log_to is not None:
         log_to.parent.mkdir(parents=True, exist_ok=True)
         log_to.write_text(

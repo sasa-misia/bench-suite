@@ -156,3 +156,34 @@ STOP_GRACE_S = 3.0
 
 # Longest single wait for work in other processes, so that a stop is noticed in between.
 INTERRUPT_POLL_S = 0.5
+
+# Tests whose measurement needs high priority, with the reason. All the others run at normal
+# priority (a test here passes `scheduling.needed(id)` to `proc.run`): throughput (7-Zip, Blender, ffmpeg, compilers, llama, storage, games) stands for
+# programs that run like that, and Microsoft asks to use the high class "with care" and for short
+# work only (Microsoft Learn, "Scheduling Priorities"). `audio.dsp_rt` asks the system for real-time
+# audio threads by itself, as an audio program does. The network latencies are milliseconds, met
+# at normal priority by calls and games. Never the Realtime class of Windows.
+HIGH_PRIORITY_TESTS = {
+    "memory.latency": "one thread timing single accesses of a few ns: another program on the core"
+    " empties the caches being measured",
+}
+# Assumption: on Windows the read bandwidth of the same probe runs at high priority too, as in every
+# run so far; elsewhere at normal.
+# winbase.h, *_PRIORITY_CLASS. NORMAL is asked explicitly: a program started by one below normal
+# would run below normal too (Microsoft Learn, CreateProcessW).
+WINDOWS_PRIORITY_CLASSES = {
+    "idle": 0x40,
+    "below normal": 0x4000,
+    "normal": 0x20,
+    "above normal": 0x8000,
+    "high": 0x80,
+    "realtime": 0x100,
+}
+WINDOWS_PROCESS_SET_INFORMATION = 0x0200  # winnt.h
+WINDOWS_PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+WINDOWS_STILL_ACTIVE = 259  # minwinbase.h, STATUS_PENDING: what a running process answers
+# processthreadsapi.h: ProcessPowerThrottling, and PROCESS_POWER_THROTTLING_CURRENT_VERSION and
+# _EXECUTION_SPEED of its state.
+WINDOWS_POWER_THROTTLING_CLASS = 4
+WINDOWS_POWER_THROTTLING_VERSION = 1
+WINDOWS_POWER_THROTTLING_SPEED = 1

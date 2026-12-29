@@ -26,6 +26,13 @@ from benchsuite.report.score import common_scores, deltas, scores
 REG = registry.load()
 WHEN = datetime(2026, 12, 22, 10, 30, 5)
 
+RAN = {
+    "scheduling": [
+        {"program": "7zr.exe", "asked": "normal", "priority": "normal", "power_saving": "off"}
+    ]
+}
+RAN_BELOW = {"scheduling": [{**RAN["scheduling"][0], "priority": "below normal"}]}
+
 
 def _metric(key: str, value: float, better: Better = Better.HIGHER) -> Metric:
     return Metric.of(key, key, "MB/s", better, [value] * 3)
@@ -52,6 +59,10 @@ def _run(host: str, *items: BenchResult) -> RunRecord:
         ({"on_battery": False}, {"on_battery": True}, "compare.on_battery"),
         ({"on_battery": None}, {"on_battery": True}, "compare.on_battery"),  # a desktop
         ({"on_battery": True}, {"on_battery": True}, None),
+        ({"on_battery": True}, {"on_battery": True, **RAN}, "compare.power_saving_on_battery"),
+        ({"on_battery": True, **RAN}, {"on_battery": True, **RAN}, None),
+        ({}, RAN, None),  # on mains power
+        (RAN, RAN_BELOW, "compare.other_priority"),
         ({"background_cpu_pct": 1.0}, {"background_cpu_pct": 25.0}, "compare.too_busy"),
         ({"background_cpu_pct": 1.0}, {"background_cpu_pct": 15.0}, None),  # only a warning
     ],

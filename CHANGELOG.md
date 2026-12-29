@@ -20,6 +20,14 @@ changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) ne
   test files would be uploaded. Running from such a drive, or with the temporary files on it, gives
   a warning. When the system does not say what is behind a drive, the run and the lists say so.
   Results of real disks do not change.
+- Priority of the tests: high only where the measurement needs it (`memory.latency`), real time for
+  the audio threads of `audio.dsp_rt` as before, normal for all the others, like the programs they
+  stand for. On Windows the programs a test starts also stay out of the power saving that slows down
+  background programs; no setting of the PC changes. On battery the numbers may be higher than
+  before: such runs are not compared with older ones. On Linux and macOS the
+  memory latency now asks for high priority (Linux often refuses it without administrator rights,
+  and the run says so): when it gets it, it is not compared with older runs. The report and
+  `run.json` say what each program really got. macOS not tried on a real Mac.
 - Desktop app: new hand-drawn icon.
 - Desktop app: new look in petrol and cream, light and dark, with a few hand-drawn touches; quiet
   background, cards that stand out, strong colour only for what is chosen; every text is easier to

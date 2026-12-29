@@ -15,6 +15,7 @@ from typing import Any
 from benchsuite.core import proc
 from benchsuite.core.model import BenchUnsupported
 from benchsuite.core.paths import BenchPaths, repo_root
+from benchsuite.core.scheduling import Priority
 
 CSC = Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
 
@@ -39,9 +40,16 @@ def build(name: str, paths: BenchPaths) -> Path:
     return exe
 
 
-def run_json(exe: Path, args: list[str], *, timeout_s: float, log_to: Path | None) -> Any:
+def run_json(
+    exe: Path,
+    args: list[str],
+    *,
+    timeout_s: float,
+    log_to: Path | None,
+    priority: Priority = Priority.NORMAL,
+) -> Any:
     """Run a probe whose whole stdout is one JSON document."""
-    result = proc.run([exe, *args], timeout_s=timeout_s, log_to=log_to)
+    result = proc.run([exe, *args], timeout_s=timeout_s, log_to=log_to, priority=priority)
     try:
         return json.loads(result.stdout)
     except json.JSONDecodeError as exc:

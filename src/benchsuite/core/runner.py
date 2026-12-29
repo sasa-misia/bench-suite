@@ -8,6 +8,7 @@ by `core.proc`, downloads, tracebacks of failed benchmarks.
 from __future__ import annotations
 
 import logging
+import os
 import time
 import traceback
 from collections.abc import Callable, Iterator
@@ -18,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from benchsuite import __version__
-from benchsuite.core import awake, conditions, control, other_gpus
+from benchsuite.core import awake, conditions, control, other_gpus, scheduling
 from benchsuite.core.context import Context, Options
 from benchsuite.core.fetch import FetchError, ToolStore
 from benchsuite.core.files import remove_tree
@@ -281,6 +282,8 @@ class Runner:
             self.log.info("%s not run here: %s", b.id, render(why, FALLBACK))
         save(record)
         self.say(T("runner.results_in", folder=str(run_dir)))
+        # Before the first control measure, so that all of them are taken in the same state.
+        scheduling.adopt(os.getpid(), "bench-suite")
         tests = [{"id": b.id, "title": render(b.title)} for b in the_plan.runnable]
         self.event("plan", folder=str(run_dir), tests=tests)
         unavailable = self.prepare_tools(the_plan.runnable)
@@ -393,8 +396,11 @@ class Runner:
         if cond["on_battery"]:
             self.say(T("runner.on_battery"), logging.WARNING)
         before = awake.mark()
-        result = self._measure(bench, run_dir, cond)
-        return self._with_standby(result, awake.standby_since(before))
+        with scheduling.recorded() as given:
+            result = self._measure(bench, run_dir, cond)
+        self.log.info("%s scheduling %s", bench.id, given)
+        cond = {**result.conditions, "scheduling": scheduling.as_dicts(given)}
+        return self._with_standby(replace(result, conditions=cond), awake.standby_since(before))
 
     def _measure(self, bench: Benchmark, run_dir: Path, cond: dict[str, Any]) -> BenchResult:
         started = _now()

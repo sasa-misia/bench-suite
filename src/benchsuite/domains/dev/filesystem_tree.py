@@ -32,9 +32,11 @@ NOTES = {"search": T("dev.filesystem_tree.note.search")}
 
 
 def compileall_args(lib_dir: Path) -> list[str]:
-    """Byte-compile with the running interpreter on all cores (-j 0), isolated mode."""
+    """Byte-compile with the running interpreter on all cores (-j 0), isolated mode. The one behind
+    the virtual environment: on Windows the environment's own only starts it, and it is the program
+    at work that must stay out of power saving (core/scheduling.py)."""
     return [
-        sys.executable, "-I", "-m", "compileall", "-q", "-j", "0",
+        getattr(sys, "_base_executable", None) or sys.executable, "-I", "-m", "compileall", "-q", "-j", "0",
         "-x", COMPILEALL_EXCLUDE, str(lib_dir),
     ]  # fmt: skip
 

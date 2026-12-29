@@ -19,6 +19,7 @@ from benchsuite.core.i18n import T, Text, UserText
 from benchsuite.core.model import BenchResult, Better, Metric
 from benchsuite.core.registry import DomainKind, Registry
 from benchsuite.core.results import RunRecord
+from benchsuite.core.scheduling import off_target, out_of_power_saving
 from benchsuite.core.stats import compare, geomean
 from benchsuite.parameters.report import NEUTRAL_METRICS
 from benchsuite.parameters.stats import BUSY_NOT_COMPARED_PCT, WORKLOAD_SIZE_TOLERANCE_PCT
@@ -117,6 +118,14 @@ def _why_not_compared(
     # None is a PC with no battery, or a system that does not say: assumed on mains power.
     if bool(a.conditions.get("on_battery")) != bool(b.conditions.get("on_battery")):
         return T("compare.on_battery")
+    if off_target(a.conditions) or off_target(b.conditions):
+        return T("compare.other_priority")
+    # On mains power Windows slows programs down little; on battery it can matter, and runs from
+    # before 2026-12-29 left it to Windows.
+    if a.conditions.get("on_battery") and (
+        out_of_power_saving(a.conditions) != out_of_power_saving(b.conditions)
+    ):
+        return T("compare.power_saving_on_battery")
     if was_too_busy(a.conditions) or was_too_busy(b.conditions):
         return T("compare.too_busy", limit=BUSY_NOT_COMPARED_PCT)
     return None

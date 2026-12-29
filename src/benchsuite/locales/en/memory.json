@@ -60,6 +60,7 @@
         "threads": "{count} threads"
       },
       "progress": {
+        "priority_refused": "the system refused high priority ({error}): the latency is measured at the priority it has ({given})",
         "ladder": "memory.latency: latency ladder {min_kb} KB → RAM and read bandwidth"
       },
       "info": {
