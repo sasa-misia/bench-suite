@@ -189,6 +189,7 @@ def test_a_stop_goes_past_a_program_it_cannot_open(monkeypatch: pytest.MonkeyPat
 def test_catalog_has_every_test_with_its_levels(tmp_path: Path) -> None:
     reg = registry.load()
     data = json.loads(json.dumps(app_data.catalog(reg, platform.current(), BenchPaths(tmp_path))))
+    assert data["lang_saved"] == "auto"  # nothing chosen: the language of the system
     tests = {t["id"]: t for m in data["modules"] for t in m["tests"]}
     assert set(tests) == {b.id for b in reg.benchmarks} - {"system.inventory"}
     for bench in reg.benchmarks:

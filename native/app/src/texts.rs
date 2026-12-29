@@ -7,7 +7,10 @@ use serde_json::Value;
 
 const ENGLISH: &str = include_str!("../../../src/benchsuite/locales/en/app.json");
 const ITALIAN: &str = include_str!("../../../src/benchsuite/locales/it/app.json");
+/// In the order they are offered, as `SUPPORTED` in the engine (a test compares the two).
 pub const LANGUAGES: [&str; 2] = ["en", "it"];
+/// Not a language: the one of the system.
+pub const AUTO: &str = "auto";
 
 pub struct Texts {
     lang: usize,
@@ -26,6 +29,7 @@ impl Texts {
         self.lang = LANGUAGES.iter().position(|l| *l == lang).unwrap_or(0);
     }
 
+    #[cfg(test)]
     pub fn lang(&self) -> &'static str {
         LANGUAGES[self.lang]
     }

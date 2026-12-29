@@ -16,7 +16,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from benchsuite.core import proc, signatures
+from benchsuite.core import proc, scheduling, signatures
 from benchsuite.core.i18n import T, UserText
 from benchsuite.core.model import BenchSkipped
 from benchsuite.parameters.core import ELEVATION_ANSWER_S, ERROR_CANCELLED
@@ -112,6 +112,7 @@ def run_as_admin(
         raise BenchSkipped(T("runner.admin_no_answer", error=str(exc))) from exc
     finally:
         mark.unlink(missing_ok=True)
+    scheduling.out_of_reach(exe.name)
     status = _status(result.stdout)
     if status.get("code") == ERROR_CANCELLED:
         raise BenchSkipped(T("runner.admin_declined"))

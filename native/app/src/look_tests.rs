@@ -34,7 +34,7 @@ fn the_contrast_of_known_colours() {
 
 #[test]
 fn every_text_and_mark_can_be_read() {
-    let grounds: &[&str] = &["page", "card", "soft", "tint"];
+    let grounds: &[&str] = &["page", "side", "card", "soft", "tint"];
     let uses: &[(&str, &[&str], f64)] = &[
         ("fg", grounds, TEXT),
         ("mut", grounds, TEXT),
@@ -58,4 +58,14 @@ fn every_text_and_mark_can_be_read() {
         }
     }
     assert!(poor.is_empty(), "{}", poor.join("\n"));
+}
+
+#[test]
+fn page_cards_and_what_is_chosen_are_told_apart() {
+    // No standard says how much: these are the steps that could be told apart when looking at the pages.
+    for (back, front, least) in [("page", "card", 1.2), ("card", "tint", 1.35)] {
+        for (b, f) in colour(back).into_iter().zip(colour(front)) {
+            assert!(contrast(b, f) >= least, "{front} on {back}: {:.2}", contrast(b, f));
+        }
+    }
 }

@@ -1,7 +1,7 @@
 // The window: a bar on the left with the pages and the state of the PC, one page on the right.
 import { AboutSlint } from "std-widgets.slint";
 import { Theme, Tr, Words, Muted, Title, Card, Action, Dot, Press } from "theme.slint";
-import { Rule, Waiting } from "handmade.slint";
+import { Waiting } from "handmade.slint";
 import { Setup, SetupPage } from "setup.slint";
 import { Progress, ProgressPage } from "progress.slint";
 import { Runs, RunsPage } from "runs.slint";
@@ -21,7 +21,8 @@ export global Shell {
     in property <string> version;
     in property <string> folder;
     in property <string> clean-result;
-    in property <string> language;
+    in property <[string]> languages;  // in the order they are offered; "auto" follows the system
+    in property <string> language;  // the chosen one
     callback go(string);
     callback set-language(string);
     callback retry();
@@ -55,16 +56,16 @@ component NavItem inherits Rectangle {
 component Language inherits Rectangle {
     in property <string> code;
     accessible-role: button;
-    accessible-label: root.code == "it" ? "Italiano" : "English";
+    accessible-label: root.code == "it" ? "Italiano" : root.code == "en" ? "English" : Tr.t("app.language.auto_about", Tr.lang);
     accessible-enabled: !Progress.running;
     accessible-checkable: true;
     accessible-checked: Shell.language == root.code;
     accessible-action-default => { press.act(); }
-    width: 40px;
+    width: max(40px, label.preferred-width + 20px);
     height: 28px;
     border-radius: 8px;
     background: Shell.language == root.code ? Theme.tint : transparent;
-    Muted { text: root.code == "it" ? "IT" : "EN"; font-weight: 700; color: Shell.language == root.code ? Theme.link : Theme.mut; }
+    label := Muted { text: root.code == "auto" ? Tr.t("app.language.auto", Tr.lang) : root.code.to-uppercase(); font-weight: 700; color: Shell.language == root.code ? Theme.link : Theme.mut; }
     press := Press { enabled: !Progress.running; clicked => { Shell.set-language(root.code); } }
 }
 
@@ -124,7 +125,7 @@ export component App inherits Window {
     HorizontalLayout {
         Rectangle {
             width: 212px;
-            background: Theme.card;
+            background: Theme.side;
             Rectangle { x: parent.width - 1px; width: 1px; background: Theme.line; }
             VerticalLayout {
                 padding: 14px;
@@ -144,7 +145,6 @@ export component App inherits Window {
                     }
                     Words { text: "bench-suite"; font-size: 18px; font-weight: 700; }
                 }
-                Rule { ink: Theme.outline; }
                 NavItem { page: "setup"; text: Tr.t("app.nav.setup", Tr.lang); enabled: Shell.ready; }
                 NavItem { page: "run"; text: Tr.t("app.nav.run", Tr.lang); enabled: Shell.has-run; }
                 NavItem { page: "runs"; text: Tr.t("app.nav.runs", Tr.lang); enabled: Shell.ready && !Progress.running; } // reading them would load the CPU
@@ -172,14 +172,14 @@ export component App inherits Window {
                 HorizontalLayout {
                     spacing: 4px;
                     padding-top: 6px;
-                    Language { code: "it"; }
-                    Language { code: "en"; }
+                    for code in Shell.languages: Language { code: code; }
                     Rectangle { horizontal-stretch: 1; }
                 }
             }
         }
         VerticalLayout {
             padding: 24px;
+            padding-top: 14px;  // with the line under the title, the page starts where it would without
             horizontal-stretch: 1;
             if Shell.page == "loading": LoadingPage { }
             if Shell.page == "setup": SetupPage { }

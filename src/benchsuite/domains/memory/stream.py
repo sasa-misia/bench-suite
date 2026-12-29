@@ -13,6 +13,7 @@ from typing import Any
 
 import numpy as np
 
+from benchsuite.core import scheduling
 from benchsuite.parameters.memory import STREAM_ARRAY_COUNT
 
 KERNELS = ("copy", "scale", "add", "triad")
@@ -170,6 +171,7 @@ class Team:
             proc = ctx.Process(target=_worker, args=args, daemon=True)
             proc.start()
             self._procs.append(proc)
+        scheduling.adopt_workers("python")
 
     def time(self, name: str) -> float:
         """Seconds for all workers to run kernel `name` once on their slices."""

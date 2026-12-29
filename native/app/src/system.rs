@@ -106,20 +106,95 @@ pub fn use_exe_icons() {
 #[cfg(not(windows))]
 pub fn use_exe_icons() {}
 
-/// The language of the first screens; then the engine says which one it uses.
+/// The language of the first screens; then the engine says which one it uses. Same rule as
+/// `system_language` in core/i18n.py.
 pub fn system_language() -> &'static str {
-    #[cfg(windows)]
-    let italian = {
-        #[link(name = "kernel32", kind = "raw-dylib")]
-        unsafe extern "system" {
-            fn GetUserDefaultUILanguage() -> u16;
+    supported(&told_by_the_system())
+}
+
+/// English when the app does not speak it. "it-IT", "it_IT.UTF-8", "it": Italian.
+fn supported(code: &str) -> &'static str {
+    let primary = code.split(['-', '_', '.', '@']).next().unwrap_or_default().to_lowercase();
+    crate::texts::LANGUAGES.into_iter().find(|l| *l == primary).unwrap_or(crate::texts::LANGUAGES[0])
+}
+
+#[cfg(windows)]
+fn told_by_the_system() -> String {
+    #[link(name = "kernel32", kind = "raw-dylib")]
+    unsafe extern "system" {
+        fn GetUserDefaultUILanguage() -> u16;
+        fn LCIDToLocaleName(id: u32, name: *mut u16, length: i32, flags: u32) -> i32;
+    }
+    let mut name = [0u16; 85]; // LOCALE_NAME_MAX_LENGTH
+    // SAFETY: the buffer is as long as it says; the call writes a zero-terminated name in it.
+    let written = unsafe { LCIDToLocaleName(GetUserDefaultUILanguage().into(), name.as_mut_ptr(), 85, 0) };
+    String::from_utf16_lossy(&name[..(written.max(1) - 1) as usize])
+}
+
+/// The first of the languages in System Settings: a program opened from the Finder has no `LANG`.
+#[cfg(target_os = "macos")]
+fn told_by_the_system() -> String {
+    let asked = std::process::Command::new("/usr/bin/defaults").args(["read", "-g", "AppleLanguages"]).output();
+    let list = match asked {
+        Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).into_owned(),
+        failed => {
+            eprintln!("bench-suite: the system language cannot be read: {failed:?}");
+            String::new()
         }
-        const PRIMARY: u16 = 0x3ff;
-        const LANG_ITALIAN: u16 = 0x10;
-        // SAFETY: takes nothing and only returns a number.
-        (unsafe { GetUserDefaultUILanguage() } & PRIMARY) == LANG_ITALIAN
     };
-    #[cfg(not(windows))]
-    let italian = std::env::var("LANG").is_ok_and(|l| l.starts_with("it"));
-    if italian { "it" } else { "en" }
+    first_apple_language(&list).unwrap_or_else(|| from_environment(|name| std::env::var(name).ok()))
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn told_by_the_system() -> String {
+    from_environment(|name| std::env::var(name).ok())
+}
+
+/// From what `defaults` writes: one language per line, in quotes when it has a dash.
+#[cfg(any(target_os = "macos", test))]
+fn first_apple_language(list: &str) -> Option<String> {
+    let entry = |line: &str| line.trim_matches(|c: char| c.is_whitespace() || "(),\"".contains(c)).to_owned();
+    list.lines().map(entry).find(|code| !code.is_empty())
+}
+
+/// The POSIX order; "C" names no language.
+#[cfg(any(not(windows), test))]
+fn from_environment(read: impl Fn(&str) -> Option<String>) -> String {
+    let named = |value: &String| !value.is_empty() && value != "C" && value != "POSIX";
+    ["LC_ALL", "LC_MESSAGES", "LANG"].into_iter().filter_map(read).find(named).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_unsupported_language_is_english() {
+        for (code, expected) in [("it-IT", "it"), ("it_IT.UTF-8", "it"), ("en-GB", "en"), ("de-DE", "en"), ("ita", "en"), ("", "en")] {
+            assert_eq!(supported(code), expected, "{code}");
+        }
+    }
+
+    #[test]
+    fn a_mac_says_its_first_language() {
+        let first = |list| first_apple_language(list).unwrap_or_default();
+        assert_eq!(first("(\n    \"it-IT\",\n    \"en-US\"\n)\n"), "it-IT");
+        assert_eq!(first("(\n    it,\n    en\n)\n"), "it");
+        assert_eq!(first_apple_language(""), None);
+    }
+
+    #[test]
+    fn the_environment_is_read_in_the_posix_order() {
+        let read = |set: &'static [(&str, &str)]| {
+            from_environment(|name| set.iter().find(|(n, _)| *n == name).map(|(_, v)| (*v).to_owned()))
+        };
+        assert_eq!(read(&[("LANG", "en_US.UTF-8"), ("LC_ALL", "it_IT.UTF-8")]), "it_IT.UTF-8");
+        assert_eq!(read(&[("LANG", "it_IT.UTF-8"), ("LC_ALL", "C")]), "it_IT.UTF-8");
+        assert_eq!(read(&[]), "");
+    }
+
+    #[test]
+    fn the_system_names_a_language() {
+        assert!(cfg!(not(windows)) || told_by_the_system().len() >= 2);
+    }
 }

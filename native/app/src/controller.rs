@@ -16,7 +16,7 @@ use crate::engine::{self, Engine, Run};
 use crate::runs::{Picked, Saved};
 use crate::running::Running;
 use crate::system::{fit_to_screen, system_language, use_exe_icons};
-use crate::texts::Texts;
+use crate::texts::{AUTO, LANGUAGES, Texts};
 use crate::{
     App, ChipItem, LevelItem, ModuleItem, Progress, RunItem, Runs, Setup, Shell, StepItem, TestItem, Tr, project,
 };
@@ -55,6 +55,8 @@ struct Controller {
     texts: Rc<RefCell<Texts>>,
     engine: Option<Engine>,
     loading: Loading,
+    /// `LANGUAGES` or `AUTO`, as saved by the engine.
+    language: String,
     /// Chosen before the engine was there to save it.
     wanted_language: Option<String>,
     catalog: Catalog,
@@ -221,11 +223,14 @@ fn edit(change: impl FnOnce(&mut Controller)) {
 
 impl Controller {
     fn new(app: &App, texts: Rc<RefCell<Texts>>) -> Self {
+        let offered = LANGUAGES.into_iter().chain([AUTO]).map(SharedString::from);
+        Shell::get(app).set_languages(ModelRc::new(VecModel::from_iter(offered)));
         Self {
             app: app.as_weak(),
             texts,
             engine: None,
             loading: Loading::default(),
+            language: AUTO.into(),
             wanted_language: None,
             catalog: Catalog::default(),
             devices: None,
@@ -338,7 +343,7 @@ impl Controller {
 
     fn show_loading(&self, app: &App) {
         let shell = Shell::get(app);
-        shell.set_language(self.texts.borrow().lang().into());
+        shell.set_language(self.language.as_str().into());
         shell.set_loading(self.text(self.loading.key));
         shell.set_loading_detail(self.loading.detail.as_str().into());
         let (error, detail) = self.loading.error.as_ref().map_or_else(Default::default, |t| {
@@ -354,7 +359,8 @@ impl Controller {
         if self.engine.is_some() {
             return self.read_catalog(app, Some(lang));
         }
-        self.use_language(app, &lang);
+        self.use_language(app, if lang == AUTO { system_language() } else { &lang });
+        self.language.clone_from(&lang);
         self.wanted_language = Some(lang);
         self.show_loading(app);
     }
@@ -395,11 +401,12 @@ impl Controller {
     fn use_catalog(&mut self, app: &App, catalog: Catalog) {
         self.catalog = catalog;
         self.use_language(app, &self.catalog.lang);
+        self.language.clone_from(&self.catalog.lang_saved);
         if !self.catalog.modules.iter().any(|m| m.id == self.shown) && self.shown != "options" {
             self.shown = self.catalog.modules.first().map(|m| m.id.clone()).unwrap_or_default();
         }
         let shell = Shell::get(app);
-        shell.set_language(self.texts.borrow().lang().into());
+        shell.set_language(self.language.as_str().into());
         shell.set_version(self.catalog.version.as_str().into());
         shell.set_folder(self.engine.as_ref().map(|e| e.root().display().to_string()).unwrap_or_default().into());
         self.read_pc();
@@ -769,5 +776,7 @@ fn capital(text: &str) -> String {
     letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default()
 }
 
+#[cfg(test)]
+mod gallery;
 #[cfg(test)]
 mod tests;

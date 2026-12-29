@@ -297,7 +297,7 @@ namespace BenchSuite
             if (minKb < 1 || maxKb < minKb || steps < 1 || runs < 1 || bwMb < 1 || bwRuns < 1)
                 throw new ArgumentException("invalid arguments");
 
-            Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.High;
+            // The class of the process (High) is given by who starts it: core/scheduling.py.
             Thread.CurrentThread.Priority = ThreadPriority.Highest;
             Thread.BeginThreadAffinity();
 

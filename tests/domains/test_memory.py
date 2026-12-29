@@ -5,11 +5,13 @@ from __future__ import annotations
 import json
 import statistics
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pytest
 
+from benchsuite.core import native, scheduling
 from benchsuite.core.model import Level
 from benchsuite.core.registry import load
 from benchsuite.domains.memory import bandwidth, latency
@@ -153,6 +155,31 @@ def test_domain_registered() -> None:
         "memory.latency",
     ]
     assert reg.domain("memory").order == 20
+
+
+@pytest.mark.parametrize(("given", "said"), [("high", 0), ("normal", 1), ("nice 5", 1)])
+def test_a_latency_at_high_priority_is_not_compared_with_an_older_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, given: str, said: int
+) -> None:
+    doc = json.loads(SAMPLE.read_text(encoding="utf-8"))
+    doc["priority"] = {"given": given, "error": "" if given == "high" else "Permission denied"}
+    asked: list[str] = []
+
+    def probe(_exe: Path, args: list[str], **_: object) -> object:
+        asked.extend(args)
+        return doc
+
+    monkeypatch.setattr(latency, "_probe", lambda _ctx: tmp_path / "memprobe")
+    monkeypatch.setattr(native, "run_json", probe)
+    ctx = make_context(tmp_path, Level.QUICK)
+    told: list[object] = []
+    ctx = replace(ctx, platform=replace(ctx.platform, os="linux"), progress=told.append)
+    with scheduling.recorded() as seen:
+        out = latency.run(ctx)
+    assert "--nice" in asked and len(told) == 1 + said
+    assert (seen[-1].asked, seen[-1].priority) == ("high", given)
+    assert out.info["metric_workload"]["dram_ns"].get("priority") == ("high" if not said else None)
+    assert "read_1t" not in out.info["metric_workload"]  # measured at normal priority, as before
 
 
 @pytest.mark.hardware

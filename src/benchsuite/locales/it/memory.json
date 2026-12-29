@@ -60,6 +60,7 @@
         "threads": "{count} thread"
       },
       "progress": {
+        "priority_refused": "il sistema ha rifiutato l'alta priorità ({error}): la latenza si misura con quella che ha ({given})",
         "ladder": "memory.latency: scala di latenze {min_kb} KB → RAM e banda in lettura"
       },
       "info": {

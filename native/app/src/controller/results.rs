@@ -45,7 +45,7 @@ impl Controller {
             RunItem {
                 path: run.path.as_str().into(),
                 title: run.title().into(),
-                about: self.with_text("app.runs.line", &values),
+                about: self.with_text(if run.complete { "app.runs.line" } else { "app.runs.line_stopped" }, &values),
                 tag: if run.reference {
                     self.text("app.runs.is_reference")
                 } else if !run.complete {

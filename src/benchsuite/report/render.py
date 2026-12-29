@@ -15,6 +15,7 @@ from benchsuite.core.i18n import T
 from benchsuite.core.model import BenchResult, Metric, Status
 from benchsuite.core.registry import Registry
 from benchsuite.core.results import RunRecord
+from benchsuite.core.scheduling import PowerSaving, Priority, given
 from benchsuite.parameters.report import (
     INFO_NOTE_CHARS,
     MAX_INFO_ITEMS,
@@ -87,7 +88,34 @@ def condition_notes(result: BenchResult) -> list[str]:
         notes.append(tr(T("report.standby_unknown")))
     if c.get("on_battery"):
         notes.append(tr(T("report.on_battery")))
+    if other := sorted({g.program for g in given(c) if g.priority not in (g.asked, None)}):
+        notes.append(tr(T("report.priority_not_given", programs=other)))
+    saving = (PowerSaving.ON, PowerSaving.SYSTEM)
+    if slowed := sorted({g.program for g in given(c) if g.power_saving in saving}):
+        notes.append(tr(T("report.power_saving_left", programs=slowed)))
     return notes
+
+
+def scheduling_line(result: BenchResult) -> str:
+    """What the programs of a test ran with, in words; "" when it was not looked at."""
+    programs = given(result.conditions)
+    if not programs or result.status != Status.OK:
+        return ""
+    parts = []
+    workload = result.info.get("workload")
+    if isinstance(workload, dict) and workload.get("rt_priority") is True:  # audio.dsp_rt
+        parts.append(T("report.ran_realtime"))
+    elif high := sorted({g.program for g in programs if g.priority == g.asked == Priority.HIGH}):
+        parts.append(T("report.ran_high", programs=high))
+    elif all(g.priority == Priority.NORMAL for g in programs):
+        parts.append(T("report.ran_normal"))
+    if all(g.power_saving == PowerSaving.OFF for g in programs):
+        parts.append(T("report.no_power_saving"))
+    unknown = {g.program for g in programs if g.priority is None}
+    unknown |= {g.program for g in programs if g.power_saving == PowerSaving.UNKNOWN}
+    if unknown:
+        parts.append(T("report.scheduling_not_read", programs=sorted(unknown)))
+    return " ".join(tr(p) for p in parts)
 
 
 def scalar_info(info: Mapping[str, Any]) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
@@ -190,6 +218,8 @@ def _details(r: BenchResult, what: str, ratios: Ratios) -> str:
     parts.append(
         f'<p class="small mut">{esc(what)} <code>{esc(r.bench_id)}</code> · {r.duration_s:.0f} s</p>'
     )
+    if line := scheduling_line(r):
+        parts.append(f'<p class="small mut">{esc(line)}</p>')
     if r.status == Status.OK:
         facts, notes = scalar_info(r.info)
         if facts:
@@ -322,6 +352,8 @@ def _bench_md(r: BenchResult, reg: Registry) -> list[str]:
         columns = ("metric", "value", "spread", "direction", "notes")
         headers = [tr(T(f"report.col.{c}")) for c in columns]
         out += [md_table(headers, _metric_rows_md(r)), ""]
+    if line := scheduling_line(r):
+        out += [line, ""]
     if r.status != Status.OK:
         return out
     facts, long = scalar_info(r.info)

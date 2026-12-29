@@ -19,6 +19,7 @@ Add a row whenever a shared building block appears.
 | Download a pinned tool or model | `ToolSpec`/`Asset` in the domain + `ctx.tools.path(id)`; downloads the bench does itself: `Benchmark.self_download_mb` + `ctx.downloads_approved` |
 | Delete a scratch tree (read-only files included) | `core/files.py` (`remove_tree`) |
 | Temporary space; a folder outside `.bench` | `ctx.work_dir`; `core/footprint.py` (`outside_folder`), never `tempfile` on another path |
+| Priority and power saving of the programs of a test: which need high priority, what they got | `core/scheduling.py` (`needed`, `adopt`, `adopt_workers`), `HIGH_PRIORITY_TESTS` in `parameters/core.py` |
 | Keep the PC awake, seconds in standby | `core/awake.py` (`keep`, `standby_since`), `conditions.was_in_standby` |
 | Is there a physical disk behind a drive, or a cloud; the drives of the PC with name and size | `core/volumes.py` (`backing`, `mounted`) |
 | Is a folder on an internal or external disk | `core/drives.py` (`drive_kind`) |
@@ -45,7 +46,7 @@ Add a row whenever a shared building block appears.
 | Text, yes/no questions and progress for the terminal or the app | `cli_output.py` (`Terminal`, `JsonLines`), never `print`/`input` in a run |
 | What `--gpu`, `--drive`, `--audio-device` can point at on this PC | `device_list.py` (`read`), `domains/audio/devices.py` (`outputs`); in the app `src/devices.rs` |
 | Data for the app (tests, runs, PC state) | `app_data.py`; [app protocol](app-protocol.md) |
-| App window: colours, texts, buttons; mouse and keyboard of a control; test a page without a screen | `native/app/ui/theme.slint` (`Theme`, `Action`, `Entry`, `Press`), `handmade.slint` (`Rule`, `Cutout`, `Waiting`); `native/app/src/window_tests.rs` |
+| App window: colours, texts, buttons; mouse and keyboard of a control; test a page without a screen; see every page as a picture | `native/app/ui/theme.slint` (`Theme`, `Action`, `Entry`, `Press`), `handmade.slint` (`Rule`, `Cutout`, `Waiting`); `native/app/src/window_tests.rs`; `scripts/build_app.py --pages FOLDER` (`controller/gallery.rs`) |
 | Run one program as administrator (Windows prompt), read its JSON | `core/elevate.py` (`run_as_admin`, `run_json_as_admin`) |
 
 ## Hot spots (touched by most changes)

@@ -98,6 +98,8 @@ def test_run_records_every_status_and_reloads(
     }
     failed = record.result("demo.fail")
     assert failed is not None and "broken" in str(failed.reason)
+    done = record.result("demo.ok")
+    assert done is not None and done.conditions["scheduling"][0]["program"] == "bench-suite"
     loaded = results.load(record.path)
     assert loaded.meta.complete
     assert loaded.results == record.results

@@ -13,7 +13,7 @@ from typing import Any
 
 import psutil
 
-from benchsuite.core import conditions
+from benchsuite.core import conditions, scheduling
 from benchsuite.core.context import Context
 from benchsuite.core.i18n import T
 from benchsuite.core.model import Better, Metric, Outcome
@@ -101,6 +101,7 @@ def _load(ctx: Context, workers: int, duration: float) -> list[tuple[float, floa
     ]
     for p in procs:
         p.start()
+    scheduling.adopt_workers("python")
     try:
         _wait_started(counters, procs)
         return _sample(ctx, counters, workers, duration)

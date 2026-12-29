@@ -83,3 +83,9 @@ DOMAIN_ORDER = 20
 # (quick: bandwidth ~0.1, latency ~0.2) plus margin for process start-up.
 EST_MINUTES_BANDWIDTH = {"quick": 0.3, "standard": 1.0, "deep": 2.5}
 EST_MINUTES_LATENCY = {"quick": 0.3, "standard": 0.8, "deep": 2.0}
+
+# Linux: nice value asked for the thread that times the latency; ignored on macOS, which has classes.
+# Maintainer request 2026-12-29: high, never real-time. -10 is what Windows' high class is to its
+# normal one: well above the programs at 0, below the system's own at -20. Assumption: with the
+# kernel's autogroup on (most desktops) it counts only among programs of the same session (sched(7)).
+LATENCY_NICE = -10

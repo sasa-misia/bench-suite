@@ -71,7 +71,13 @@ stored in `run.json`.
     "conditions": { "background_cpu_pct": 3.1, "quiet": true, "on_battery": false,
                     "power_mode": "best_performance",  // null = no such setting
                     "control_1t_ms": 21.4, "control_nt_ms": 46.0,  // fixed work, see below
-                    "standby_s": 0.0, … }  // seconds in standby during the test; null = unknown
+                    "standby_s": 0.0,  // seconds in standby during the test; null = unknown
+                    // What the programs the test started ran with, read back as each one starts (not
+                    // those they start in turn). `asked`, `priority`: "normal", "high", …, null = the
+                    // system did not say; `power_saving`: "off", "on", "system" (Windows decides),
+                    // "unknown", null = no such setting on this system.
+                    "scheduling": [{ "program": "7zr.exe", "asked": "normal",
+                                     "priority": "normal", "power_saving": "off" }], … }
   }]
 }
 ```
@@ -80,8 +86,10 @@ stored in `run.json`.
 
 Two results of one benchmark are compared when `info.workload` is equal (or, without one, the
 level) and `info.device` is equal, metric by metric where `info.metric_workload` has an entry
-(the length of the test on one drive, the probe behind one latency); not when one was in standby or, for performance tests, when
-only one ran on battery or other programs used more than `BUSY_NOT_COMPARED_PCT` of the CPU at
+(the length of the test on one drive, the probe behind one latency and, on Linux and macOS, its high
+priority when it was given); not when one was in standby or, for performance tests, when
+only one ran on battery, when a program ran at another priority than the one asked, when both ran on
+battery and only one kept its programs out of the power saving of Windows, or when other programs used more than `BUSY_NOT_COMPARED_PCT` of the CPU at
 the start of either. The control measure (`core/control.py`) is a fixed calculation timed before
 every benchmark: between two runs of one PC it shows a change of state (heat, power mode,
 background programs); between two PCs it is never used. A comparison of several runs scores them

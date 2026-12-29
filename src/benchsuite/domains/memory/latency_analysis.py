@@ -34,6 +34,8 @@ class ProbeResult:
     threads_nt: int
     cpu: Mapping[str, Any]
     caches: tuple[Mapping[str, Any], ...]
+    # Asked by the C probe for itself: {"given": "high", "normal" or "nice N", "error": why}. None: not asked.
+    priority: Mapping[str, Any] | None = None
 
 
 def _floats(values: Any, what: str) -> tuple[float, ...]:
@@ -65,6 +67,7 @@ def parse(doc: Any) -> ProbeResult:
             threads_nt=int(bw["threads_nt"]),
             cpu=dict(doc["cpu"]),
             caches=caches,
+            priority=dict(doc["priority"]) if "priority" in doc else None,
         )
     except (KeyError, TypeError) as exc:
         raise ProbeFormatError(f"MemProbe JSON missing field: {exc}") from exc

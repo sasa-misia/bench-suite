@@ -12,6 +12,7 @@
  *   "pinned" is false.
  * Built on demand with `zig cc -O2` (core/native.py). Prints ONE JSON document. */
 #define _GNU_SOURCE
+#include <errno.h>
 #include <math.h>
 #include <pthread.h>
 #include <stdint.h>
@@ -21,7 +22,10 @@
 #include <time.h>
 #include <unistd.h>
 #ifdef __APPLE__
+#include <pthread/qos.h>
 #include <sys/sysctl.h>
+#else
+#include <sys/resource.h>
 #endif
 
 #define PROBE_VERSION 3
@@ -199,6 +203,36 @@ static void print_caches(void) {
     printf("],");
 }
 
+/* Priority of the calling thread (the one that times the latency). macOS: the classes open to every
+ * program. Linux: nice, which most systems refuse to raise without administrator rights; with the
+ * kernel's autogroup on it counts only among programs of the same session (sched(7)).
+ * Setters return 0 or an error number; what was given is read back. */
+#ifdef __APPLE__
+typedef qos_class_t level;
+static level level_now(void) { return qos_class_self(); }
+static int level_set(level to) {
+    if (to == QOS_CLASS_UNSPECIFIED) to = QOS_CLASS_DEFAULT; /* it cannot be asked for */
+    return pthread_set_qos_class_self_np(to, 0);
+}
+static level level_high(long nice) { (void)nice; return QOS_CLASS_USER_INTERACTIVE; }
+static int is_high(level now, long nice) { (void)nice; return now == QOS_CLASS_USER_INTERACTIVE; }
+static void level_name(level now, long nice, char *out, size_t size) {
+    int plain = now == QOS_CLASS_DEFAULT || now == QOS_CLASS_USER_INITIATED || now == QOS_CLASS_UNSPECIFIED;
+    if (is_high(now, nice) || plain) snprintf(out, size, "%s", plain ? "normal" : "high");
+    else snprintf(out, size, "qos 0x%x", (unsigned)now);
+}
+#else
+typedef int level;
+static level level_now(void) { return getpriority(PRIO_PROCESS, 0); } /* 0: this thread */
+static int level_set(level to) { return setpriority(PRIO_PROCESS, 0, to) == 0 ? 0 : errno; }
+static level level_high(long nice) { return (level)nice; }
+static int is_high(level now, long nice) { return now <= nice; }
+static void level_name(level now, long nice, char *out, size_t size) {
+    if (is_high(now, nice) || now == 0) snprintf(out, size, "%s", now ? "high" : "normal");
+    else snprintf(out, size, "nice %d", now);
+}
+#endif
+
 int main(int argc, char **argv) {
     long min_kb = arg_long(argc, argv, "--min-kb", 16), max_kb = arg_long(argc, argv, "--max-kb", 262144);
     long steps = arg_long(argc, argv, "--steps", 2), runs = arg_long(argc, argv, "--runs", 3);
@@ -214,6 +248,16 @@ int main(int argc, char **argv) {
     printf("{\"probe\":\"MemProbe\",\"version\":%d,\"node_bytes\":%d,", PROBE_VERSION, NODE_BYTES);
     printf("\"cpu\":{\"logical\":%ld,\"pinned\":false,\"builder\":\"portable C\"},", logical);
     print_caches();
+    long nice = arg_long(argc, argv, "--nice", 0); /* 0: not asked */
+    level start = level_now();
+    int raised = 0;
+    if (nice < 0) {
+        char given[32];
+        int rc = is_high(start, nice) ? 0 : level_set(level_high(nice));
+        raised = is_high(level_now(), nice) && !is_high(start, nice);
+        level_name(level_now(), nice, given, sizeof given);
+        printf("\"priority\":{\"given\":\"%s\",\"error\":\"%s\"},", given, rc ? strerror(rc) : "");
+    }
     printf("\"ladder\":[");
     int first = 1;
     for (long k = 0;; k++) {
@@ -231,6 +275,8 @@ int main(int argc, char **argv) {
         first = 0;
     }
     free(nodes);
+    /* The bandwidth runs as the probe was started: as in older runs, before it asked for more. */
+    if (raised && (level_set(start) != 0 || is_high(level_now(), nice))) die("cannot go back to the starting priority");
     size_t words = (size_t)bw_mb * BYTES_PER_MB / sizeof(uint64_t);
     uint64_t *buf = NULL;
     if (posix_memalign((void **)&buf, 4096, words * sizeof(uint64_t)) != 0) return 2;

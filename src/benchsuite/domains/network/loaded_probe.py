@@ -18,6 +18,7 @@ import time
 from multiprocessing.connection import Connection
 from types import TracebackType
 
+from benchsuite.core import scheduling
 from benchsuite.domains.network import probes
 from benchsuite.parameters.network import PROBE_STARTUP_TIMEOUT_S, PROBE_STOP_SLACK_S
 
@@ -57,6 +58,7 @@ class LoadedProbe:
 
     def __enter__(self) -> LoadedProbe:
         self._proc.start()
+        scheduling.adopt_workers("python")
         self._child_end.close()
         if not self._conn.poll(PROBE_STARTUP_TIMEOUT_S) or self._conn.recv() != READY:
             self._proc.terminate()
