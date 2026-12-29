@@ -87,8 +87,8 @@ pub fn use_exe_icons() {
         const TITLE: (usize, i32) = (0, 49); // ICON_SMALL, SM_CXSMICON
         const TASKBAR: (usize, i32) = (1, 11); // ICON_BIG, SM_CXICON
         for (which, metric) in [TITLE, TASKBAR] {
-            // SAFETY: the window is one of this thread, alive while it is listed. The icon is never
-            // freed: the window uses it until the app ends.
+            // SAFETY: the window is one of this thread, alive while it is listed. The icons are
+            // not freed, the window uses them: two small ones more at each change of scale.
             unsafe {
                 let side = GetSystemMetricsForDpi(metric, GetDpiForWindow(window));
                 let icon = LoadImageW(GetModuleHandleW(null_mut()), EXE_ICON, IMAGE_ICON, side, side, 0);

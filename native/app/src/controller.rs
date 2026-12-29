@@ -8,7 +8,7 @@ use std::rc::Rc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use slint::{ComponentHandle, Global, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
+use slint::{CloseRequestResponse, ComponentHandle, Global, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 
 use crate::choice::{ALL_GPUS, Catalog, Choice, Minutes, Pc, Test, all};
 use crate::engine::{self, Engine, Run};
@@ -23,6 +23,10 @@ use crate::{
 mod results;
 
 const TICK: Duration = Duration::from_millis(500);
+/// Between two requests to end, once the window is closed; and the longest wait before the process
+/// ends anyway. The engine tidies up in its own process, whatever happens to this one.
+const QUIT_AGAIN: Duration = Duration::from_millis(200);
+const QUIT_AT_LAST: Duration = Duration::from_secs(5);
 /// Exit code of the engine after a stop (the shells' 128 + SIGINT).
 const STOPPED: i32 = 130;
 /// Exit code of the engine after a No to "very little free memory, start anyway?".
@@ -60,6 +64,8 @@ struct Controller {
     saved: Saved,
     picked: Picked,
     timer: Timer,
+    /// Its own timer: the end of a run stops the other one.
+    closing: Timer,
 }
 
 thread_local! {
@@ -88,6 +94,10 @@ pub fn start() -> Result<(), Box<dyn std::error::Error>> {
     Tr::get(&app).on_t(move |key, _| source.borrow().get(&key).into());
     CONTROLLER.set(Some(Controller::new(&app, texts)));
     connect(&app);
+    app.window().on_close_requested(|| {
+        with(|c, _| c.close());
+        CloseRequestResponse::HideWindow
+    });
     with(Controller::load);
     fit_to_screen(app.window());
     app.show()?;
@@ -215,7 +225,21 @@ impl Controller {
             saved: Saved::default(),
             picked: Picked::default(),
             timer: Timer::default(),
+            closing: Timer::default(),
         }
+    }
+
+    /// Stops a run at once and ends the app. Slint ends its loop with one message, sent when the
+    /// window hides: seen lost once (2026-12-29), with the run going on behind no window.
+    fn close(&mut self) {
+        self.process = None; // closes its input: the engine stops and tidies up
+        self.closing.start(TimerMode::Repeated, QUIT_AGAIN, || {
+            let _ = slint::quit_event_loop(); // fails only when the loop has already ended
+        });
+        thread::spawn(|| {
+            thread::sleep(QUIT_AT_LAST);
+            std::process::exit(0);
+        });
     }
 
     fn text(&self, key: &str) -> SharedString {

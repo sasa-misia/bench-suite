@@ -124,7 +124,8 @@ export component ProgressPage inherits VerticalLayout {
                     log := ScrollView {
                         // Follows the last line, unless the user went up to read.
                         property <length> end: min(0px, self.visible-height - lines.preferred-height);
-                        property <length> followed: self.end;
+                        property <length> followed;
+                        init => { self.followed = self.end; }
                         content-y: self.end;  // where it opens
                         changed end => {
                             if (self.content-y <= self.followed + 4px) { self.content-y = self.end; }

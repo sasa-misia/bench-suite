@@ -29,6 +29,7 @@ changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) ne
 - Desktop app: results that cannot be read are no longer shown as "No results yet"; a run stopped
   before its first result no longer promises saved ones; a button that is switched off ignores the
   keys too.
+- Desktop app: closing the window always stops the run in progress; once it had gone on unseen.
 
 ## 0.4.2 — 2026-12-26
 
