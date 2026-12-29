@@ -228,6 +228,8 @@ fn end_of(text: &str) -> String {
 
 /// Opens a file or a folder with the program the system uses for it.
 pub fn open(path: &str) -> Result<(), String> {
+    // Explorer opens another folder for a path that is not there, and says nothing.
+    std::fs::metadata(path).map_err(|e| e.to_string())?;
     let opener = if cfg!(windows) {
         "explorer.exe"
     } else if cfg!(target_os = "macos") {
@@ -254,6 +256,11 @@ mod tests {
             Event::Plan { tests: vec![Planned { id: "a".into(), title: "A".into() }] }
         );
         assert_eq!(read(r#"{"event": "end", "code": 130}"#), Event::End { code: 130 });
+    }
+
+    #[test]
+    fn a_report_deleted_by_hand_is_an_error_and_not_another_folder() {
+        assert!(open("not-there/report.html").is_err());
     }
 
     #[test]

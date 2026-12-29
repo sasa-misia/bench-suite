@@ -26,7 +26,7 @@ One JSON object per line on the standard output, with its kind in `event`:
 | `test_start` | `id`, `i`, `total`, `remaining_min` | `remaining_min` is `null` without an estimate |
 | `test_done` | `id`, `status`, `reason`, `seconds` | |
 | `report` | `report`, `folder` | the report is written |
-| `end` | `code` | last line, also after an error or a crash (its traceback is on stderr); the exit code. Wrong arguments stop before any event |
+| `end` | `code` | last line, also after an error or a crash (its traceback is on stderr); the exit code (3: nothing was run, because of a No to a question asked before the start). Wrong arguments stop before any event |
 
 On the standard input the app writes `yes` or `no` after an `ask` (anything else is a no) and
 `stop` at any time.

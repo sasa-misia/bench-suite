@@ -1,6 +1,7 @@
 // The window: a bar on the left with the pages and the state of the PC, one page on the right.
-import { AboutSlint, ScrollView, Spinner } from "std-widgets.slint";
-import { Theme, Tr, Words, Muted, Heading, Card, Action, Dot } from "theme.slint";
+import { AboutSlint } from "std-widgets.slint";
+import { Theme, Tr, Words, Muted, Title, Card, Action, Dot, Press } from "theme.slint";
+import { Rule, Waiting } from "handmade.slint";
 import { Setup, SetupPage } from "setup.slint";
 import { Progress, ProgressPage } from "progress.slint";
 import { Runs, RunsPage } from "runs.slint";
@@ -14,7 +15,9 @@ export global Shell {
     in property <string> pc-title;
     in property <string> pc-about;
     in property <string> loading;
+    in property <string> loading-detail;  // the last line of the launcher
     in property <string> error;
+    in property <string> error-detail;
     in property <string> version;
     in property <string> folder;
     in property <string> clean-result;
@@ -23,6 +26,7 @@ export global Shell {
     callback set-language(string);
     callback retry();
     callback refresh();
+    callback rescaled();  // moved to a screen with another scale
     callback clean();
     callback open-home();
 }
@@ -35,35 +39,38 @@ component NavItem inherits Rectangle {
     accessible-label: root.text;
     accessible-item-selected: Shell.page == root.page;
     accessible-enabled: root.enabled;
-    accessible-action-default => { Shell.go(root.page); }
+    accessible-action-default => { press.act(); }
     height: 40px;
     border-radius: 10px;
     opacity: enabled ? 1 : 0.4;
-    background: Shell.page == root.page ? Theme.tint : (touch.has-hover ? Theme.soft : transparent);
+    background: Shell.page == root.page ? Theme.tint : (press.has-hover ? Theme.soft : transparent);
     Rectangle {
         x: 0; width: 4px; height: 20px; border-radius: 2px;
-        background: Shell.page == root.page ? Theme.brand : transparent;
+        background: Shell.page == root.page ? Theme.link : transparent;
     }
     Words { x: 16px; text: root.text; font-weight: Shell.page == root.page ? 700 : 400; }
-    touch := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { Shell.go(root.page); } }
+    press := Press { enabled: root.enabled; radius: 10px; clicked => { Shell.go(root.page); } }
 }
 
 component Language inherits Rectangle {
     in property <string> code;
     accessible-role: button;
-    accessible-label: root.code;
-    accessible-action-default => { Shell.set-language(root.code); }
+    accessible-label: root.code == "it" ? "Italiano" : "English";
+    accessible-enabled: !Progress.running;
+    accessible-checkable: true;
+    accessible-checked: Shell.language == root.code;
+    accessible-action-default => { press.act(); }
     width: 40px;
     height: 28px;
     border-radius: 8px;
     background: Shell.language == root.code ? Theme.tint : transparent;
-    Muted { text: root.code == "it" ? "IT" : "EN"; font-weight: 700; color: Shell.language == root.code ? Theme.accent : Theme.mut; }
-    TouchArea { enabled: !Progress.running; mouse-cursor: pointer; clicked => { Shell.set-language(root.code); } }
+    Muted { text: root.code == "it" ? "IT" : "EN"; font-weight: 700; color: Shell.language == root.code ? Theme.link : Theme.mut; }
+    press := Press { enabled: !Progress.running; clicked => { Shell.set-language(root.code); } }
 }
 
 component AboutPage inherits VerticalLayout {
     spacing: 14px;
-    Heading { text: "bench-suite " + Shell.version; }
+    Title { text: "bench-suite " + Shell.version; }
     Card {
         VerticalLayout {
             padding: 18px;
@@ -86,14 +93,19 @@ component AboutPage inherits VerticalLayout {
 component LoadingPage inherits VerticalLayout {
     alignment: center;
     spacing: 16px;
-    if Shell.error == "": HorizontalLayout { alignment: center; Spinner { indeterminate: true; } }
+    HorizontalLayout { alignment: center; Image { source: @image-url("icon-large.png"); width: 96px; height: 96px; } }
+    if Shell.error == "": HorizontalLayout { alignment: center; Waiting { ink: Theme.link; } }
     Words {
         text: Shell.error == "" ? Tr.t("app.loading.title", Tr.lang) : Tr.t("app.loading.failed", Tr.lang);
         font-size: 18px; font-weight: 700; horizontal-alignment: center; wrap: word-wrap;
     }
     Muted {
         text: Shell.error == "" ? Shell.loading : Shell.error;
-        horizontal-alignment: center; wrap: word-wrap; font-size: 13px;
+        horizontal-alignment: center; wrap: word-wrap; font-size: 14px;
+    }
+    Muted {
+        text: Shell.error == "" ? Shell.loading-detail : Shell.error-detail;
+        horizontal-alignment: Shell.error == "" ? center : left; wrap: word-wrap;
     }
     if Shell.error != "": HorizontalLayout { alignment: center; Action { primary: true; text: Tr.t("app.loading.retry", Tr.lang); clicked => { Shell.retry(); } } }
 }
@@ -107,6 +119,8 @@ export component App inherits Window {
     min-height: 540px;
     background: Theme.page;
     default-font-family: "Segoe UI";
+    property <float> screen-scale: 1px / 1phx;
+    changed screen-scale => { Shell.rescaled(); }
     HorizontalLayout {
         Rectangle {
             width: 212px;
@@ -117,11 +131,20 @@ export component App inherits Window {
                 spacing: 6px;
                 HorizontalLayout {
                     padding: 6px;
-                    padding-bottom: 14px;
                     spacing: 10px;
-                    Image { source: @image-url("icon.png"); width: 30px; height: 30px; }
-                    Words { text: "bench-suite"; font-size: 17px; font-weight: 700; }
+                    // One picture per scale of the screen: resized while drawing, the thin strokes break.
+                    Image {
+                        property <float> scale: 1px / 1phx;
+                        source: scale <= 1.01 ? @image-url("icon-header-40.png")
+                            : scale <= 1.26 ? @image-url("icon-header-50.png")
+                            : scale <= 1.51 ? @image-url("icon-header-60.png")
+                            : scale <= 1.76 ? @image-url("icon-header-70.png")
+                            : @image-url("icon-header-80.png");
+                        width: 40px; height: 40px;
+                    }
+                    Words { text: "bench-suite"; font-size: 18px; font-weight: 700; }
                 }
+                Rule { ink: Theme.outline; }
                 NavItem { page: "setup"; text: Tr.t("app.nav.setup", Tr.lang); enabled: Shell.ready; }
                 NavItem { page: "run"; text: Tr.t("app.nav.run", Tr.lang); enabled: Shell.has-run; }
                 NavItem { page: "runs"; text: Tr.t("app.nav.runs", Tr.lang); enabled: Shell.ready && !Progress.running; } // reading them would load the CPU
@@ -132,7 +155,8 @@ export component App inherits Window {
                     background: Theme.soft;
                     accessible-role: button;
                     accessible-label: Shell.pc-title + ". " + Shell.pc-about;
-                    accessible-action-default => { if (!Progress.running) { Shell.refresh(); } }
+                    accessible-enabled: !Progress.running;
+                    accessible-action-default => { refresh.act(); }
                     VerticalLayout {
                         padding: 12px;
                         spacing: 4px;
@@ -143,7 +167,7 @@ export component App inherits Window {
                         }
                         if Shell.pc-about != "": Muted { text: Shell.pc-about; wrap: word-wrap; }
                     }
-                    TouchArea { enabled: !Progress.running; mouse-cursor: pointer; clicked => { Shell.refresh(); } }
+                    refresh := Press { enabled: !Progress.running; radius: 10px; clicked => { Shell.refresh(); } }
                 }
                 HorizontalLayout {
                     spacing: 4px;

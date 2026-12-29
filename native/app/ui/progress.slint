@@ -1,6 +1,6 @@
 // Second page: a run while it happens, and what came out of it.
-import { ListView } from "std-widgets.slint";
-import { Theme, Tr, Words, Muted, Heading, Card, Action, Dot, Bar } from "theme.slint";
+import { ListView, ScrollView } from "std-widgets.slint";
+import { Theme, Tr, Words, Muted, Heading, Card, Action, Dot, Bar, KeyScroll } from "theme.slint";
 
 export struct StepItem { id: string, title: string, status: string, note: string }
 
@@ -10,7 +10,7 @@ export global Progress {
     in property <string> times;
     in property <float> value;
     in property <[StepItem]> steps;
-    in property <[string]> log;
+    in property <string> log;
     in property <bool> running;
     in property <bool> stopping;
     in property <bool> has-report;
@@ -40,7 +40,7 @@ export component ProgressPage inherits VerticalLayout {
                 }
                 Text {
                     text: round(Progress.value * 100) + "%";
-                    color: Theme.accent;
+                    color: Theme.link;
                     font-size: 34px;
                     font-weight: 700;
                     vertical-alignment: center;
@@ -65,7 +65,7 @@ export component ProgressPage inherits VerticalLayout {
         background: Theme.tint;
         border-radius: 12px;
         border-width: 2px;
-        border-color: Theme.accent;
+        border-color: Theme.link;
         VerticalLayout {
             padding: 18px;
             spacing: 12px;
@@ -84,7 +84,7 @@ export component ProgressPage inherits VerticalLayout {
         Card {
             horizontal-stretch: 3;
             preferred-width: 0;
-            ListView {
+            steps := ListView {
                 x: 8px; y: 8px;
                 width: parent.width - 16px; height: parent.height - 16px;
                 for step in Progress.steps: Rectangle {
@@ -97,11 +97,19 @@ export component ProgressPage inherits VerticalLayout {
                         VerticalLayout {
                             alignment: center;
                             horizontal-stretch: 1;
-                            Words { text: step.title; overflow: elide; opacity: step.status == "" ? 0.6 : 1; font-weight: step.status == "running" ? 600 : 400; }
+                            Words { text: step.title; overflow: elide; color: step.status == "" ? Theme.mut : Theme.fg; font-weight: step.status == "running" ? 600 : 400; }
                             if step.note != "": Muted { text: step.note; overflow: elide; }
                         }
                     }
                 }
+            }
+            KeyScroll {
+                x: 8px; y: 8px;
+                width: parent.width - 16px; height: parent.height - 16px;
+                content: steps.content-height;
+                at <=> steps.content-y;
+                accessible-role: list;
+                accessible-label: Progress.title;
             }
         }
         Card {
@@ -111,13 +119,34 @@ export component ProgressPage inherits VerticalLayout {
                 padding: 14px;
                 spacing: 8px;
                 Words { text: Tr.t("app.run.details", Tr.lang); font-weight: 700; }
-                list := ListView {
-                    horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+                Rectangle {
                     vertical-stretch: 1;
-                    for line in Progress.log: Muted {
-                        width: list.visible-width - 10px;
-                        text: line;
-                        wrap: word-wrap;
+                    log := ScrollView {
+                        // Follows the last line, unless the user went up to read.
+                        property <length> end: min(0px, self.visible-height - lines.preferred-height);
+                        property <length> followed;
+                        init => { self.followed = self.end; }
+                        content-y: self.end;  // where it opens
+                        changed end => {
+                            if (self.content-y <= self.followed + 4px) { self.content-y = self.end; }
+                            self.followed = self.end;
+                        }
+                        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+                        content-width: self.visible-width;
+                        content-height: lines.preferred-height;
+                        lines := Muted {
+                            x: 0; y: 0;
+                            width: log.visible-width - 10px;
+                            text: Progress.log;
+                            wrap: word-wrap;
+                            vertical-alignment: top;
+                        }
+                    }
+                    KeyScroll {
+                        content: lines.preferred-height;
+                        at <=> log.content-y;
+                        accessible-role: list;
+                        accessible-label: Tr.t("app.run.details", Tr.lang);
                     }
                 }
             }

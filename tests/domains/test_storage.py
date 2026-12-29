@@ -106,6 +106,8 @@ def test_small_files_pass(tmp_path: Path) -> None:
 
 def test_small_files_benchmark_cleans_up(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     ctx = make_context(tmp_path, Level.QUICK, Options(drives=(str(tmp_path),)))
+    roomy = targets.Space(total=10**12, free=9 * 10**11)  # whatever the disk of this PC has
+    monkeypatch.setattr(targets, "space", lambda _target: roomy)
     files = small_files.plan(30)
     monkeypatch.setattr(small_files, "plan", lambda _count: files)
     metrics, info = small_files.measure(ctx, targets.resolve(ctx)[0])

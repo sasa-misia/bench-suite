@@ -190,7 +190,7 @@
     "download_line": "{tool} {version}: {mb:,.0f} MB ({license}, {homepage})",
     "self_download_line": "{bench}: {mb:,.0f} MB downloaded by the benchmark itself",
     "offline_no_download": "offline mode: not downloaded",
-    "confirm_downloads": "These downloads are needed ({total:,.0f} MB in total, saved in {folder}):\n{lines}\nProceed?",
+    "confirm_downloads": "These downloads are needed ({total:,.0f} MB in total, saved in {folder}):\n{lines}\nProceed? With No, the tests that need them are skipped.",
     "download_declined": "download not confirmed (use --yes to accept)",
     "download_failed": "download failed: {error}",
     "error": "[error] {error}",

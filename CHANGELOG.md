@@ -15,6 +15,21 @@ changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) ne
 - README, quick guide and glossary are in English. The app, the terminal and the reports stay in
   English and Italian.
 - Windows: an unreadable program version was reported with an Italian word whatever the language.
+- Desktop app: new hand-drawn icon.
+- Desktop app: new look in petrol and cream, light and dark, with a few hand-drawn touches; every
+  text is easier to read (contrast of at least 4.5 to 1).
+- Desktop app: everything can be used from the keyboard (Tab, Enter, Space, arrows in long lists), with a visible focus
+  that stays where it is after a choice.
+- Desktop app: a first start without a network says what to check, in plain words and with the
+  details below; the language can be changed before the engine is ready.
+- Desktop app: in a small window the options and the summary are no longer cut.
+- Desktop app: the details of a run read from top to bottom and follow the last line; a No before
+  the start says "Not started"; opening a report that is gone says so, instead of opening another
+  folder. A question about downloads says what a No does.
+- Desktop app: results that cannot be read are no longer shown as "No results yet"; a run stopped
+  before its first result no longer promises saved ones; a button that is switched off ignores the
+  keys too.
+- Desktop app: closing the window always stops the run in progress; once it had gone on unseen.
 
 ## 0.4.2 — 2026-12-26
 

@@ -1,0 +1,78 @@
+// Shapes that look drawn by hand: separators, the edge of the main button, the waiting sign. Their
+// irregularities are fixed, so nothing moves between two frames. Colours come from who uses them.
+
+// A line that wavers and ends in three pen strokes.
+export component Rule inherits Rectangle {
+    in property <color> ink;
+    height: 8px;
+    Rectangle {
+        x: 0;
+        width: max(0px, parent.width - 24px);
+        clip: true;
+        // Pieces side by side: the software renderer draws no shape wider than 4096 pixels.
+        for piece in 3: Path {
+            // Slint shrinks a drawing to make room for the thickness of its line: this gives it back.
+            x: piece * 1300px - 0.7px; y: -0.7px;
+            width: 1301.4px; height: 9.4px;
+            viewbox-width: 1300; viewbox-height: 8;
+            stroke: root.ink;
+            stroke-width: 1.4px;
+            commands: "M 0 4 Q 33 1.8 66 3.9 Q 90 1.2 115 4.4 Q 141 6.2 167 4.1 Q 206 1.8 245 3.4 Q 281 6.8 318 3.4 Q 343 6.8 369 3.4 Q 410 1.2 451 4.6 Q 494 1.2 537 4.1 Q 572 1.2 608 4.7 Q 632 1.8 656 3.7 Q 683 1.2 711 4.1 Q 751 1.8 792 3.4 Q 833 1.8 874 3.8 Q 914 1.2 955 4.1 Q 997 1.8 1040 4.0 Q 1080 6.8 1120 4.4 Q 1157 6.8 1195 3.8 Q 1260 5.6 1300 4";
+        }
+    }
+    Path {
+        x: parent.width - 21.7px; y: -0.7px;
+        width: 21.4px; height: 9.4px;
+        viewbox-width: 20; viewbox-height: 8;
+        stroke: root.ink;
+        stroke-width: 1.4px;
+        commands: "M 1 7 L 5 1 M 7.5 7.4 L 11.6 0.8 M 14 6.8 L 18.4 1.2";
+    }
+}
+
+// A filled shape cut with scissors: nearly straight sides, no two corners alike.
+export component Cutout inherits Path {
+    property <float> w: self.width / 1px;
+    property <float> h: self.height / 1px;
+    viewbox-width: w;
+    viewbox-height: h;
+    MoveTo { x: 9; y: 1.4; }
+    LineTo { x: root.w * 0.6; y: 0; }
+    LineTo { x: root.w - 11; y: 1.2; }
+    QuadraticTo { control-x: root.w - 1; control-y: 1; x: root.w - 0.8; y: 11; }
+    LineTo { x: root.w; y: root.h * 0.55; }
+    LineTo { x: root.w - 1.6; y: root.h - 9; }
+    QuadraticTo { control-x: root.w - 2; control-y: root.h - 0.6; x: root.w - 12; y: root.h - 0.6; }
+    LineTo { x: root.w * 0.35; y: root.h; }
+    LineTo { x: 10; y: root.h - 1.4; }
+    QuadraticTo { control-x: 1; control-y: root.h - 1; x: 0.8; y: root.h - 11; }
+    LineTo { x: 0; y: root.h * 0.4; }
+    LineTo { x: 1.4; y: 9; }
+    QuadraticTo { control-x: 1.4; control-y: 1.6; x: 9; y: 1.4; }
+    Close { }
+}
+
+// Eight pen strokes in a ring, one darker than the others in turn.
+export component Waiting inherits Rectangle {
+    in property <color> ink;
+    property <int> turn: mod(floor(animation-tick() / 120ms), 8);
+    width: 32px;
+    height: 32px;
+    for stroke[i] in [
+        "M 16.4 8.1 L 16.6 2.5",
+        "M 21.1 10.8 L 26.3 5.4",
+        "M 23.1 16.5 L 29.3 16.9",
+        "M 21.3 20.9 L 26.2 25.5",
+        "M 15.9 23.2 L 15.8 29.0",
+        "M 10.9 21.3 L 6.1 26.1",
+        "M 8.3 15.5 L 2.0 15.1",
+        "M 10.6 10.5 L 6.9 6.6",
+    ]: Path {
+        width: 32px; height: 32px;
+        viewbox-width: 32; viewbox-height: 32;
+        stroke: root.ink;
+        stroke-width: 3px;
+        opacity: 1 - mod(root.turn - i + 8, 8) * 0.11;
+        commands: stroke;
+    }
+}

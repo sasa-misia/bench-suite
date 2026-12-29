@@ -3,6 +3,7 @@ data of the choices and of the saved runs."""
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import queue
 import subprocess
@@ -15,7 +16,7 @@ import psutil
 import pytest
 
 from benchsuite import app_data, cli, cli_output
-from benchsuite.core import platform, registry
+from benchsuite.core import platform, preflight, registry
 from benchsuite.core.model import Benchmark, BenchResult, Status
 from benchsuite.core.paths import BenchPaths
 from benchsuite.core.runner import Runner
@@ -196,3 +197,12 @@ def test_catalog_has_every_test_with_its_levels(tmp_path: Path) -> None:
     assert data["downloads"] and all(mb > 0 for mb in data["downloads"].values())
     assert "deep" in tests["cpu.sustained"]["levels"]
     assert "quick" not in tests["cpu.sustained"]["levels"]
+
+
+def test_a_no_before_the_start_has_its_own_exit_code(monkeypatch: pytest.MonkeyPatch) -> None:
+    """docs/app-protocol.md: 3 is "nothing was run", for the app not a failure."""
+    busy = dataclasses.replace(preflight.check(), level="critical")
+    monkeypatch.setattr(preflight, "check", lambda: busy)
+    monkeypatch.setattr(cli_output.Terminal, "confirm", lambda _self, _question: False)
+    monkeypatch.setattr(cli, "temporary_space", lambda *_a: pytest.fail("something was run"))
+    assert cli.main(["run", "--level", "quick", "--only", "system.settings", "--lang", "en"]) == 3
