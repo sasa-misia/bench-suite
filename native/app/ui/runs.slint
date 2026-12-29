@@ -1,5 +1,5 @@
 // Third page: the saved runs, to open and to compare.
-import { ListView } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
 import { Theme, Tr, Words, Muted, Title, Card, Action, Tick, Press } from "theme.slint";
 
 export struct RunItem { path: string, title: string, about: string, tag: string, order: int }
@@ -9,6 +9,7 @@ export global Runs {
     in property <string> note;
     in property <int> chosen;
     in property <bool> busy;
+    in property <bool> none;  // looked, and there is nothing: not the same as a list that cannot be read
     callback toggle(string);
     callback open();
     callback compare();
@@ -21,43 +22,49 @@ export component RunsPage inherits VerticalLayout {
     Muted { text: Tr.t("app.runs.about", Tr.lang); font-size: 14px; wrap: word-wrap; }
     Card {
         vertical-stretch: 1;
-        if Runs.items.length == 0 && !Runs.busy: VerticalLayout {
+        if Runs.none && !Runs.busy: VerticalLayout {
             alignment: center;
             spacing: 14px;
             padding: 20px;
             HorizontalLayout { alignment: center; Image { source: @image-url("icon-large.png"); width: 96px; height: 96px; } }
             Muted { text: Tr.t("app.runs.empty", Tr.lang); font-size: 14px; horizontal-alignment: center; wrap: word-wrap; }
         }
-        ListView {
+        // Not a ListView: that one builds only the rows in sight, and Tab cannot reach the others.
+        list := ScrollView {
             x: 8px; y: 8px;
             width: parent.width - 16px; height: parent.height - 16px;
-            for run in Runs.items: Rectangle {
-                height: 56px;
-                border-radius: 8px;
-                background: run.order > 0 ? Theme.tint : (press.has-hover ? Theme.soft : transparent);
-                accessible-role: checkbox;
-                accessible-label: run.title + ", " + run.about;
-                accessible-checked: run.order > 0;
-                accessible-action-default => { Runs.toggle(run.path); }
-                press := Press { clicked => { Runs.toggle(run.path); } }
-                HorizontalLayout {
-                    padding-left: 12px; padding-right: 12px; spacing: 14px;
-                    VerticalLayout {
-                        alignment: center;
-                        if run.order == 0: Tick { state: 0; }
-                        if run.order > 0: Rectangle {
-                            width: 20px; height: 20px; border-radius: 10px; background: Theme.accent;
-                            Text { text: run.order; color: Theme.on-accent; font-size: 12px; font-weight: 700; }
+            content-width: self.visible-width;
+            content-height: rows.preferred-height;
+            rows := VerticalLayout {
+                width: list.visible-width;
+                for run in Runs.items: Rectangle {
+                    height: 56px;
+                    border-radius: 8px;
+                    background: run.order > 0 ? Theme.tint : (press.has-hover ? Theme.soft : transparent);
+                    accessible-role: checkbox;
+                    accessible-label: run.title + ", " + run.about;
+                    accessible-checked: run.order > 0;
+                    accessible-action-default => { Runs.toggle(run.path); }
+                    press := Press { clicked => { Runs.toggle(run.path); } }
+                    HorizontalLayout {
+                        padding-left: 12px; padding-right: 12px; spacing: 14px;
+                        VerticalLayout {
+                            alignment: center;
+                            if run.order == 0: Tick { state: 0; }
+                            if run.order > 0: Rectangle {
+                                width: 20px; height: 20px; border-radius: 10px; background: Theme.accent;
+                                Text { text: run.order; color: Theme.on-accent; font-size: 12px; font-weight: 700; }
+                            }
                         }
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 2px;
+                            horizontal-stretch: 1;
+                            Words { text: run.title; font-weight: 600; overflow: elide; }
+                            Muted { text: run.about; overflow: elide; }
+                        }
+                        Muted { text: run.tag; color: Theme.link; font-weight: 600; }
                     }
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 2px;
-                        horizontal-stretch: 1;
-                        Words { text: run.title; font-weight: 600; overflow: elide; }
-                        Muted { text: run.about; overflow: elide; }
-                    }
-                    Muted { text: run.tag; color: Theme.link; font-weight: 600; }
                 }
             }
         }

@@ -82,6 +82,7 @@
       "failed": "La prova non è arrivata in fondo",
       "done_about": "Test riusciti: {ok}. Saltati o falliti: {other}. Il report spiega i numeri e cosa sistemare.",
       "stopped_about": "Quello che è stato misurato è salvato: aprilo da Risultati. Se è rimasto qualcosa da cancellare, lo dicono i dettagli.",
+      "stopped_empty": "Nessun test è arrivato alla fine, quindi non c'è niente da aprire. Se qualcosa è rimasto sul PC, lo dicono i dettagli.",
       "failed_about": "Il motivo è nei dettagli qui sotto.",
       "declined": "Non avviata",
       "declined_about": "Hai risposto No: non è stato misurato nulla.",

@@ -1,4 +1,4 @@
-//! What the app asks Windows directly: the free part of the screen and the language.
+//! What the app asks Windows directly: the free part of the screen, the language, the icons of the exe.
 
 /// Size of the window where the screen has room for it.
 #[cfg(windows)]
@@ -61,7 +61,7 @@ pub fn fit_to_screen(window: &slint::Window) {
 pub fn fit_to_screen(_window: &slint::Window) {}
 
 /// Gives the window the exe's own icons, each drawn for its size: Slint sets one large picture that
-/// Windows then shrinks, and the thin strokes break. Call it once the window exists.
+/// Windows then shrinks, and the thin strokes break. Call it once the window exists, and again when it moves to a screen with another scale.
 #[cfg(windows)]
 pub fn use_exe_icons() {
     use std::ffi::c_void;

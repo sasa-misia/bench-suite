@@ -1,4 +1,4 @@
-// Checks the colours of the window: every pair of text and background in use can be read, in both
+// Checks the colours of the window: the pairs of text and background in use (listed here by hand) can be read, in both
 // themes (WCAG 2.2: 4.5 for text, 1.4.3; 3 for the marks and edges of controls, 1.4.11).
 const THEME: &str = include_str!("../ui/theme.slint");
 const TEXT: f64 = 4.5;
@@ -40,8 +40,8 @@ fn every_text_and_mark_can_be_read() {
         ("mut", grounds, TEXT),
         ("link", grounds, TEXT),
         ("on-accent", &["accent", "accent-hover"], TEXT),
-        ("outline", &["page", "card"], MARK),
-        ("accent", &["card"], MARK),
+        ("outline", grounds, MARK),
+        ("accent", &["card", "soft", "tint"], MARK),
         ("good", &["card", "soft"], MARK),
         ("warn", &["card", "soft"], MARK),
         ("crit", &["card", "soft"], MARK),

@@ -26,6 +26,7 @@ export global Shell {
     callback set-language(string);
     callback retry();
     callback refresh();
+    callback rescaled();  // moved to a screen with another scale
     callback clean();
     callback open-home();
 }
@@ -38,7 +39,7 @@ component NavItem inherits Rectangle {
     accessible-label: root.text;
     accessible-item-selected: Shell.page == root.page;
     accessible-enabled: root.enabled;
-    accessible-action-default => { Shell.go(root.page); }
+    accessible-action-default => { press.act(); }
     height: 40px;
     border-radius: 10px;
     opacity: enabled ? 1 : 0.4;
@@ -58,13 +59,13 @@ component Language inherits Rectangle {
     accessible-enabled: !Progress.running;
     accessible-checkable: true;
     accessible-checked: Shell.language == root.code;
-    accessible-action-default => { Shell.set-language(root.code); }
+    accessible-action-default => { press.act(); }
     width: 40px;
     height: 28px;
     border-radius: 8px;
     background: Shell.language == root.code ? Theme.tint : transparent;
     Muted { text: root.code == "it" ? "IT" : "EN"; font-weight: 700; color: Shell.language == root.code ? Theme.link : Theme.mut; }
-    Press { enabled: !Progress.running; clicked => { Shell.set-language(root.code); } }
+    press := Press { enabled: !Progress.running; clicked => { Shell.set-language(root.code); } }
 }
 
 component AboutPage inherits VerticalLayout {
@@ -118,6 +119,8 @@ export component App inherits Window {
     min-height: 540px;
     background: Theme.page;
     default-font-family: "Segoe UI";
+    property <float> screen-scale: 1px / 1phx;
+    changed screen-scale => { Shell.rescaled(); }
     HorizontalLayout {
         Rectangle {
             width: 212px;
@@ -152,7 +155,8 @@ export component App inherits Window {
                     background: Theme.soft;
                     accessible-role: button;
                     accessible-label: Shell.pc-title + ". " + Shell.pc-about;
-                    accessible-action-default => { if (!Progress.running) { Shell.refresh(); } }
+                    accessible-enabled: !Progress.running;
+                    accessible-action-default => { refresh.act(); }
                     VerticalLayout {
                         padding: 12px;
                         spacing: 4px;
@@ -163,7 +167,7 @@ export component App inherits Window {
                         }
                         if Shell.pc-about != "": Muted { text: Shell.pc-about; wrap: word-wrap; }
                     }
-                    Press { enabled: !Progress.running; radius: 10px; clicked => { Shell.refresh(); } }
+                    refresh := Press { enabled: !Progress.running; radius: 10px; clicked => { Shell.refresh(); } }
                 }
                 HorizontalLayout {
                     spacing: 4px;

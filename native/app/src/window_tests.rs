@@ -2,6 +2,7 @@
 //! some PCs. No screen is needed (Slint's testing backend).
 
 use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use i_slint_backend_testing::{ElementHandle, init_no_event_loop};
@@ -9,7 +10,7 @@ use slint::platform::{Key, WindowEvent};
 use slint::{ComponentHandle, Global, LogicalSize, ModelRc, SharedString, VecModel};
 
 use crate::controller::refill;
-use crate::{App, ChipItem, LevelItem, ModuleItem, Progress, Runs, Setup, Shell, TestItem, Tr};
+use crate::{App, ChipItem, LevelItem, ModuleItem, Progress, RunItem, Runs, Setup, Shell, TestItem, Tr};
 
 /// The smallest window the app allows (min-width and min-height in app.slint).
 const SMALLEST: LogicalSize = LogicalSize { width: 860.0, height: 540.0 };
@@ -126,6 +127,8 @@ fn no_results_is_said_only_after_looking() {
     runs.set_busy(true);
     assert!(!said());
     runs.set_busy(false);
+    assert!(!said(), "nothing was read: the list is not known to be empty");
+    runs.set_none(true);
     assert!(said());
 }
 
@@ -199,4 +202,69 @@ fn a_gpu_is_asked_for_only_when_there_is_a_choice() {
     assert!(shown());
     ElementHandle::find_by_accessible_label(&app, "Iris").next().unwrap().invoke_accessible_default_action();
     assert_eq!(*picked.borrow(), "Iris");
+}
+
+#[test]
+fn a_control_switched_off_ignores_the_keys_even_with_the_focus() {
+    let app = first_page();
+    let started = Rc::new(RefCell::new(0));
+    let seen = started.clone();
+    let setup = Setup::get(&app);
+    setup.on_start(move || *seen.borrow_mut() += 1);
+    for _ in 0..20 {
+        press(&app, Key::Tab);
+        press(&app, Key::Return);
+        if *started.borrow() > 0 {
+            break;
+        }
+    }
+    setup.set_can_start(false);
+    press(&app, Key::Return);
+    press(&app, Key::Space);
+    assert_eq!(*started.borrow(), 1);
+    setup.set_can_start(true);
+    app.window().dispatch_event(WindowEvent::KeyPressRepeated { text: Key::Return.into() });
+    assert_eq!(*started.borrow(), 1, "a key held down");
+}
+
+#[test]
+fn every_saved_run_can_be_reached_with_the_keyboard() {
+    init_no_event_loop();
+    let app = App::new().unwrap();
+    Shell::get(&app).set_page("runs".into());
+    let run = |i: i32| RunItem { path: format!("{i}").into(), title: "PC".into(), ..RunItem::default() };
+    Runs::get(&app).set_items(list((0..40).map(run)));
+    let seen = Rc::new(RefCell::new(BTreeSet::new()));
+    let reached = seen.clone();
+    Runs::get(&app).on_toggle(move |path| { reached.borrow_mut().insert(path.to_string()); });
+    app.window().set_size(SMALLEST);
+    app.show().unwrap();
+    for _ in 0..60 {
+        press(&app, Key::Tab);
+        press(&app, Key::Return);
+    }
+    assert_eq!(seen.borrow().len(), 40);
+}
+
+#[test]
+fn the_details_open_at_the_end_and_move_with_the_keys() {
+    init_no_event_loop();
+    let app = App::new().unwrap();
+    let log = (0..200).map(|i| format!("line {i}")).collect::<Vec<_>>().join("\n");
+    Progress::get(&app).set_log(log.as_str().into());
+    app.window().set_size(SMALLEST);
+    Shell::get(&app).set_page("run".into()); // the page is built with the text already there
+    app.show().unwrap();
+    slint::platform::update_timers_and_animations();
+    let top = || ElementHandle::find_by_accessible_label(&app, &log).next().unwrap().absolute_position().y;
+    let opened = top();
+    assert!(opened < 0.0, "it opens at {opened}");
+    for _ in 0..20 {
+        press(&app, Key::Tab);
+        press(&app, Key::Home);
+        if top() > 0.0 {
+            return;
+        }
+    }
+    panic!("Home never reached the details");
 }

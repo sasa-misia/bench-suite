@@ -20,6 +20,8 @@ use crate::{
     App, ChipItem, LevelItem, ModuleItem, Progress, RunItem, Runs, Setup, Shell, StepItem, TestItem, Tr, project,
 };
 
+mod results;
+
 const TICK: Duration = Duration::from_millis(500);
 /// Exit code of the engine after a stop (the shells' 128 + SIGINT).
 const STOPPED: i32 = 130;
@@ -84,21 +86,7 @@ pub fn start() -> Result<(), Box<dyn std::error::Error>> {
     let texts = Rc::new(RefCell::new(Texts::new(system_language())));
     let source = texts.clone();
     Tr::get(&app).on_t(move |key, _| source.borrow().get(&key).into());
-    CONTROLLER.set(Some(Controller {
-        app: app.as_weak(),
-        texts,
-        engine: None,
-        loading: Loading::default(),
-        wanted_language: None,
-        catalog: Catalog::default(),
-        choice: Choice { level: FIRST_LEVEL.into(), ..Choice::default() },
-        shown: String::new(),
-        running: None,
-        process: None,
-        saved: Saved::default(),
-        picked: Picked::default(),
-        timer: Timer::default(),
-    }));
+    CONTROLLER.set(Some(Controller::new(&app, texts)));
     connect(&app);
     with(Controller::load);
     fit_to_screen(app.window());
@@ -112,6 +100,7 @@ pub fn start() -> Result<(), Box<dyn std::error::Error>> {
 fn connect(app: &App) {
     let shell = Shell::get(app);
     shell.on_retry(|| with(Controller::load));
+    shell.on_rescaled(use_exe_icons);
     shell.on_refresh(|| with(Controller::measure_pc));
     shell.on_set_language(|lang| with(|c, app| c.set_language(app, lang.into())));
     shell.on_go(|page| {
@@ -211,6 +200,24 @@ fn edit(change: impl FnOnce(&mut Controller)) {
 }
 
 impl Controller {
+    fn new(app: &App, texts: Rc<RefCell<Texts>>) -> Self {
+        Self {
+            app: app.as_weak(),
+            texts,
+            engine: None,
+            loading: Loading::default(),
+            wanted_language: None,
+            catalog: Catalog::default(),
+            choice: Choice { level: FIRST_LEVEL.into(), ..Choice::default() },
+            shown: String::new(),
+            running: None,
+            process: None,
+            saved: Saved::default(),
+            picked: Picked::default(),
+            timer: Timer::default(),
+        }
+    }
+
     fn text(&self, key: &str) -> SharedString {
         self.texts.borrow().get(key).into()
     }
@@ -387,15 +394,19 @@ impl Controller {
     fn read_pc(&self) {
         self.background(
             |engine| engine.json::<Pc>(&["pc", "--json"]),
-            |c, app, result| match result {
-                Ok(pc) => c.show_pc(app, &pc),
-                Err(why) => {
-                    let shell = Shell::get(app);
-                    shell.set_pc_title(c.text("app.pc.unknown"));
-                    shell.set_pc_about(c.with_text("app.error.answer", &[("error", &why)]));
-                }
-            },
+            |c, app, result| c.pc_read(app, result),
         );
+    }
+
+    fn pc_read(&self, app: &App, result: Result<Pc, String>) {
+        match result {
+            Ok(pc) => self.show_pc(app, &pc),
+            Err(why) => {
+                let shell = Shell::get(app);
+                shell.set_pc_title(self.text("app.pc.unknown"));
+                shell.set_pc_about(self.with_text("app.error.answer", &[("error", &why)]));
+            }
+        }
     }
 
     fn show_pc(&self, app: &App, pc: &Pc) {
@@ -627,7 +638,10 @@ impl Controller {
                 let about = self.with_text("app.run.done_about", &[("ok", &counts[0].1), ("other", &counts[1].1)]);
                 (self.text("app.run.done"), about)
             }
-            (Some((Some(STOPPED), _)), false) => (self.text("app.run.stopped"), self.text("app.run.stopped_about")),
+            (Some((Some(STOPPED), _)), false) => {
+                let about = if running.steps.iter().all(|s| s.status.is_empty()) { "app.run.stopped_empty" } else { "app.run.stopped_about" };
+                (self.text("app.run.stopped"), self.text(about))
+            }
             (Some((Some(DECLINED), _)), false) => (self.text("app.run.declined"), self.text("app.run.declined_about")),
             (Some(_), false) => (self.text("app.run.failed"), self.text("app.run.failed_about")),
         };
@@ -663,89 +677,6 @@ impl Controller {
             self.show_run(app);
         }
     }
-
-    // --- results ---------------------------------------------------------------------------
-
-    /// Reads the saved runs; `note` is shown when they are there.
-    fn read_runs(&mut self, app: &App, note: String) {
-        let runs = Runs::get(app);
-        runs.set_busy(true);
-        runs.set_note(self.text("app.runs.working"));
-        self.background(
-            |engine| engine.json::<Saved>(&["runs", "--json"]),
-            move |c, app, result| {
-                let mut note = note;
-                match result {
-                    Ok(saved) => {
-                        if note.is_empty() && !saved.unreadable.is_empty() {
-                            let count = saved.unreadable.len().to_string();
-                            note = c.with_text("app.runs.unreadable", &[("count", &count), ("why", &saved.reasons())]).into();
-                        }
-                        c.saved = saved;
-                    }
-                    Err(why) => note = c.with_text("app.error.answer", &[("error", &why)]).into(),
-                }
-                c.picked.clear();
-                Runs::get(app).set_note(note.into());
-                Runs::get(app).set_busy(false);
-                c.show_runs(app);
-            },
-        );
-    }
-
-    fn show_runs(&self, app: &App) {
-        let runs = Runs::get(app);
-        runs.set_chosen(self.picked.paths().len() as i32);
-        runs.set_items(refill(runs.get_items(), self.saved.runs.iter().map(|run| {
-            let level = self.catalog.levels.iter().find(|l| l.id == run.level).map_or(&run.level, |l| &l.title);
-            let values = [("level", level.as_str()), ("date", &run.date()), ("ok", &run.ok.to_string()), ("total", &run.total.to_string())];
-            RunItem {
-                path: run.path.as_str().into(),
-                title: run.title().into(),
-                about: self.with_text("app.runs.line", &values),
-                tag: if run.reference {
-                    self.text("app.runs.is_reference")
-                } else if !run.complete {
-                    self.text("app.runs.incomplete")
-                } else {
-                    SharedString::new()
-                },
-                order: self.picked.order(&run.path) as i32,
-            }
-        })));
-    }
-
-    fn open_run(&mut self, app: &App) {
-        let Some(path) = self.picked.paths().first().cloned() else { return };
-        let report = self.saved.runs.iter().find(|r| r.path == path).and_then(|r| r.report.clone());
-        match report {
-            Some(report) => {
-                if let Err(why) = engine::open(&report) {
-                    Runs::get(app).set_note(self.open_error(&report, &why));
-                }
-            }
-            // An interrupted run has no report yet: it is written now, from what was measured.
-            None => self.run_command(app, vec!["report".into(), path, "--open".into()], ""),
-        }
-    }
-
-    /// A command on the picked runs, then the list again with `done` (a key) or the error.
-    fn run_command(&mut self, app: &App, args: Vec<String>, done: &'static str) {
-        let runs = Runs::get(app);
-        runs.set_busy(true);
-        runs.set_note(self.text("app.runs.working"));
-        self.background(
-            move |engine| engine.call(&args.iter().map(String::as_str).collect::<Vec<_>>()),
-            move |c, app, result| {
-                let note = match result {
-                    Ok(_) if done.is_empty() => String::new(),
-                    Ok(_) => c.text(done).into(),
-                    Err(why) => why,
-                };
-                c.read_runs(app, note);
-            },
-        );
-    }
 }
 
 /// New content for the rows on screen. A new model would build every row again, and the keyboard
@@ -767,3 +698,6 @@ fn capital(text: &str) -> String {
     let mut letters = text.chars();
     letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default()
 }
+
+#[cfg(test)]
+mod tests;

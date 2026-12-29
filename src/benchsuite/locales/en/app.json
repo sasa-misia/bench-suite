@@ -82,6 +82,7 @@
       "failed": "The run did not finish",
       "done_about": "Tests done: {ok}. Skipped or failed: {other}. The report explains the numbers and what to fix.",
       "stopped_about": "What was measured is saved: open it from Results. If something was left behind, the details say so.",
+      "stopped_empty": "No test was finished, so there is nothing to open. If something was left behind, the details say so.",
       "failed_about": "The reason is in the details below.",
       "declined": "Not started",
       "declined_about": "You answered No: nothing was measured.",

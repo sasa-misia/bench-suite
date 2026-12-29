@@ -9,9 +9,9 @@ export global Theme {
     out property <color> page: dark ? #023135 : #fff5e6;
     out property <color> card: dark ? #04464b : #fffdf9;
     out property <color> soft: dark ? #045258 : #e8f1ea;  // under the mouse, quiet areas
-    out property <color> tint: dark ? #00666d : #b9dcda;  // what is chosen
+    out property <color> tint: dark ? #00626a : #b9dcda;  // what is chosen
     out property <color> line: dark ? #1d6a6e : #c9dfda;  // decoration only
-    out property <color> outline: dark ? #3da9a6 : #508e92;  // edge of what can be used
+    out property <color> outline: dark ? #4fbcb8 : #467f83;  // edge of what can be used
     out property <color> fg: dark ? #fff5e6 : #023135;
     out property <color> mut: dark ? #b9dcda : #3d6164;
     out property <color> accent: dark ? #3dbdb8 : #00666d;  // fill: main button, ticks, bar
@@ -74,8 +74,13 @@ export component Press inherits FocusScope {
     callback clicked();
     callback space();  // only where Space does something else than Enter
     space => { root.clicked(); }
+    // For the screen readers: a control switched off does nothing there either.
+    public function act() { if (root.enabled) { root.clicked(); } }
     focus-on-click: false;
     key-pressed(event) => {
+        // The focus stays on a control that is switched off, and Slint still sends it the keys. A key
+        // held down must not repeat a command.
+        if (!root.enabled || event.repeat) { return reject; }
         if (event.text == Key.Return) {
             root.clicked();
             return accept;
@@ -98,7 +103,7 @@ export component Action inherits Rectangle {
     accessible-role: button;
     accessible-label: root.text;
     accessible-enabled: root.enabled;
-    accessible-action-default => { press.clicked(); }
+    accessible-action-default => { press.act(); }
     height: 40px;
     min-width: label.preferred-width + 40px;
     horizontal-stretch: 0;
@@ -120,6 +125,29 @@ export component Action inherits Rectangle {
         vertical-alignment: center;
     }
     press := Press { enabled: root.enabled; radius: 10px; ring: root.primary ? Theme.fg : Theme.link; }
+}
+
+// Moves a list or a long text with the keyboard. Put it over the scrolling part, of the same size.
+export component KeyScroll inherits FocusScope {
+    in-out property <length> at;  // content-y of what scrolls
+    in property <length> content;  // the whole height
+    out property <length> end: min(0px, root.height - root.content);
+    function to(y: length) -> EventResult {
+        root.at = clamp(y, root.end, 0px);
+        return accept;
+    }
+    enabled: root.end < 0px;
+    focus-on-click: false;
+    key-pressed(event) => {
+        if (event.text == Key.UpArrow) { return root.to(root.at + 40px); }
+        if (event.text == Key.DownArrow) { return root.to(root.at - 40px); }
+        if (event.text == Key.PageUp) { return root.to(root.at + root.height * 0.9); }
+        if (event.text == Key.PageDown) { return root.to(root.at - root.height * 0.9); }
+        if (event.text == Key.Home) { return root.to(0px); }
+        if (event.text == Key.End) { return root.to(root.end); }
+        return reject;
+    }
+    if root.has-focus: Rectangle { border-radius: 8px; border-width: 2px; border-color: Theme.link; }
 }
 
 // A text field with the edges of the other controls: the standard one brings its own blue.

@@ -104,7 +104,7 @@ component TestRow inherits Rectangle {
     accessible-label: item.title;
     accessible-checked: item.checked;
     accessible-enabled: item.enabled;
-    accessible-action-default => { press.clicked(); }
+    accessible-action-default => { press.act(); }
     border-radius: 8px;
     background: press.has-hover && item.enabled ? Theme.soft : transparent;
     HorizontalLayout {

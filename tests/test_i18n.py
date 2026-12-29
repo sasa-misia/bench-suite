@@ -128,9 +128,10 @@ def _literal_keys() -> dict[str, str]:
 
 def _app_keys() -> dict[str, str]:
     """Every `"app.…"` literal of the desktop app (Rust and Slint), with its file. Rust's own unit
-    tests, at the end of a file, are left out: one asks for a key that does not exist."""
+    tests, at the end of a file or in tests.rs, are left out: one asks for a key that does not exist."""
     found: dict[str, str] = {}
-    for path in [*(APP / "src").glob("*.rs"), *(APP / "ui").glob("*.slint")]:
+    files = [*(APP / "src").rglob("*.rs"), *(APP / "ui").glob("*.slint")]
+    for path in (f for f in files if f.name != "tests.rs"):
         code = path.read_text(encoding="utf-8").split("#[cfg(test)]\nmod tests")[0]
         found.update({key: path.name for key in re.findall(r'"(app\.[a-z_.]*[a-z_])"', code)})
     return found

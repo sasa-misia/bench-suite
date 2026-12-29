@@ -1,6 +1,6 @@
 // Second page: a run while it happens, and what came out of it.
 import { ListView, ScrollView } from "std-widgets.slint";
-import { Theme, Tr, Words, Muted, Heading, Card, Action, Dot, Bar } from "theme.slint";
+import { Theme, Tr, Words, Muted, Heading, Card, Action, Dot, Bar, KeyScroll } from "theme.slint";
 
 export struct StepItem { id: string, title: string, status: string, note: string }
 
@@ -84,7 +84,7 @@ export component ProgressPage inherits VerticalLayout {
         Card {
             horizontal-stretch: 3;
             preferred-width: 0;
-            ListView {
+            steps := ListView {
                 x: 8px; y: 8px;
                 width: parent.width - 16px; height: parent.height - 16px;
                 for step in Progress.steps: Rectangle {
@@ -103,6 +103,14 @@ export component ProgressPage inherits VerticalLayout {
                     }
                 }
             }
+            KeyScroll {
+                x: 8px; y: 8px;
+                width: parent.width - 16px; height: parent.height - 16px;
+                content: steps.content-height;
+                at <=> steps.content-y;
+                accessible-role: list;
+                accessible-label: Progress.title;
+            }
         }
         Card {
             horizontal-stretch: 2;
@@ -111,24 +119,33 @@ export component ProgressPage inherits VerticalLayout {
                 padding: 14px;
                 spacing: 8px;
                 Words { text: Tr.t("app.run.details", Tr.lang); font-weight: 700; }
-                log := ScrollView {
-                    // Follows the last line, unless the user went up to read.
-                    property <length> end: min(0px, self.visible-height - lines.preferred-height);
-                    property <length> followed;
-                    changed end => {
-                        if (self.content-y <= self.followed + 4px) { self.content-y = self.end; }
-                        self.followed = self.end;
-                    }
-                    horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+                Rectangle {
                     vertical-stretch: 1;
-                    content-width: self.visible-width;
-                    content-height: lines.preferred-height;
-                    lines := Muted {
-                        x: 0; y: 0;
-                        width: log.visible-width - 10px;
-                        text: Progress.log;
-                        wrap: word-wrap;
-                        vertical-alignment: top;
+                    log := ScrollView {
+                        // Follows the last line, unless the user went up to read.
+                        property <length> end: min(0px, self.visible-height - lines.preferred-height);
+                        property <length> followed: self.end;
+                        content-y: self.end;  // where it opens
+                        changed end => {
+                            if (self.content-y <= self.followed + 4px) { self.content-y = self.end; }
+                            self.followed = self.end;
+                        }
+                        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+                        content-width: self.visible-width;
+                        content-height: lines.preferred-height;
+                        lines := Muted {
+                            x: 0; y: 0;
+                            width: log.visible-width - 10px;
+                            text: Progress.log;
+                            wrap: word-wrap;
+                            vertical-alignment: top;
+                        }
+                    }
+                    KeyScroll {
+                        content: lines.preferred-height;
+                        at <=> log.content-y;
+                        accessible-role: list;
+                        accessible-label: Tr.t("app.run.details", Tr.lang);
                     }
                 }
             }
