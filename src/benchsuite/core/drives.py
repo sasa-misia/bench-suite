@@ -18,12 +18,13 @@ from pathlib import Path
 
 from benchsuite.parameters.core import (
     DRIVE_QUERY_TIMEOUT_S,
+    WINDOWS_ANSWER_BYTES,
     WINDOWS_BUS_TYPE_OFFSET,
-    WINDOWS_DESCRIPTOR_BYTES,
     WINDOWS_DRIVE_TYPES_EXTERNAL,
     WINDOWS_EXTERNAL_BUS_TYPES,
     WINDOWS_IOCTL_STORAGE_QUERY_PROPERTY,
     WINDOWS_OPEN_EXISTING,
+    WINDOWS_PRODUCT_ID_OFFSET,
 )
 
 
@@ -54,33 +55,56 @@ def _windows(path: Path) -> DriveKind:
     drive = path.drive
     if drive.startswith("\\\\"):  # UNC: a network share
         return DriveKind.EXTERNAL
-    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel = ctypes.WinDLL("kernel32")
     if kernel.GetDriveTypeW(drive + "\\") in WINDOWS_DRIVE_TYPES_EXTERNAL:
         return DriveKind.EXTERNAL
+    return bus_kind(device_descriptor(drive))
+
+
+def ask_volume(drive: str, question: int, query: bytes = b"") -> tuple[bytes | None, int]:
+    """Send a control code to a Windows drive ("C:"): its answer and 0, or None and the error."""
+    if sys.platform != "win32":
+        return None, 0
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel.CreateFileW.restype = ctypes.c_void_p
     share_read_write = 1 | 2
     handle = kernel.CreateFileW(
         f"\\\\.\\{drive}", 0, share_read_write, None, WINDOWS_OPEN_EXISTING, 0, None
     )
     if handle is None or handle == ctypes.c_void_p(-1).value:
-        return DriveKind.UNKNOWN
+        return None, ctypes.get_last_error()
     try:
-        query = struct.pack("<III", 0, 0, 0)  # StorageDeviceProperty, PropertyStandardQuery
-        buffer = ctypes.create_string_buffer(WINDOWS_DESCRIPTOR_BYTES)
+        buffer = ctypes.create_string_buffer(WINDOWS_ANSWER_BYTES)
         returned = ctypes.c_ulong(0)
         ok = kernel.DeviceIoControl(
             ctypes.c_void_p(handle),
-            WINDOWS_IOCTL_STORAGE_QUERY_PROPERTY,
-            query,
+            question,
+            query or None,
             len(query),
             buffer,
             len(buffer),
             ctypes.byref(returned),
             None,
         )
+        error = ctypes.get_last_error()
     finally:
         kernel.CloseHandle(ctypes.c_void_p(handle))
-    return bus_kind(buffer.raw[: returned.value]) if ok else DriveKind.UNKNOWN
+    return (buffer.raw[: returned.value], 0) if ok else (None, error)
+
+
+def device_descriptor(drive: str) -> bytes:
+    """STORAGE_DEVICE_DESCRIPTOR of the disk of a Windows drive; empty when it is not given."""
+    query = struct.pack("<III", 0, 0, 0)  # StorageDeviceProperty, PropertyStandardQuery
+    return ask_volume(drive, WINDOWS_IOCTL_STORAGE_QUERY_PROPERTY, query)[0] or b""
+
+
+def descriptor_model(descriptor: bytes) -> str:
+    """Model of the disk (ProductId of a STORAGE_DEVICE_DESCRIPTOR); "" when it is not there."""
+    if len(descriptor) < WINDOWS_PRODUCT_ID_OFFSET + struct.calcsize("<I"):
+        return ""
+    (start,) = struct.unpack_from("<I", descriptor, WINDOWS_PRODUCT_ID_OFFSET)
+    text = descriptor[start:].split(b"\0", 1)[0] if start else b""
+    return text.decode("ascii", errors="replace").strip()
 
 
 def bus_kind(descriptor: bytes) -> DriveKind:

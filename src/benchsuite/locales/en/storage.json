@@ -38,6 +38,7 @@
         "none_valid": "No valid target among {targets}",
         "no_space": "{target}: not enough free space ({free_gb:.1f} GB free; the test writes {needed_gb:.2f} GB and always leaves {margin_gb:.1f} GB free)",
         "all": "Every target was skipped: {reasons}",
+        "no_disk": "{target} has no physical disk behind it (cloud or virtual drive): the test files could be uploaded to your account, and the numbers would not be those of a disk",
         "in_memory": "{target} is in memory ({kind}), not on a disk: choose a folder on the disk with --drive"
       }
     },

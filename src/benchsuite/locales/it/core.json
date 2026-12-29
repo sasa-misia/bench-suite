@@ -428,6 +428,7 @@
   "footprint": {
     "external_relocated": "NOTA: bench-suite è in esecuzione da un disco esterno ({home}). Per misurare questo PC e non quel disco, i file temporanei vanno sul disco interno, in {temp}, e vengono cancellati alla fine. Risultati e download restano sul disco esterno.",
     "external_here": "NOTA: bench-suite è in esecuzione da un disco esterno ({home}) e non c'è un disco interno utilizzabile per i file temporanei: i risultati che leggono o scrivono file misurano quel disco.",
+    "no_disk": "NOTA: {folder} è su un'unità senza un disco fisico dietro (cloud o virtuale). Quello che ci viene scritto può essere caricato sul tuo account, e i risultati possono essere più lenti: meglio lavorare da una cartella su un disco del PC.",
     "unknown_drive": "NOTA: il sistema non dice se {home} è su un disco interno o esterno: se è esterno, usare --temp-dir con una cartella del disco interno.",
     "used": "Cartella usata: {home} (risultati, download, impostazioni).",
     "temp_removed": "File temporanei: {folder} — cancellati, non resta nulla.",

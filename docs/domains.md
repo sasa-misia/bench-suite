@@ -45,6 +45,11 @@ M = macOS; "all" = portable.
 | `network.latency` | Q | all | calls, gaming | RTT, jitter, loss to router and Internet, DNS |
 | `network.throughput` | Q | all | downloads, streaming, bufferbloat | down/up Mbit/s, latency under load |
 
+The `storage` tests write on physical disks and network shares only: a cloud or virtual drive given
+with `--drive` is skipped with the reason, before anything is written
+([volume](glossary.md#volume-what-is-behind-it)). A folder of a real disk that a cloud program keeps
+in sync is not recognised: do not point `--drive` at one.
+
 ## Which device is tested
 
 | Device | By default | Choose another | In the report |

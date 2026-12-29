@@ -306,3 +306,14 @@ PCs. Each limit has a published source or is real time by definition.
 
 Where: report "What this PC is good for". Defined in: `src/benchsuite/report/uses.py`, limits in
 `parameters/uses.py` · See: [decision 0007](decisions/0007-verdict-per-use.md).
+
+## V
+
+### Volume, what is behind it
+
+A volume is what has a letter or a mount point. Behind it there is a physical disk, a network share,
+no physical disk that the system shows (a cloud drive, a disk in memory, some encrypted containers)
+or, when the system does not answer, "unknown". The type and the file system prove nothing: a cloud
+drive says it is a fixed disk. The storage tests refuse a volume without a disk.
+
+Where: `bench run --drive`, options of the app. Defined in: `src/benchsuite/core/volumes.py` (`Backing`).

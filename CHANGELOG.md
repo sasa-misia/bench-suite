@@ -15,6 +15,10 @@ changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) ne
 - README, quick guide and glossary are in English. The app, the terminal and the reports stay in
   English and Italian.
 - Windows: an unreadable program version was reported with an Italian word whatever the language.
+- Cloud and virtual drives (Google Drive, pCloud…) are recognised: having no physical disk behind,
+  they are not offered in the app and the storage tests refuse them, with the reason, because the
+  test files would be uploaded. Running from such a drive, or with the temporary files on it, gives
+  a warning. Results of real disks do not change.
 - Desktop app: new hand-drawn icon.
 - Desktop app: new look in petrol and cream, light and dark, with a few hand-drawn touches; every
   text is easier to read (contrast of at least 4.5 to 1).

@@ -428,6 +428,7 @@
   "footprint": {
     "external_relocated": "NOTE: bench-suite is running from an external drive ({home}). To measure this PC and not that drive, temporary files go to the internal disk, in {temp}, and are deleted at the end. Results and downloads stay on the external drive.",
     "external_here": "NOTE: bench-suite is running from an external drive ({home}) and no internal disk is available for temporary files: results that read or write files measure that drive.",
+    "no_disk": "NOTE: {folder} is on a drive with no physical disk behind it (cloud or virtual). What is written there may be uploaded to your account, and the results may be slower: better to work from a folder on a disk of the PC.",
     "unknown_drive": "NOTE: the system does not say whether {home} is on an internal or an external disk: if it is external, use --temp-dir with a folder of the internal disk.",
     "used": "Folder used: {home} (results, downloads, settings).",
     "temp_removed": "Temporary files: {folder} — deleted, nothing left.",

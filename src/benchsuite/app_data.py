@@ -5,10 +5,8 @@ from __future__ import annotations
 
 from typing import Any
 
-import psutil
-
 from benchsuite import __version__
-from benchsuite.core import gpus, i18n, preflight, results
+from benchsuite.core import gpus, i18n, preflight, results, volumes
 from benchsuite.core.fetch import ToolStore
 from benchsuite.core.i18n import T, UserText, render
 from benchsuite.core.model import Benchmark, Level, Status, UsageError
@@ -56,9 +54,8 @@ def pc_state(pre: preflight.Preflight) -> dict[str, Any]:
 
 
 def _drives() -> list[str]:
-    """Mounted disks the storage tests can be pointed at (optical and read-only ones left out)."""
-    found = psutil.disk_partitions(all=False)
-    return [p.mountpoint for p in found if p.fstype and "ro" not in p.opts.split(",")]
+    """What the storage tests can be pointed at: they refuse a drive with no disk behind it."""
+    return [v.path for v in volumes.mounted() if v.backing is not volumes.Backing.NO_DISK]
 
 
 def _gpus() -> list[str] | None:

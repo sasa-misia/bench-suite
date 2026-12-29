@@ -2,9 +2,10 @@
 
 - Normally `.bench/temp-safe-to-delete/`. TEMP/TMP/TMPDIR point there during a run, so the
   tools' own temporary files land there too.
-- When `.bench` is on an external drive (USB stick, SD card, network), working there would
-  measure that drive instead of the PC: the temporary folder moves to the internal disk as
-  `bench-suite-temp-safe-to-delete-<pid>`, while results and downloads stay on the external one.
+- When `.bench` is on an external drive (USB stick, SD card, network) or on a cloud drive,
+  working there would measure that drive instead of the PC: the temporary folder moves to the
+  internal disk as `bench-suite-temp-safe-to-delete-<pid>`, while results and downloads stay
+  where `.bench` is.
 - Before and after a run TEMP is `.bench/cache/tmp`, set by the launcher: uv keeps its empty,
   reused lock files there. Anything else found in it is a leftover.
 - The folder is removed when the run ends, also after an error or Ctrl+C. After a crash or a
@@ -32,6 +33,7 @@ from benchsuite.core.drives import DriveKind, drive_kind
 from benchsuite.core.files import remove_tree, tree_size
 from benchsuite.core.i18n import T, UserText, render
 from benchsuite.core.paths import OUTSIDE_PREFIX, BenchPaths
+from benchsuite.core.volumes import Backing, backing
 
 ENV_TEMP = ("TEMP", "TMP", "TMPDIR")
 ENV_USER_TEMP = "BENCH_USER_TEMP"  # the user's real temporary folder, for pcstate
@@ -43,6 +45,8 @@ class Location:
     home: Path
     temp: Path
     relocated: bool  # temp is outside `.bench`
+    # Folders on a volume without a physical disk (core/volumes.py): a cloud drive uploads them.
+    no_disk: tuple[Path, ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -66,18 +70,26 @@ def user_temp_base() -> Path:
 def locate(paths: BenchPaths, chosen: str = "") -> Location:
     """Where this run works. `chosen` is the user's `--temp-dir` (a parent folder)."""
     kind = drive_kind(paths.root)
-    inside = Location(kind, paths.root, paths.temp, relocated=False)
+    cloud = backing(paths.root) is Backing.NO_DISK
+    no_disk = (paths.root,) if cloud else ()
+    inside = Location(kind, paths.root, paths.temp, relocated=False, no_disk=no_disk)
     name = f"{OUTSIDE_PREFIX}-{os.getpid()}"
     if chosen:
-        return replace(inside, temp=Path(chosen).expanduser().resolve() / name, relocated=True)
+        temp = Path(chosen).expanduser().resolve() / name
+        if backing(temp) is Backing.NO_DISK:
+            no_disk = (*no_disk, temp)
+        return replace(inside, temp=temp, relocated=True, no_disk=no_disk)
     base = user_temp_base()
     # A system that itself runs from an external disk has no better place to offer.
-    if kind is not DriveKind.EXTERNAL or drive_kind(base) is DriveKind.EXTERNAL:
+    elsewhere = cloud or kind is DriveKind.EXTERNAL
+    if not elsewhere or drive_kind(base) is DriveKind.EXTERNAL:
         return inside
     return replace(inside, temp=base / name, relocated=True)
 
 
 def notice(location: Location) -> list[UserText]:
+    if location.no_disk:
+        return [T("footprint.no_disk", folder=str(f)) for f in location.no_disk]
     if location.kind is DriveKind.EXTERNAL:
         home, temp = str(location.home), str(location.temp)
         if location.relocated:

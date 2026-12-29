@@ -20,6 +20,7 @@ Add a row whenever a shared building block appears.
 | Delete a scratch tree (read-only files included) | `core/files.py` (`remove_tree`) |
 | Temporary space; a folder outside `.bench` | `ctx.work_dir`; `core/footprint.py` (`outside_folder`), never `tempfile` on another path |
 | Keep the PC awake, seconds in standby | `core/awake.py` (`keep`, `standby_since`), `conditions.was_in_standby` |
+| Is there a physical disk behind a drive, or a cloud; the drives of the PC with name and size | `core/volumes.py` (`backing`, `mounted`) |
 | Is a folder on an internal or external disk | `core/drives.py` (`drive_kind`) |
 | Which GPU to test, finding it in a tool's list; the same device under another name | `ctx.gpu` (`core/gpus.py`), `Benchmark.per_gpu`; `core/names.py` |
 | Terminal help | `cli_help.py`, texts in `guide.*` |
