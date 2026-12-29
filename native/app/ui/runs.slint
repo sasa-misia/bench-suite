@@ -1,6 +1,6 @@
 // Third page: the saved runs, to open and to compare.
 import { ListView } from "std-widgets.slint";
-import { Theme, Tr, Words, Muted, Heading, Card, Action, Tick } from "theme.slint";
+import { Theme, Tr, Words, Muted, Heading, Card, Action, Tick, Press } from "theme.slint";
 
 export struct RunItem { path: string, title: string, about: string, tag: string, order: int }
 
@@ -21,19 +21,19 @@ export component RunsPage inherits VerticalLayout {
     Muted { text: Tr.t("app.runs.about", Tr.lang); font-size: 14px; wrap: word-wrap; }
     Card {
         vertical-stretch: 1;
-        if Runs.items.length == 0: Muted { text: Tr.t("app.runs.empty", Tr.lang); font-size: 14px; }
+        if Runs.items.length == 0 && !Runs.busy: Muted { text: Tr.t("app.runs.empty", Tr.lang); font-size: 14px; }
         ListView {
             x: 8px; y: 8px;
             width: parent.width - 16px; height: parent.height - 16px;
             for run in Runs.items: Rectangle {
                 height: 56px;
                 border-radius: 8px;
-                background: run.order > 0 ? Theme.tint : (touch.has-hover ? Theme.soft : transparent);
+                background: run.order > 0 ? Theme.tint : (press.has-hover ? Theme.soft : transparent);
                 accessible-role: checkbox;
                 accessible-label: run.title + ", " + run.about;
                 accessible-checked: run.order > 0;
                 accessible-action-default => { Runs.toggle(run.path); }
-                touch := TouchArea { mouse-cursor: pointer; clicked => { Runs.toggle(run.path); } }
+                press := Press { clicked => { Runs.toggle(run.path); } }
                 HorizontalLayout {
                     padding-left: 12px; padding-right: 12px; spacing: 14px;
                     VerticalLayout {

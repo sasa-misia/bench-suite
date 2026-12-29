@@ -20,7 +20,8 @@
       "about": "CPU busy {cpu}%, free memory {free} GB of {total}. Click to measure again.",
       "battery": "On battery: connect the power supply.",
       "close_programs": "Close the programs you do not need: the numbers will be more reliable.",
-      "measuring": "Looking at the PC…"
+      "measuring": "Looking at the PC…",
+      "unknown": "State of the PC not known"
     },
     "level": {
       "quick": "A check of this PC",
@@ -34,8 +35,8 @@
       "options": "Options",
       "options_about": "All optional: the tests also run without them.",
       "start": "Start",
-      "summary": "{tests} tests · {minutes}",
-      "summary_download": "{tests} tests · {minutes} · {mb} MB to download",
+      "summary": "Tests: {tests} · {minutes}",
+      "summary_download": "Tests: {tests} · {minutes} · {mb} MB to download",
       "nothing": "Choose at least one test",
       "admin": "Windows will ask for administrator rights for: {tests}",
       "bad_seconds": "The capture length must be a number of seconds"
@@ -79,9 +80,11 @@
       "done": "Finished",
       "stopped": "Stopped",
       "failed": "The run did not finish",
-      "done_about": "Done: {ok} tests. Not done or failed: {other}. The report explains the numbers and what to fix.",
-      "stopped_about": "What was measured is saved. If something was left behind, the details say so.",
+      "done_about": "Tests done: {ok}. Skipped or failed: {other}. The report explains the numbers and what to fix.",
+      "stopped_about": "What was measured is saved: open it from Results. If something was left behind, the details say so.",
       "failed_about": "The reason is in the details below.",
+      "declined": "Not started",
+      "declined_about": "You answered No: nothing was measured.",
       "stop": "Stop",
       "stopping": "Stopping…",
       "again": "New test",
@@ -107,7 +110,7 @@
       "reference": "Use as reference",
       "open": "Open report",
       "compare": "Compare",
-      "unreadable": "{count} runs cannot be read: {why}",
+      "unreadable": "Runs that cannot be read: {count} ({why})",
       "working": "Working…",
       "reference_saved": "Saved: from now on it counts as 100"
     },
@@ -119,6 +122,7 @@
     },
     "error": {
       "unpack": "Cannot write in {folder}: move the app to a folder of yours, such as Documents. ({error})",
+      "first": "The first start did not succeed. It downloads Python and the libraries: check that this PC is connected to the Internet, then try again.",
       "engine": "The test program did not start: {error}",
       "answer": "The test program gave an unexpected answer: {error}",
       "open": "Cannot open {path}: {error}",

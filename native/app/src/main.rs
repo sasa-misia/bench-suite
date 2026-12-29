@@ -7,7 +7,10 @@ mod engine;
 mod project;
 mod runs;
 mod running;
+mod system;
 mod texts;
+#[cfg(test)]
+mod window_tests;
 
 slint::include_modules!();
 

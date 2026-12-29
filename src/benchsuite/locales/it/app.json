@@ -20,7 +20,8 @@
       "about": "CPU occupata al {cpu}%, memoria libera {free} GB su {total}. Clic per rimisurare.",
       "battery": "A batteria: collega l'alimentatore.",
       "close_programs": "Chiudi i programmi che non servono: i numeri saranno più affidabili.",
-      "measuring": "Guardo il PC…"
+      "measuring": "Guardo il PC…",
+      "unknown": "Stato del PC non noto"
     },
     "level": {
       "quick": "Un controllo di questo PC",
@@ -80,8 +81,10 @@
       "stopped": "Interrotto",
       "failed": "La prova non è arrivata in fondo",
       "done_about": "Test riusciti: {ok}. Saltati o falliti: {other}. Il report spiega i numeri e cosa sistemare.",
-      "stopped_about": "Quello che è stato misurato è salvato. Se è rimasto qualcosa da cancellare, lo dicono i dettagli.",
+      "stopped_about": "Quello che è stato misurato è salvato: aprilo da Risultati. Se è rimasto qualcosa da cancellare, lo dicono i dettagli.",
       "failed_about": "Il motivo è nei dettagli qui sotto.",
+      "declined": "Non avviata",
+      "declined_about": "Hai risposto No: non è stato misurato nulla.",
       "stop": "Interrompi",
       "stopping": "Mi fermo…",
       "again": "Nuovo test",
@@ -107,7 +110,7 @@
       "reference": "Usa come riferimento",
       "open": "Apri report",
       "compare": "Confronta",
-      "unreadable": "{count} prove non leggibili: {why}",
+      "unreadable": "Prove non leggibili: {count} ({why})",
       "working": "Un momento…",
       "reference_saved": "Salvato: da ora vale 100"
     },
@@ -119,6 +122,7 @@
     },
     "error": {
       "unpack": "Non riesco a scrivere in {folder}: sposta la app in una tua cartella, ad esempio Documenti. ({error})",
+      "first": "Il primo avvio non è riuscito. Scarica Python e le librerie: controlla che questo PC sia collegato a Internet, poi riprova.",
       "engine": "Il programma dei test non è partito: {error}",
       "answer": "Il programma dei test ha dato una risposta inattesa: {error}",
       "open": "Non riesco ad aprire {path}: {error}",

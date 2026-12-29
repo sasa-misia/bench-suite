@@ -1,5 +1,5 @@
 // Second page: a run while it happens, and what came out of it.
-import { ListView } from "std-widgets.slint";
+import { ListView, ScrollView } from "std-widgets.slint";
 import { Theme, Tr, Words, Muted, Heading, Card, Action, Dot, Bar } from "theme.slint";
 
 export struct StepItem { id: string, title: string, status: string, note: string }
@@ -10,7 +10,7 @@ export global Progress {
     in property <string> times;
     in property <float> value;
     in property <[StepItem]> steps;
-    in property <[string]> log;
+    in property <string> log;
     in property <bool> running;
     in property <bool> stopping;
     in property <bool> has-report;
@@ -111,13 +111,24 @@ export component ProgressPage inherits VerticalLayout {
                 padding: 14px;
                 spacing: 8px;
                 Words { text: Tr.t("app.run.details", Tr.lang); font-weight: 700; }
-                list := ListView {
+                log := ScrollView {
+                    // Follows the last line, unless the user went up to read.
+                    property <length> end: min(0px, self.visible-height - lines.preferred-height);
+                    property <length> followed;
+                    changed end => {
+                        if (self.content-y <= self.followed + 4px) { self.content-y = self.end; }
+                        self.followed = self.end;
+                    }
                     horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
                     vertical-stretch: 1;
-                    for line in Progress.log: Muted {
-                        width: list.visible-width - 10px;
-                        text: line;
+                    content-width: self.visible-width;
+                    content-height: lines.preferred-height;
+                    lines := Muted {
+                        x: 0; y: 0;
+                        width: log.visible-width - 10px;
+                        text: Progress.log;
                         wrap: word-wrap;
+                        vertical-alignment: top;
                     }
                 }
             }

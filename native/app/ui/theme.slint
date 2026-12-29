@@ -49,23 +49,49 @@ export component Card inherits Rectangle {
     border-color: Theme.line;
 }
 
+// What the mouse and the keyboard do on every control that can be pressed: put it last inside the
+// control. Tab reaches it, Enter and Space press it, and a line around it shows where the keyboard is.
+export component Press inherits FocusScope {
+    in property <length> radius: 8px;
+    in property <color> ring: Theme.accent;
+    out property <bool> has-hover: touch.has-hover;
+    out property <bool> pressed: touch.pressed;
+    callback clicked();
+    callback space();  // only where Space does something else than Enter
+    space => { root.clicked(); }
+    focus-on-click: false;
+    key-pressed(event) => {
+        if (event.text == Key.Return) {
+            root.clicked();
+            return accept;
+        }
+        if (event.text == Key.Space) {
+            root.space();
+            return accept;
+        }
+        return reject;
+    }
+    touch := TouchArea { enabled: root.enabled; mouse-cursor: root.enabled ? pointer : default; clicked => { root.clicked(); } }
+    if root.has-focus: Rectangle { border-radius: root.radius; border-width: 2px; border-color: root.ring; }
+}
+
 export component Action inherits Rectangle {
     in property <string> text;
     in property <bool> primary;
     in property <bool> enabled: true;
-    callback clicked <=> touch.clicked;
+    callback clicked <=> press.clicked;
     accessible-role: button;
     accessible-label: root.text;
     accessible-enabled: root.enabled;
-    accessible-action-default => { touch.clicked(); }
+    accessible-action-default => { press.clicked(); }
     height: 40px;
     min-width: label.preferred-width + 40px;
     horizontal-stretch: 0;
     border-radius: 10px;
     border-width: primary ? 0px : 1px;
-    border-color: focus.has-focus ? Theme.accent : Theme.line;
-    background: primary ? Theme.brand : (touch.has-hover ? Theme.soft : Theme.card);
-    opacity: !enabled ? 0.45 : touch.pressed ? 0.8 : 1.0;
+    border-color: Theme.line;
+    background: primary ? Theme.brand : (press.has-hover ? Theme.soft : Theme.card);
+    opacity: !enabled ? 0.45 : press.pressed ? 0.8 : 1.0;
     label := Text {
         text: root.text;
         color: root.primary ? white : Theme.fg;
@@ -74,21 +100,7 @@ export component Action inherits Rectangle {
         horizontal-alignment: center;
         vertical-alignment: center;
     }
-    if root.primary && focus.has-focus: Rectangle {
-        x: 3px; y: 3px; width: parent.width - 6px; height: parent.height - 6px;
-        border-radius: 8px; border-width: 1px; border-color: white;
-    }
-    focus := FocusScope {
-        enabled: root.enabled;
-        key-pressed(event) => {
-            if (event.text == Key.Return || event.text == Key.Space) {
-                touch.clicked();
-                return accept;
-            }
-            return reject;
-        }
-    }
-    touch := TouchArea { enabled: root.enabled; mouse-cursor: pointer; }
+    press := Press { enabled: root.enabled; radius: 10px; ring: root.primary ? Theme.fg : Theme.accent; }
 }
 
 // 0 empty, 1 some of them, 2 full.

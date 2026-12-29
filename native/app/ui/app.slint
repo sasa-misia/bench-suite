@@ -1,6 +1,6 @@
 // The window: a bar on the left with the pages and the state of the PC, one page on the right.
 import { AboutSlint, ScrollView, Spinner } from "std-widgets.slint";
-import { Theme, Tr, Words, Muted, Heading, Card, Action, Dot } from "theme.slint";
+import { Theme, Tr, Words, Muted, Heading, Card, Action, Dot, Press } from "theme.slint";
 import { Setup, SetupPage } from "setup.slint";
 import { Progress, ProgressPage } from "progress.slint";
 import { Runs, RunsPage } from "runs.slint";
@@ -14,7 +14,9 @@ export global Shell {
     in property <string> pc-title;
     in property <string> pc-about;
     in property <string> loading;
+    in property <string> loading-detail;  // the last line of the launcher
     in property <string> error;
+    in property <string> error-detail;
     in property <string> version;
     in property <string> folder;
     in property <string> clean-result;
@@ -39,26 +41,29 @@ component NavItem inherits Rectangle {
     height: 40px;
     border-radius: 10px;
     opacity: enabled ? 1 : 0.4;
-    background: Shell.page == root.page ? Theme.tint : (touch.has-hover ? Theme.soft : transparent);
+    background: Shell.page == root.page ? Theme.tint : (press.has-hover ? Theme.soft : transparent);
     Rectangle {
         x: 0; width: 4px; height: 20px; border-radius: 2px;
         background: Shell.page == root.page ? Theme.brand : transparent;
     }
     Words { x: 16px; text: root.text; font-weight: Shell.page == root.page ? 700 : 400; }
-    touch := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { Shell.go(root.page); } }
+    press := Press { enabled: root.enabled; radius: 10px; clicked => { Shell.go(root.page); } }
 }
 
 component Language inherits Rectangle {
     in property <string> code;
     accessible-role: button;
-    accessible-label: root.code;
+    accessible-label: root.code == "it" ? "Italiano" : "English";
+    accessible-enabled: !Progress.running;
+    accessible-checkable: true;
+    accessible-checked: Shell.language == root.code;
     accessible-action-default => { Shell.set-language(root.code); }
     width: 40px;
     height: 28px;
     border-radius: 8px;
     background: Shell.language == root.code ? Theme.tint : transparent;
     Muted { text: root.code == "it" ? "IT" : "EN"; font-weight: 700; color: Shell.language == root.code ? Theme.accent : Theme.mut; }
-    TouchArea { enabled: !Progress.running; mouse-cursor: pointer; clicked => { Shell.set-language(root.code); } }
+    Press { enabled: !Progress.running; clicked => { Shell.set-language(root.code); } }
 }
 
 component AboutPage inherits VerticalLayout {
@@ -93,7 +98,11 @@ component LoadingPage inherits VerticalLayout {
     }
     Muted {
         text: Shell.error == "" ? Shell.loading : Shell.error;
-        horizontal-alignment: center; wrap: word-wrap; font-size: 13px;
+        horizontal-alignment: center; wrap: word-wrap; font-size: 14px;
+    }
+    Muted {
+        text: Shell.error == "" ? Shell.loading-detail : Shell.error-detail;
+        horizontal-alignment: Shell.error == "" ? center : left; wrap: word-wrap;
     }
     if Shell.error != "": HorizontalLayout { alignment: center; Action { primary: true; text: Tr.t("app.loading.retry", Tr.lang); clicked => { Shell.retry(); } } }
 }
@@ -119,7 +128,7 @@ export component App inherits Window {
                     padding: 6px;
                     padding-bottom: 14px;
                     spacing: 10px;
-                    Image { source: @image-url("icon.png"); width: 30px; height: 30px; }
+                    Image { source: @image-url("icon-header.png"); width: 30px; height: 30px; }
                     Words { text: "bench-suite"; font-size: 17px; font-weight: 700; }
                 }
                 NavItem { page: "setup"; text: Tr.t("app.nav.setup", Tr.lang); enabled: Shell.ready; }
@@ -143,7 +152,7 @@ export component App inherits Window {
                         }
                         if Shell.pc-about != "": Muted { text: Shell.pc-about; wrap: word-wrap; }
                     }
-                    TouchArea { enabled: !Progress.running; mouse-cursor: pointer; clicked => { Shell.refresh(); } }
+                    Press { enabled: !Progress.running; radius: 10px; clicked => { Shell.refresh(); } }
                 }
                 HorizontalLayout {
                     spacing: 4px;

@@ -8,33 +8,48 @@ use std::rc::Rc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use slint::{ComponentHandle, Global, ModelRc, SharedString, Timer, TimerMode, VecModel};
+use slint::{ComponentHandle, Global, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 
 use crate::choice::{ALL_GPUS, Catalog, Choice, Minutes, Pc, Test, all};
 use crate::engine::{self, Engine, Run};
 use crate::runs::{Picked, Saved};
 use crate::running::Running;
+use crate::system::{fit_to_screen, system_language};
 use crate::texts::Texts;
 use crate::{
     App, ChipItem, LevelItem, ModuleItem, Progress, RunItem, Runs, Setup, Shell, StepItem, TestItem, Tr, project,
 };
 
-/// Size of the window where the screen has room for it.
-#[cfg(windows)]
-const WIDTH: f32 = 1120.0;
-#[cfg(windows)]
-const HEIGHT: f32 = 760.0;
-#[cfg(windows)]
-const TITLE_BAR: f32 = 40.0;
 const TICK: Duration = Duration::from_millis(500);
 /// Exit code of the engine after a stop (the shells' 128 + SIGINT).
 const STOPPED: i32 = 130;
+/// Exit code of the engine after a No to "very little free memory, start anyway?".
+const DECLINED: i32 = 3;
 const FIRST_LEVEL: &str = "quick";
+
+/// What the first page says until the tests are there. Keys and not texts: the language can change
+/// while it is shown.
+#[derive(Default)]
+struct Loading {
+    key: &'static str,
+    /// The last line of the launcher.
+    detail: String,
+    error: Option<Trouble>,
+}
+
+struct Trouble {
+    key: &'static str,
+    params: Vec<(&'static str, String)>,
+    detail: String,
+}
 
 struct Controller {
     app: slint::Weak<App>,
     texts: Rc<RefCell<Texts>>,
     engine: Option<Engine>,
+    loading: Loading,
+    /// Chosen before the engine was there to save it.
+    wanted_language: Option<String>,
     catalog: Catalog,
     choice: Choice,
     shown: String,
@@ -73,6 +88,8 @@ pub fn start() -> Result<(), Box<dyn std::error::Error>> {
         app: app.as_weak(),
         texts,
         engine: None,
+        loading: Loading::default(),
+        wanted_language: None,
         catalog: Catalog::default(),
         choice: Choice { level: FIRST_LEVEL.into(), ..Choice::default() },
         shown: String::new(),
@@ -95,7 +112,7 @@ fn connect(app: &App) {
     let shell = Shell::get(app);
     shell.on_retry(|| with(Controller::load));
     shell.on_refresh(|| with(Controller::measure_pc));
-    shell.on_set_language(|lang| with(|c, app| c.read_catalog(app, Some(lang.into()))));
+    shell.on_set_language(|lang| with(|c, app| c.set_language(app, lang.into())));
     shell.on_go(|page| {
         with(|c, app| {
             if page == "runs" {
@@ -223,11 +240,9 @@ impl Controller {
 
     /// From nothing to the first page: project files, libraries, tests.
     fn load(&mut self, app: &App) {
-        let shell = Shell::get(app);
-        shell.set_page("loading".into());
-        shell.set_error(SharedString::new());
-        shell.set_language(self.texts.borrow().lang().into());
-        shell.set_loading(self.text("app.loading.catalog"));
+        Shell::get(app).set_page("loading".into());
+        self.loading = Loading { key: "app.loading.catalog", ..Loading::default() };
+        self.show_loading(app);
         thread::spawn(|| {
             let found = std::env::current_exe()
                 .map_err(|e| (std::path::PathBuf::new(), e))
@@ -236,35 +251,81 @@ impl Controller {
                 Ok(root) => Engine::new(root),
                 Err((folder, e)) => {
                     return on_ui(move |c, app| {
-                        let folder = folder.display().to_string();
-                        let why = [("folder", folder.as_str()), ("error", &e.to_string())];
+                        let params = vec![("folder", folder.display().to_string()), ("error", e.to_string())];
                         let key = if e.kind() == ErrorKind::ResourceBusy { "app.error.in_use" } else { "app.error.unpack" };
-                        Shell::get(app).set_error(c.with_text(key, &why));
+                        c.fail(app, Trouble { key, params, detail: String::new() });
                     });
                 }
             };
-            if !engine.is_ready() {
-                on_ui(|c, app| Shell::get(app).set_loading(c.text("app.loading.first")));
+            let first = !engine.is_ready();
+            if first {
+                on_ui(|c, app| {
+                    c.loading.key = "app.loading.first";
+                    c.show_loading(app);
+                });
             }
             let prepared = engine.prepare(|line| {
-                on_ui(move |_, app| Shell::get(app).set_loading(line.into()));
+                on_ui(move |c, app| {
+                    c.loading.detail = line;
+                    c.show_loading(app);
+                });
             });
             on_ui(move |c, app| match prepared {
                 Ok(()) => {
                     c.engine = Some(engine);
-                    c.read_catalog(app, None);
+                    let lang = c.wanted_language.take();
+                    c.read_catalog(app, lang);
                 }
+                // The first start downloads everything: without a network it cannot succeed. Which
+                // of the two it was is in the details, in the words of the launcher.
+                Err(detail) if first => c.fail(app, Trouble { key: "app.error.first", params: Vec::new(), detail }),
                 Err(why) => {
-                    Shell::get(app).set_error(c.with_text("app.error.engine", &[("error", &why)]));
+                    let params = vec![("error", why)];
+                    c.fail(app, Trouble { key: "app.error.engine", params, detail: String::new() });
                 }
             });
         });
     }
 
+    fn fail(&mut self, app: &App, trouble: Trouble) {
+        self.loading.error = Some(trouble);
+        self.show_loading(app);
+    }
+
+    fn show_loading(&self, app: &App) {
+        let shell = Shell::get(app);
+        shell.set_language(self.texts.borrow().lang().into());
+        shell.set_loading(self.text(self.loading.key));
+        shell.set_loading_detail(self.loading.detail.as_str().into());
+        let (error, detail) = self.loading.error.as_ref().map_or_else(Default::default, |t| {
+            let params: Vec<(&str, &str)> = t.params.iter().map(|(name, value)| (*name, value.as_str())).collect();
+            (self.with_text(t.key, &params), t.detail.as_str().into())
+        });
+        shell.set_error(error);
+        shell.set_error_detail(detail);
+    }
+
+    /// The engine saves the language and gives its texts; before it is there, the app's own change.
+    fn set_language(&mut self, app: &App, lang: String) {
+        if self.engine.is_some() {
+            return self.read_catalog(app, Some(lang));
+        }
+        self.use_language(app, &lang);
+        self.wanted_language = Some(lang);
+        self.show_loading(app);
+    }
+
+    fn use_language(&self, app: &App, lang: &str) {
+        self.texts.borrow_mut().set(lang);
+        let texts = Tr::get(app);
+        texts.set_lang(texts.get_lang() + 1); // every text of the window is asked for again
+    }
+
     /// Reads tests and state of the PC again; with a language, saves it first.
     fn read_catalog(&mut self, app: &App, lang: Option<String>) {
         let shell = Shell::get(app);
-        shell.set_loading(self.text("app.loading.catalog"));
+        self.loading = Loading { key: "app.loading.catalog", ..Loading::default() };
+        self.show_loading(app);
         if !shell.get_ready() || shell.get_page() == "run" {
             shell.set_page("loading".into());
         }
@@ -279,9 +340,9 @@ impl Controller {
             |c, app, result| match result {
                 Ok(catalog) => c.use_catalog(app, catalog),
                 Err(why) => {
-                    let shell = Shell::get(app);
-                    shell.set_error(c.with_text("app.error.answer", &[("error", &why)]));
-                    shell.set_page("loading".into());
+                    let params = vec![("error", why)];
+                    c.fail(app, Trouble { key: "app.error.answer", params, detail: String::new() });
+                    Shell::get(app).set_page("loading".into());
                 }
             },
         );
@@ -289,14 +350,11 @@ impl Controller {
 
     fn use_catalog(&mut self, app: &App, catalog: Catalog) {
         self.catalog = catalog;
-        self.texts.borrow_mut().set(&self.catalog.lang);
-        let lang = Tr::get(app);
-        lang.set_lang(lang.get_lang() + 1); // every text of the window is asked for again
+        self.use_language(app, &self.catalog.lang);
         if !self.catalog.modules.iter().any(|m| m.id == self.shown) && self.shown != "options" {
             self.shown = self.catalog.modules.first().map(|m| m.id.clone()).unwrap_or_default();
         }
         let shell = Shell::get(app);
-        shell.set_error(SharedString::new());
         shell.set_language(self.texts.borrow().lang().into());
         shell.set_version(self.catalog.version.as_str().into());
         shell.set_folder(self.engine.as_ref().map(|e| e.root().display().to_string()).unwrap_or_default().into());
@@ -330,7 +388,11 @@ impl Controller {
             |engine| engine.json::<Pc>(&["pc", "--json"]),
             |c, app, result| match result {
                 Ok(pc) => c.show_pc(app, &pc),
-                Err(why) => Shell::get(app).set_pc_about(c.with_text("app.error.answer", &[("error", &why)])),
+                Err(why) => {
+                    let shell = Shell::get(app);
+                    shell.set_pc_title(c.text("app.pc.unknown"));
+                    shell.set_pc_about(c.with_text("app.error.answer", &[("error", &why)]));
+                }
             },
         );
     }
@@ -388,13 +450,13 @@ impl Controller {
         let setup = Setup::get(app);
         let (catalog, choice) = (&self.catalog, &self.choice);
         setup.set_level(choice.level.as_str().into());
-        setup.set_levels(model(catalog.levels.iter().map(|level| LevelItem {
+        setup.set_levels(refill(setup.get_levels(), catalog.levels.iter().map(|level| LevelItem {
             id: level.id.as_str().into(),
             title: capital(&level.title).into(),
             about: self.text(&format!("app.level.{}", level.id)),
             minutes: self.time(choice.minutes(catalog, &level.id)),
         })));
-        setup.set_modules(model(catalog.modules.iter().map(|module| {
+        setup.set_modules(refill(setup.get_modules(), catalog.modules.iter().map(|module| {
             let (chosen, possible) = choice.count(module);
             ModuleItem {
                 id: module.id.as_str().into(),
@@ -407,7 +469,7 @@ impl Controller {
         if let Some(module) = catalog.modules.iter().find(|m| m.id == self.shown) {
             setup.set_shown_title(module.title.as_str().into());
             setup.set_shown_about(module.summary.as_str().into());
-            setup.set_tests(model(module.tests.iter().map(|test| TestItem {
+            setup.set_tests(refill(setup.get_tests(), module.tests.iter().map(|test| TestItem {
                 id: test.id.as_str().into(),
                 title: test.title.as_str().into(),
                 about: test.what.as_str().into(),
@@ -416,12 +478,12 @@ impl Controller {
                 enabled: choice.possible(test),
             })));
         }
-        setup.set_drives(model(catalog.drives.iter().map(|path| ChipItem {
+        setup.set_drives(refill(setup.get_drives(), catalog.drives.iter().map(|path| ChipItem {
             value: path.as_str().into(),
             text: path.as_str().into(),
             checked: choice.options.drives.contains(path),
         })));
-        setup.set_gpus(model(catalog.gpu_choices().into_iter().map(|(value, name)| ChipItem {
+        setup.set_gpus(refill(setup.get_gpus(), catalog.gpu_choices().into_iter().map(|(value, name)| ChipItem {
             value: value.into(),
             text: match value {
                 "" => self.with_text("app.option.gpu_main", &[("gpu", name)]),
@@ -565,6 +627,7 @@ impl Controller {
                 (self.text("app.run.done"), about)
             }
             (Some((Some(STOPPED), _)), false) => (self.text("app.run.stopped"), self.text("app.run.stopped_about")),
+            (Some((Some(DECLINED), _)), false) => (self.text("app.run.declined"), self.text("app.run.declined_about")),
             (Some(_), false) => (self.text("app.run.failed"), self.text("app.run.failed_about")),
         };
         progress.set_title(title);
@@ -573,7 +636,7 @@ impl Controller {
         progress.set_stopping(running.stopping);
         progress.set_has_report(running.report.is_some());
         progress.set_question(running.question.as_str().into());
-        progress.set_steps(model(running.steps.iter().map(|step| StepItem {
+        progress.set_steps(refill(progress.get_steps(), running.steps.iter().map(|step| StepItem {
             id: step.id.as_str().into(),
             title: step.title.as_str().into(),
             status: step.status.as_str().into(),
@@ -585,8 +648,7 @@ impl Controller {
                 ),
             },
         })));
-        // Newest first: the line that matters is always in sight.
-        progress.set_log(model(running.log.iter().rev().map(SharedString::from)));
+        progress.set_log(running.log.iter().map(String::as_str).collect::<Vec<_>>().join("\n").into());
         self.show_times(app);
     }
 
@@ -633,7 +695,7 @@ impl Controller {
     fn show_runs(&self, app: &App) {
         let runs = Runs::get(app);
         runs.set_chosen(self.picked.paths().len() as i32);
-        runs.set_items(model(self.saved.runs.iter().map(|run| {
+        runs.set_items(refill(runs.get_items(), self.saved.runs.iter().map(|run| {
             let level = self.catalog.levels.iter().find(|l| l.id == run.level).map_or(&run.level, |l| &l.title);
             let values = [("level", level.as_str()), ("date", &run.date()), ("ok", &run.ok.to_string()), ("total", &run.total.to_string())];
             RunItem {
@@ -685,81 +747,22 @@ impl Controller {
     }
 }
 
-fn model<T: Clone + 'static>(items: impl Iterator<Item = T>) -> ModelRc<T> {
-    ModelRc::new(VecModel::from_iter(items))
+/// New content for the rows on screen. A new model would build every row again, and the keyboard
+/// would lose its place at each key: the model is replaced only when the number of rows changes.
+pub fn refill<T: Clone + PartialEq + 'static>(shown: ModelRc<T>, items: impl Iterator<Item = T>) -> ModelRc<T> {
+    let items: Vec<T> = items.collect();
+    if shown.row_count() != items.len() {
+        return ModelRc::new(VecModel::from(items));
+    }
+    for (row, item) in items.into_iter().enumerate() {
+        if shown.row_data(row).as_ref() != Some(&item) {
+            shown.set_row_data(row, item);
+        }
+    }
+    shown
 }
 
 fn capital(text: &str) -> String {
     let mut letters = text.chars();
     letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default()
-}
-
-/// Centres the window and keeps it inside the free part of the screen (small laptops, large text).
-#[cfg(windows)]
-fn fit_to_screen(window: &slint::Window) {
-    #[repr(C)]
-    #[derive(Default)]
-    struct Area {
-        left: i32,
-        top: i32,
-        right: i32,
-        bottom: i32,
-    }
-    #[repr(C)]
-    #[derive(Default)]
-    struct MonitorInfo {
-        size: u32,
-        whole: Area,
-        work: Area,
-        flags: u32,
-    }
-    #[repr(C)]
-    struct Point {
-        x: i32,
-        y: i32,
-    }
-    #[link(name = "user32", kind = "raw-dylib")]
-    unsafe extern "system" {
-        fn MonitorFromPoint(point: Point, flags: u32) -> *mut std::ffi::c_void;
-        fn GetDpiForSystem() -> u32;
-        fn GetMonitorInfoW(monitor: *mut std::ffi::c_void, info: *mut MonitorInfo) -> i32;
-    }
-    const PRIMARY: u32 = 1;
-    let mut info = MonitorInfo { size: size_of::<MonitorInfo>() as u32, ..MonitorInfo::default() };
-    // SAFETY: the structure has the layout Windows expects and says its own size.
-    if unsafe { GetMonitorInfoW(MonitorFromPoint(Point { x: 0, y: 0 }, PRIMARY), &mut info) } == 0 {
-        return; // Windows does not say: the window stays where it opened
-    }
-    // SAFETY: takes nothing and only returns a number.
-    let dpi = unsafe { GetDpiForSystem() };
-    let area = info.work;
-    let scale = dpi as f32 / 96.0;
-    let (width, height) = ((area.right - area.left) as f32 / scale, (area.bottom - area.top) as f32 / scale);
-    let size = slint::LogicalSize::new(WIDTH.min(width * 0.96), HEIGHT.min((height - TITLE_BAR) * 0.96));
-    window.set_size(size);
-    window.set_position(slint::PhysicalPosition::new(
-        area.left + ((width - size.width) / 2.0 * scale) as i32,
-        area.top + ((height - TITLE_BAR - size.height) / 2.0 * scale) as i32,
-    ));
-}
-
-#[cfg(not(windows))]
-fn fit_to_screen(_window: &slint::Window) {}
-
-/// The language of the first screens; then the engine says which one it uses.
-fn system_language() -> &'static str {
-    #[cfg(windows)]
-    let italian = {
-        #[link(name = "kernel32", kind = "raw-dylib")]
-        unsafe extern "system" {
-            fn GetUserDefaultUILanguage() -> u16;
-        }
-        const PRIMARY: u16 = 0x3ff;
-        const LANG_ITALIAN: u16 = 0x10;
-        // SAFETY: takes nothing and only returns a number.
-        (unsafe { GetUserDefaultUILanguage() } & PRIMARY) == LANG_ITALIAN
-    };
-    #[cfg(not(windows))]
-    let italian = std::env::var("LANG").is_ok_and(|l| l.starts_with("it"));
-    if italian { "it" } else { "en" }
 }
