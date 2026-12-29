@@ -156,16 +156,19 @@ def system_language() -> str:
 def _apple_languages() -> str:
     """The languages of System Settings: a program opened from the Finder has no LANG."""
     try:
-        return subprocess.run(
+        done = subprocess.run(
             ["/usr/bin/defaults", "read", "-g", "AppleLanguages"],
             capture_output=True,
             text=True,
             timeout=APPLE_LANGUAGES_TIMEOUT_S,
             check=False,
-        ).stdout
+        )
     except (OSError, subprocess.TimeoutExpired) as exc:
         logging.getLogger(__name__).warning("the system language cannot be read: %s", exc)
         return ""
+    if done.returncode != 0:
+        logging.getLogger(__name__).warning("the system language cannot be read: %s", done.stderr)
+    return done.stdout
 
 
 def first_apple_language(listed: str) -> str:

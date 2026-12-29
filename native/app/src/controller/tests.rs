@@ -91,10 +91,10 @@ fn the_languages_are_offered_in_order_and_the_saved_choice_is_marked() {
 fn a_stopped_run_does_not_look_finished() {
     let (app, mut c) = window();
     let run = r#"{"unreadable": [], "runs": [{"path": "a", "host": "PC", "level": "quick", "label": "", "started_at": "2026-12-29T11:35:05",
-        "complete": false, "ok": 1, "total": 1, "reference": false, "report": null}]}"#;
+        "complete": false, "ok": 3, "total": 5, "reference": false, "report": null}]}"#;
     c.runs_read(&app, String::new(), Ok(serde_json::from_str(run).unwrap()));
     let about = Runs::get(&app).get_items().row_data(0).unwrap().about;
-    assert!(about.ends_with("tests done before the stop: 1"), "{about}");
+    assert!(about.ends_with("tests done before the stop: 5"), "{about}");
 }
 
 #[test]

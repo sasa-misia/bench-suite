@@ -135,7 +135,13 @@ fn told_by_the_system() -> String {
 #[cfg(target_os = "macos")]
 fn told_by_the_system() -> String {
     let asked = std::process::Command::new("/usr/bin/defaults").args(["read", "-g", "AppleLanguages"]).output();
-    let list = asked.map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
+    let list = match asked {
+        Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).into_owned(),
+        failed => {
+            eprintln!("bench-suite: the system language cannot be read: {failed:?}");
+            String::new()
+        }
+    };
     first_apple_language(&list).unwrap_or_else(|| from_environment(|name| std::env::var(name).ok()))
 }
 
