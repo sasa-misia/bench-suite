@@ -1,6 +1,7 @@
 // First page: how deep, which modules and tests, the options, and what it will cost.
-import { LineEdit, ScrollView } from "std-widgets.slint";
-import { Theme, Tr, Words, Muted, Heading, Card, Action, Tick, Press } from "theme.slint";
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Tr, Words, Muted, Title, Card, Action, Entry, Tick, Press } from "theme.slint";
+import { Rule } from "handmade.slint";
 
 export struct LevelItem { id: string, title: string, about: string, minutes: string }
 export struct ModuleItem { id: string, title: string, count: string, state: int }
@@ -51,14 +52,14 @@ component LevelCard inherits Rectangle {
     min-width: 180px;
     border-radius: 12px;
     border-width: chosen ? 2px : 1px;
-    border-color: chosen ? Theme.accent : Theme.line;
+    border-color: chosen ? Theme.link : Theme.outline;
     background: chosen ? Theme.tint : (press.has-hover ? Theme.soft : Theme.card);
     VerticalLayout {
         padding: 12px;
         spacing: 3px;
         Words { text: item.title; font-size: 16px; font-weight: 700; }
         Muted { text: item.about; wrap: word-wrap; vertical-alignment: top; vertical-stretch: 1; }
-        Muted { text: item.minutes; color: root.chosen ? Theme.accent : Theme.mut; font-weight: 600; }
+        Muted { text: item.minutes; color: root.chosen ? Theme.link : Theme.mut; font-weight: 600; }
     }
     press := Press { radius: 12px; }
 }
@@ -116,7 +117,7 @@ component TestRow inherits Rectangle {
             HorizontalLayout {
                 spacing: 8px;
                 Words { text: item.title; font-weight: 600; wrap: word-wrap; horizontal-stretch: 1; opacity: item.enabled ? 1 : 0.6; }
-                Muted { text: item.note; color: item.enabled ? Theme.accent : Theme.mut; horizontal-stretch: 0; }
+                Muted { text: item.note; color: item.enabled ? Theme.link : Theme.mut; horizontal-stretch: 0; }
             }
             Muted { text: item.about; wrap: word-wrap; }
         }
@@ -132,12 +133,7 @@ component Field inherits VerticalLayout {
     callback edited();
     spacing: 4px;
     Words { text: root.title; font-weight: 600; }
-    LineEdit {
-        text <=> root.value;
-        placeholder-text: root.hint;
-        accessible-label: root.title;
-        edited => { root.edited(); }
-    }
+    Entry { value <=> root.value; hint: root.hint; label: root.title; edited => { root.edited(); } }
     Muted { text: root.about; wrap: word-wrap; }
 }
 
@@ -167,7 +163,7 @@ component Chip inherits Rectangle {
     callback clicked <=> press.clicked;
     min-width: 72px; height: 34px; border-radius: 8px;
     border-width: 1px;
-    border-color: item.checked ? Theme.accent : Theme.line;
+    border-color: item.checked ? Theme.link : Theme.outline;
     background: item.checked ? Theme.tint : Theme.card;
     accessible-role: checkbox;
     accessible-label: item.text;
@@ -241,7 +237,7 @@ component OptionsPanel inherits VerticalLayout {
 
 export component SetupPage inherits VerticalLayout {
     spacing: 14px;
-    Heading { text: Tr.t("app.setup.title", Tr.lang); }
+    Title { text: Tr.t("app.setup.title", Tr.lang); }
     HorizontalLayout {
         spacing: 12px;
         for item in Setup.levels: LevelCard {
@@ -268,7 +264,7 @@ export component SetupPage inherits VerticalLayout {
                         accessible-role: button;
                         accessible-label: all-text.text;
                         accessible-action-default => { Setup.select-all(true); }
-                        all-text := Muted { x: 6px; text: Tr.t("app.setup.all", Tr.lang); color: Theme.accent; font-weight: 600; }
+                        all-text := Muted { x: 6px; text: Tr.t("app.setup.all", Tr.lang); color: Theme.link; font-weight: 600; }
                         Press { clicked => { Setup.select-all(true); } }
                     }
                     none := Rectangle {
@@ -276,7 +272,7 @@ export component SetupPage inherits VerticalLayout {
                         accessible-role: button;
                         accessible-label: none-text.text;
                         accessible-action-default => { Setup.select-all(false); }
-                        none-text := Muted { x: parent.width - self.width - 8px; text: Tr.t("app.setup.none", Tr.lang); color: Theme.accent; font-weight: 600; }
+                        none-text := Muted { x: parent.width - self.width - 8px; text: Tr.t("app.setup.none", Tr.lang); color: Theme.link; font-weight: 600; }
                         Press { clicked => { Setup.select-all(false); } }
                     }
                 }
@@ -293,7 +289,7 @@ export component SetupPage inherits VerticalLayout {
                         }
                     }
                 }
-                Rectangle { height: 1px; background: Theme.line; }
+                Rule { ink: Theme.outline; }
                 ModuleRow {
                     item: { id: "options", title: Tr.t("app.setup.options", Tr.lang), count: "", state: 0 };
                     has-tick: false;
@@ -339,12 +335,12 @@ export component SetupPage inherits VerticalLayout {
             }
             VerticalLayout {
                 alignment: center;
-                name := LineEdit {
+                Entry {
                     width: 210px;
                     height: 40px;
-                    placeholder-text: Tr.t("app.option.label", Tr.lang);
-                    accessible-label: Tr.t("app.option.label", Tr.lang);
-                    text <=> Setup.label;
+                    hint: Tr.t("app.option.label", Tr.lang);
+                    label: Tr.t("app.option.label", Tr.lang);
+                    value <=> Setup.label;
                 }
             }
             VerticalLayout {

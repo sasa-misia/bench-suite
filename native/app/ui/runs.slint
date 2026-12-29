@@ -1,6 +1,6 @@
 // Third page: the saved runs, to open and to compare.
 import { ListView } from "std-widgets.slint";
-import { Theme, Tr, Words, Muted, Heading, Card, Action, Tick, Press } from "theme.slint";
+import { Theme, Tr, Words, Muted, Title, Card, Action, Tick, Press } from "theme.slint";
 
 export struct RunItem { path: string, title: string, about: string, tag: string, order: int }
 
@@ -17,11 +17,17 @@ export global Runs {
 
 export component RunsPage inherits VerticalLayout {
     spacing: 14px;
-    Heading { text: Tr.t("app.runs.title", Tr.lang); }
+    Title { text: Tr.t("app.runs.title", Tr.lang); }
     Muted { text: Tr.t("app.runs.about", Tr.lang); font-size: 14px; wrap: word-wrap; }
     Card {
         vertical-stretch: 1;
-        if Runs.items.length == 0 && !Runs.busy: Muted { text: Tr.t("app.runs.empty", Tr.lang); font-size: 14px; }
+        if Runs.items.length == 0 && !Runs.busy: VerticalLayout {
+            alignment: center;
+            spacing: 14px;
+            padding: 20px;
+            HorizontalLayout { alignment: center; Image { source: @image-url("icon-large.png"); width: 96px; height: 96px; } }
+            Muted { text: Tr.t("app.runs.empty", Tr.lang); font-size: 14px; horizontal-alignment: center; wrap: word-wrap; }
+        }
         ListView {
             x: 8px; y: 8px;
             width: parent.width - 16px; height: parent.height - 16px;
@@ -41,7 +47,7 @@ export component RunsPage inherits VerticalLayout {
                         if run.order == 0: Tick { state: 0; }
                         if run.order > 0: Rectangle {
                             width: 20px; height: 20px; border-radius: 10px; background: Theme.accent;
-                            Text { text: run.order; color: white; font-size: 12px; font-weight: 700; }
+                            Text { text: run.order; color: Theme.on-accent; font-size: 12px; font-weight: 700; }
                         }
                     }
                     VerticalLayout {
@@ -51,7 +57,7 @@ export component RunsPage inherits VerticalLayout {
                         Words { text: run.title; font-weight: 600; overflow: elide; }
                         Muted { text: run.about; overflow: elide; }
                     }
-                    Muted { text: run.tag; color: Theme.accent; font-weight: 600; }
+                    Muted { text: run.tag; color: Theme.link; font-weight: 600; }
                 }
             }
         }

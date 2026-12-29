@@ -1,6 +1,7 @@
 // The window: a bar on the left with the pages and the state of the PC, one page on the right.
-import { AboutSlint, ScrollView, Spinner } from "std-widgets.slint";
-import { Theme, Tr, Words, Muted, Heading, Card, Action, Dot, Press } from "theme.slint";
+import { AboutSlint } from "std-widgets.slint";
+import { Theme, Tr, Words, Muted, Title, Card, Action, Dot, Press } from "theme.slint";
+import { Rule, Waiting } from "handmade.slint";
 import { Setup, SetupPage } from "setup.slint";
 import { Progress, ProgressPage } from "progress.slint";
 import { Runs, RunsPage } from "runs.slint";
@@ -44,7 +45,7 @@ component NavItem inherits Rectangle {
     background: Shell.page == root.page ? Theme.tint : (press.has-hover ? Theme.soft : transparent);
     Rectangle {
         x: 0; width: 4px; height: 20px; border-radius: 2px;
-        background: Shell.page == root.page ? Theme.brand : transparent;
+        background: Shell.page == root.page ? Theme.link : transparent;
     }
     Words { x: 16px; text: root.text; font-weight: Shell.page == root.page ? 700 : 400; }
     press := Press { enabled: root.enabled; radius: 10px; clicked => { Shell.go(root.page); } }
@@ -62,13 +63,13 @@ component Language inherits Rectangle {
     height: 28px;
     border-radius: 8px;
     background: Shell.language == root.code ? Theme.tint : transparent;
-    Muted { text: root.code == "it" ? "IT" : "EN"; font-weight: 700; color: Shell.language == root.code ? Theme.accent : Theme.mut; }
+    Muted { text: root.code == "it" ? "IT" : "EN"; font-weight: 700; color: Shell.language == root.code ? Theme.link : Theme.mut; }
     Press { enabled: !Progress.running; clicked => { Shell.set-language(root.code); } }
 }
 
 component AboutPage inherits VerticalLayout {
     spacing: 14px;
-    Heading { text: "bench-suite " + Shell.version; }
+    Title { text: "bench-suite " + Shell.version; }
     Card {
         VerticalLayout {
             padding: 18px;
@@ -91,7 +92,8 @@ component AboutPage inherits VerticalLayout {
 component LoadingPage inherits VerticalLayout {
     alignment: center;
     spacing: 16px;
-    if Shell.error == "": HorizontalLayout { alignment: center; Spinner { indeterminate: true; } }
+    HorizontalLayout { alignment: center; Image { source: @image-url("icon-large.png"); width: 96px; height: 96px; } }
+    if Shell.error == "": HorizontalLayout { alignment: center; Waiting { ink: Theme.link; } }
     Words {
         text: Shell.error == "" ? Tr.t("app.loading.title", Tr.lang) : Tr.t("app.loading.failed", Tr.lang);
         font-size: 18px; font-weight: 700; horizontal-alignment: center; wrap: word-wrap;
@@ -126,11 +128,20 @@ export component App inherits Window {
                 spacing: 6px;
                 HorizontalLayout {
                     padding: 6px;
-                    padding-bottom: 14px;
                     spacing: 10px;
-                    Image { source: @image-url("icon-header.png"); width: 30px; height: 30px; }
-                    Words { text: "bench-suite"; font-size: 17px; font-weight: 700; }
+                    // One picture per scale of the screen: resized while drawing, the thin strokes break.
+                    Image {
+                        property <float> scale: 1px / 1phx;
+                        source: scale <= 1.01 ? @image-url("icon-header-40.png")
+                            : scale <= 1.26 ? @image-url("icon-header-50.png")
+                            : scale <= 1.51 ? @image-url("icon-header-60.png")
+                            : scale <= 1.76 ? @image-url("icon-header-70.png")
+                            : @image-url("icon-header-80.png");
+                        width: 40px; height: 40px;
+                    }
+                    Words { text: "bench-suite"; font-size: 18px; font-weight: 700; }
                 }
+                Rule { ink: Theme.outline; }
                 NavItem { page: "setup"; text: Tr.t("app.nav.setup", Tr.lang); enabled: Shell.ready; }
                 NavItem { page: "run"; text: Tr.t("app.nav.run", Tr.lang); enabled: Shell.has-run; }
                 NavItem { page: "runs"; text: Tr.t("app.nav.runs", Tr.lang); enabled: Shell.ready && !Progress.running; } // reading them would load the CPU

@@ -10,6 +10,8 @@ mod running;
 mod system;
 mod texts;
 #[cfg(test)]
+mod look_tests;
+#[cfg(test)]
 mod window_tests;
 
 slint::include_modules!();

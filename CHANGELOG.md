@@ -16,6 +16,8 @@ changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) ne
   English and Italian.
 - Windows: an unreadable program version was reported with an Italian word whatever the language.
 - Desktop app: new hand-drawn icon.
+- Desktop app: new look in petrol and cream, light and dark, with a few hand-drawn touches; every
+  text is easier to read (contrast of at least 4.5 to 1).
 - Desktop app: everything can be used from the keyboard (Tab, Enter, Space), with a visible focus
   that stays where it is after a choice.
 - Desktop app: a first start without a network says what to check, in plain words and with the

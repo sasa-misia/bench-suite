@@ -40,7 +40,7 @@ export component ProgressPage inherits VerticalLayout {
                 }
                 Text {
                     text: round(Progress.value * 100) + "%";
-                    color: Theme.accent;
+                    color: Theme.link;
                     font-size: 34px;
                     font-weight: 700;
                     vertical-alignment: center;
@@ -65,7 +65,7 @@ export component ProgressPage inherits VerticalLayout {
         background: Theme.tint;
         border-radius: 12px;
         border-width: 2px;
-        border-color: Theme.accent;
+        border-color: Theme.link;
         VerticalLayout {
             padding: 18px;
             spacing: 12px;
@@ -97,7 +97,7 @@ export component ProgressPage inherits VerticalLayout {
                         VerticalLayout {
                             alignment: center;
                             horizontal-stretch: 1;
-                            Words { text: step.title; overflow: elide; opacity: step.status == "" ? 0.6 : 1; font-weight: step.status == "running" ? 600 : 400; }
+                            Words { text: step.title; overflow: elide; color: step.status == "" ? Theme.mut : Theme.fg; font-weight: step.status == "running" ? 600 : 400; }
                             if step.note != "": Muted { text: step.note; overflow: elide; }
                         }
                     }

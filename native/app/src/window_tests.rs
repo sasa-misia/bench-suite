@@ -130,6 +130,15 @@ fn no_results_is_said_only_after_looking() {
 }
 
 #[test]
+fn the_title_leaves_the_room_to_the_page() {
+    let app = first_page();
+    Tr::get(&app).on_t(|key, _| key);
+    app.window().set_size(LogicalSize::new(1120.0, 1000.0));
+    let level = ElementHandle::find_by_accessible_label(&app, "Quick. ").next().unwrap();
+    assert!(level.absolute_position().y < 110.0, "the levels start at {}", level.absolute_position().y);
+}
+
+#[test]
 fn the_details_follow_the_last_line() {
     init_no_event_loop();
     let app = App::new().unwrap();
@@ -178,6 +187,7 @@ fn many_drives_and_long_gpu_names_fit_in_the_smallest_window() {
 #[test]
 fn a_gpu_is_asked_for_only_when_there_is_a_choice() {
     let app = first_page();
+    app.window().set_size(LogicalSize::new(1120.0, 760.0)); // a smaller one has to be scrolled
     let setup = Setup::get(&app);
     setup.set_shown("options".into());
     let shown = || ElementHandle::find_by_accessible_label(&app, "Iris").next().is_some();
