@@ -10,13 +10,13 @@ use std::time::{Duration, Instant};
 
 use slint::{ComponentHandle, Global, ModelRc, SharedString, Timer, TimerMode, VecModel};
 
-use crate::choice::{Catalog, Choice, Minutes, Pc, Test, all};
+use crate::choice::{ALL_GPUS, Catalog, Choice, Minutes, Pc, Test, all};
 use crate::engine::{self, Engine, Run};
 use crate::runs::{Picked, Saved};
 use crate::running::Running;
 use crate::texts::Texts;
 use crate::{
-    App, DriveItem, LevelItem, ModuleItem, Progress, RunItem, Runs, Setup, Shell, StepItem, TestItem, Tr, project,
+    App, ChipItem, LevelItem, ModuleItem, Progress, RunItem, Runs, Setup, Shell, StepItem, TestItem, Tr, project,
 };
 
 /// Size of the window where the screen has room for it.
@@ -138,6 +138,7 @@ fn connect(app: &App) {
             }
         });
     });
+    setup.on_pick_gpu(|value| edit(move |c| c.choice.options.gpu = value.into()));
     setup.on_options_changed(|| edit(|_| {}));
     setup.on_start(|| with(Controller::start_run));
 
@@ -415,9 +416,19 @@ impl Controller {
                 enabled: choice.possible(test),
             })));
         }
-        setup.set_drives(model(catalog.drives.iter().map(|path| DriveItem {
-            path: path.as_str().into(),
+        setup.set_drives(model(catalog.drives.iter().map(|path| ChipItem {
+            value: path.as_str().into(),
+            text: path.as_str().into(),
             checked: choice.options.drives.contains(path),
+        })));
+        setup.set_gpus(model(catalog.gpu_choices().into_iter().map(|(value, name)| ChipItem {
+            value: value.into(),
+            text: match value {
+                "" => self.with_text("app.option.gpu_main", &[("gpu", name)]),
+                ALL_GPUS => self.text("app.option.gpu_all"),
+                _ => name.into(),
+            },
+            checked: choice.options.gpu == value,
         })));
         let count = choice.tests(catalog).count();
         let bad_seconds = choice.options.seconds().is_err();

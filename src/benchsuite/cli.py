@@ -16,7 +16,16 @@ from pathlib import Path
 
 from benchsuite import __version__, app_data, cli_help
 from benchsuite.cli_output import JsonLines, Output, Terminal
-from benchsuite.core import conditions, footprint, i18n, preflight, registry, results
+from benchsuite.core import (
+    conditions,
+    footprint,
+    gpus,
+    i18n,
+    other_gpus,
+    preflight,
+    registry,
+    results,
+)
 from benchsuite.core import platform as platform_mod
 from benchsuite.core.context import Options
 from benchsuite.core.fetch import ToolStore, asset_for
@@ -63,6 +72,7 @@ def _run_options(r: argparse.ArgumentParser) -> None:
     r.add_argument("--exclude", type=_csv, default=(), help=_h("exclude"))
     r.add_argument("--label", default="", help=_h("label"))
     r.add_argument("--drive", type=_csv, default=(), help=_h("drive"))
+    r.add_argument("--gpu", default="", help=_h("gpu"))
     r.add_argument("--audio-device", default="", help=_h("audio_device"))
     r.add_argument("--audio-loopback", action="store_true", help=_h("audio_loopback"))
     r.add_argument("--game-process", default="", help=_h("game_process"))
@@ -147,11 +157,31 @@ def _module_help(argv: Sequence[str]) -> list[str]:
     return list(argv)
 
 
+def _gpu(wanted: str) -> gpus.GpuChoice | None:
+    """The GPU to test, said when the PC has more than one. If the GPUs cannot be listed a
+    named one cannot be honoured; otherwise each tool uses the first it finds, and it is said."""
+    try:
+        found = gpus.present()
+    except (ImportError, OSError, RuntimeError) as exc:
+        if wanted.strip():
+            raise UsageError(T("gpus.cannot_list", error=str(exc))) from exc
+        say(T("gpus.cannot_list", error=str(exc)))
+        return None
+    choice = gpus.choose(found, wanted)
+    if choice is not None and len(found) > 1:
+        others = [g.main.name for g in choice.others]
+        every = other_gpus.wants_all(wanted)
+        name = choice.main.name
+        say(T("gpus.testing_all" if every else "gpus.testing_one", gpu=name, others=others))
+    return choice
+
+
 def cmd_run(args: argparse.Namespace, paths: BenchPaths) -> int:
     reg = registry.load()
     info = platform_mod.current()
     options = Options(
         drives=args.drive,
+        gpu=args.gpu,
         audio_device=args.audio_device,
         audio_loopback=args.audio_loopback,
         game_process=args.game_process,
@@ -161,6 +191,11 @@ def cmd_run(args: argparse.Namespace, paths: BenchPaths) -> int:
     )
     level = Level(args.level)
     the_plan = plan(reg, level, info, options, args.domains, args.only, args.exclude)
+    gpu = None
+    if any(b.per_gpu for b in the_plan.runnable):
+        gpu = _gpu(options.gpu)
+    elif options.gpu.strip():
+        say(T("gpus.no_test"))
     say(
         T(
             "cli.run.header",
@@ -185,7 +220,7 @@ def cmd_run(args: argparse.Namespace, paths: BenchPaths) -> int:
         state = {**pre.as_dict(), "storage": location.as_dict()}
         out = _Out.to
         runner = Runner(
-            reg, run_paths, info, options, level, args.label, out.say, out.confirm, out.event
+            reg, run_paths, info, options, level, args.label, out.say, out.confirm, out.event, gpu
         )
         record = runner.run(the_plan, preflight=state)
     if not (args.domains or args.only or args.exclude):

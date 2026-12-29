@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import TypeVar
 
 from benchsuite.core.fetch import ToolStore
+from benchsuite.core.gpus import GpuChoice
 from benchsuite.core.i18n import UserText
 from benchsuite.core.model import Level
 from benchsuite.core.paths import BenchPaths
@@ -25,6 +26,7 @@ class Options:
     drives: tuple[
         str, ...
     ] = ()  # storage targets (drive letters or folders); () = the system drive
+    gpu: str = ""  # part of a GPU's name, or "all"; "" = the main GPU (core/gpus.py)
     audio_device: str = ""  # sounddevice name/index; "" = default device
     audio_loopback: bool = False  # an output is cabled back to an input of the same interface
     game_process: str = ""  # process name for the PresentMon frame-time capture
@@ -50,6 +52,14 @@ class Context:
     # True when the user accepted the downloads this benchmark performs itself
     # (Benchmark.self_download_mb); such a benchmark must not download when False.
     downloads_approved: bool = False
+    # The GPU to test; None when the PC has none, or its GPUs could not be listed: each tool
+    # then uses the first GPU it finds itself.
+    gpu: GpuChoice | None = None
+
+    @property
+    def gpu_only(self) -> bool:
+        """A further GPU of `--gpu all`: the CPU part was measured with the main one."""
+        return self.gpu is not None and self.gpu.extra
 
     def param(self, table: Mapping[str, T]) -> T:
         """Pick a per-level parameter: {"quick": …, "standard": …, "deep": …}."""

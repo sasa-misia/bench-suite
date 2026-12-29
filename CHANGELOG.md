@@ -5,6 +5,13 @@ changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) ne
 
 ## Unreleased
 
+- Report: **what this PC is good for**. Live audio, recent games, video, local AI and programming
+  each get suitable, borderline or not suitable, from published limits and without another PC.
+  Comparisons show it for every PC.
+- PCs with several GPUs: every test now uses the same one (before, a test could pick another).
+  `--gpu NAME` chooses it, `--gpu all` also measures the others, out of the scores; the app has the
+  same choice. On such PCs, `ai.llm` and `render.*` may give different numbers than before.
+- Report: "What was tested" lists the GPU, disks and audio interfaces used, and those left out.
 - README, quick guide and glossary are in English. The app, the terminal and the reports stay in
   English and Italian.
 - Windows: an unreadable program version was reported with an Italian word whatever the language.

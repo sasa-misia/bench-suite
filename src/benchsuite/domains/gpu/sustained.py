@@ -48,7 +48,7 @@ def drop_finding(first: float, last: float, drop: float, seconds: float) -> list
 
 def run(ctx: Context) -> Outcome:
     ctx.raw_dir.mkdir(parents=True, exist_ok=True)
-    gpu = open_gpu(ctx.platform.os, features=FEATURES)
+    gpu = open_gpu(ctx.platform.os, features=FEATURES, choice=ctx.gpu)
     width, height = ctx.param(RESOLUTIONS)[0]
     seconds = ctx.param(SUSTAINED_SECONDS)
     ctx.progress(

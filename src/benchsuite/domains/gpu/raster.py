@@ -84,7 +84,7 @@ def workload(ctx: Context, method: str) -> dict[str, Any]:
 
 def run(ctx: Context) -> Outcome:
     ctx.raw_dir.mkdir(parents=True, exist_ok=True)
-    gpu = open_gpu(ctx.platform.os, features=FEATURES)
+    gpu = open_gpu(ctx.platform.os, features=FEATURES, choice=ctx.gpu)
     backend = gpu.info["adapter"].get("backend_type", "?")
     seconds, min_frames = ctx.param(RASTER_SECONDS), ctx.param(RASTER_MIN_FRAMES)
     runs = ctx.param(RASTER_RUNS)

@@ -22,7 +22,7 @@ from benchsuite.parameters.report import (
     MAX_TABLE_ROWS,
     TEST_ROW_METRICS,
 )
-from benchsuite.report import pcs
+from benchsuite.report import devices, pcs, uses
 from benchsuite.report.blocks import (
     BETTER_ARROW,
     cell,
@@ -247,7 +247,9 @@ def to_html(record: RunRecord, reg: Registry, peers: Peers = NO_PEERS, cmd: str 
     items = entries(record, peers, reg)
     domains = [d for d in reg.domains if any(r.domain == d.id for r in record.results)]
     ratios = _ratios(record, peers, reg)
-    links = [("scores", t("dashboard.by_module")), ("problems", t("dashboard.to_fix"))]
+    use_cards = uses.section(record)
+    links = [("uses", t("uses.heading"))] if use_cards else []
+    links += [("scores", t("dashboard.by_module")), ("problems", t("dashboard.to_fix"))]
     links += [(d.id, esc(tr(d.title))) for d in domains]
     meta = [
         pcs.summary(record).cpu or record.meta.host,
@@ -261,7 +263,9 @@ def to_html(record: RunRecord, reg: Registry, peers: Peers = NO_PEERS, cmd: str 
         f'<p class="mut">{esc(" · ".join(meta))}</p></header>',
         hero(record, peers, own_scores(record, peers, reg)),
         '<nav class="toc">' + "".join(f'<a href="#{i}">{n}</a>' for i, n in links) + "</nav>",
+        use_cards,
         performance_section(record, peers, reg, items),
+        devices.section(record),
         f'<h2 id="problems">{t("dashboard.to_fix")}</h2>',
         problems(record, cmd),
     ]
@@ -337,8 +341,10 @@ def to_markdown(
     out = [f"# {tr(T('report.title', name=record.meta.label or record.meta.host))}", ""]
     out += [f"- **{k}**: {v}" for k, v in (*pcs.hardware(summary), *run_lines(record))]
     out += ["", pcs.markdown([(summary, own_scores(record, peers, reg))])]
+    out += uses.markdown([(record.meta.label or record.meta.host, record)])
     if any(r.metrics for r in record.results):
         out += score_markdown(record, peers, reg)
+    out += devices.markdown(record)
     out += ["", f"## {tr(T('report.findings'))}", "", *_findings_md(record)]
     guides = guides_markdown(record, cmd)
     if guides:

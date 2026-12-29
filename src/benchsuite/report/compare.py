@@ -20,7 +20,7 @@ from benchsuite.parameters.report import (
     COMPARISON_NAME_CHARS,
     COMPARISON_NAMED_RUNS,
 )
-from benchsuite.report import pcs, state
+from benchsuite.report import pcs, state, uses
 from benchsuite.report.blocks import chip, esc, fold, html_table, md_table, metric_value, page, tr
 from benchsuite.report.dashboard import entry_note, run_names, t, why_not_scored
 from benchsuite.report.matrix import (
@@ -161,6 +161,10 @@ def _versus_card(ref: RunRecord, cand: RunRecord, names: dict[Path, str], reg: R
     )
 
 
+def _named(records: list[RunRecord], names: dict[Path, str]) -> list[tuple[str, RunRecord]]:
+    return [(f"{r.meta.host} ({names[r.path]})", r) for r in records]
+
+
 def _cards(records: list[RunRecord], all_scores: list[Scores]) -> str:
     cards = []
     for i, (record, sc) in enumerate(zip(records, all_scores, strict=True)):
@@ -193,6 +197,7 @@ def to_html(records: list[RunRecord], reg: Registry) -> str:
         f'<header class="top"><h1>{t("compare.title_n", count=len(records))}</h1>'
         f'<p class="mut">{sub}</p></header>',
         f'<h2 id="pcs">{t("compare.who")}</h2>{_cards(records, all_scores)}',
+        uses.table(_named(records, names)),
         f'<h2 id="scores">{t("dashboard.by_module")}</h2>',
         ranking(_entries(records, all_scores)),
         score_matrix(_entries(records, all_scores), reg),
@@ -211,6 +216,7 @@ def to_markdown(records: list[RunRecord], reg: Registry) -> str:
     all_scores = common_scores(ref, records, reg)
     out = [f"# {tr(T('compare.title_n', count=len(records)))}", ""]
     out += [pcs.markdown([(pcs.summary(r), sc) for r, sc in zip(records, all_scores, strict=True)])]
+    out += uses.markdown(_named(records, names))
     out += ["", f"## {tr(T('dashboard.by_module'))}", ""]
     out += [matrix_markdown(_entries(records, all_scores), reg), "", tr(legend()), ""]
     out += [f"{tr(n)}\n" for n in _not_shared(all_scores)]

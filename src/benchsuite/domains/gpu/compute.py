@@ -320,6 +320,7 @@ def run(ctx: Context) -> Outcome:
         ctx.platform.os,
         {"max-buffer-size": want, "max-storage-buffer-binding-size": want},
         features=(TIMESTAMP_FEATURE,),
+        choice=ctx.gpu,
     )
     granted = min(
         gpu.device.limits["max-buffer-size"], gpu.device.limits["max-storage-buffer-binding-size"]

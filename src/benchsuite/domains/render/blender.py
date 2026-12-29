@@ -16,9 +16,18 @@ from pathlib import Path
 from benchsuite.core import proc
 from benchsuite.core.context import Context
 from benchsuite.core.i18n import T
-from benchsuite.core.model import BenchSkipped, Better, Finding, Level, Metric, Outcome, Severity
+from benchsuite.core.model import (
+    BenchSkipped,
+    BenchUnsupported,
+    Better,
+    Finding,
+    Level,
+    Metric,
+    Outcome,
+    Severity,
+)
 from benchsuite.core.paths import BenchPaths
-from benchsuite.domains.render.blender_parse import best_gpu, parse_benchmark, parse_devices
+from benchsuite.domains.render.blender_parse import Device, best_gpu, parse_benchmark, parse_devices
 from benchsuite.domains.render.tools import LAUNCHER_ID
 from benchsuite.parameters.render import (
     BLENDER_DEEPEST_RELATIVE_PATH,
@@ -143,6 +152,15 @@ def _done(ctx: Context, item: str) -> None:
     marker.write_text("ok", encoding="utf-8")
 
 
+def _candidates(ctx: Context, devices: list[Device]) -> list[Device]:
+    """The chosen GPU, once per compute API that sees it; without a choice, every device."""
+    if ctx.gpu is None:
+        return devices
+    names = list(dict.fromkeys(d.name for d in devices if d.type != "CPU"))
+    at = ctx.gpu.find(names)
+    return [] if at is None else [d for d in devices if d.name == names[at]]
+
+
 def run(ctx: Context) -> Outcome:
     scenes = ctx.param(SCENES)
     missing = missing_downloads(ctx, scenes)
@@ -158,7 +176,7 @@ def run(ctx: Context) -> Outcome:
         log_to=ctx.raw_dir / "devices.log",
     )
     devices = parse_devices(listing.stdout)
-    gpu = best_gpu(devices, GPU_DEVICE_TYPES)
+    gpu = best_gpu(_candidates(ctx, devices), GPU_DEVICE_TYPES)
     info: dict[str, object] = {
         "blender_version": BLENDER_VERSION,
         "blender_scenes": list(scenes),
@@ -168,13 +186,18 @@ def run(ctx: Context) -> Outcome:
         "compare": T("render.blender.info.compare"),
         "workload": {"blender_version": BLENDER_VERSION, "scenes": ", ".join(scenes)},
     }
-    metrics = _device_metrics(ctx, exe, env, "CPU", "", scenes, info)
+    metrics: list[Metric] = []
+    if not ctx.gpu_only:
+        metrics += _device_metrics(ctx, exe, env, "CPU", "", scenes, info)
     findings: list[Finding] = []
     if gpu is None:
+        if ctx.gpu_only:
+            raise BenchUnsupported(T("render.blender.info.no_gpu"))
         info["gpu"] = T("render.blender.info.no_gpu")
     else:
         try:
             metrics += _device_metrics(ctx, exe, env, gpu.type, gpu.name, scenes, info)
+            info["gpu_tested"] = ctx.gpu.main.name if ctx.gpu else gpu.name
         except (proc.ProcessError, ValueError, KeyError) as exc:
             findings.append(
                 Finding(

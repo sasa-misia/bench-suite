@@ -168,6 +168,15 @@ two Windows on two disks of one PC are two machines. Missing when the system giv
 
 Where: `run.json` `meta.platform.machine_id`, the results folder. Defined in: `src/benchsuite/core/platform.py` · folder in `core/results.py`.
 
+### Main GPU
+
+The GPU the tests use and the scores compare: the one chosen with `--gpu`, otherwise a discrete
+GPU when the PC has one, otherwise the first the system lists. Every test uses the same one. With
+`--gpu all` the other GPUs are measured too and shown apart, never in the scores.
+
+Where: `--gpu`, `run.json` `info.gpu_tested`, `info.gpus_present`, `info.other_gpus`, report "What
+was tested". Defined in: `src/benchsuite/core/gpus.py`, `core/other_gpus.py`.
+
 ### Metric
 
 One measured quantity of a benchmark: stable `key`, unit from the units registry, direction
@@ -286,3 +295,14 @@ downloaded into `.bench/tools/<id>/<version>/`.
 
 Where: `bench list`, `bench fetch`, download prompt. Defined in: `src/benchsuite/core/model.py`
 (`ToolSpec`, `Asset`), `core/fetch.py`.
+
+## U
+
+### Use verdict
+
+Whether a PC is enough for a use (live audio, recent games, video, local AI, programming):
+suitable, borderline, not suitable, or not measured. Absolute, unlike a score, which compares two
+PCs. Each limit has a published source or is real time by definition.
+
+Where: report "What this PC is good for". Defined in: `src/benchsuite/report/uses.py`, limits in
+`parameters/uses.py` · See: [decision 0007](decisions/0007-verdict-per-use.md).

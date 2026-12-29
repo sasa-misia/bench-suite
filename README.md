@@ -58,6 +58,7 @@ and opens the report.
 | `run --domains audio,cpu` | only some modules; `--only id1,id2` for single benchmarks; `--exclude` |
 | `run --label "after-bios"` | a label in the name of the results folder |
 | `run --drive D` | the drive to run the storage tests on |
+| `run --gpu NAME` | the GPU to test (part of its name), or `all`; without it, the main one |
 | `run --audio-loopback` | real latency of the audio interface (cable from an output to an input) |
 | `run --game-process game.exe` | frame times of a running game (PresentMon) |
 | `help`, `help audio`, `help cpu.7zip` | quick guide; help on a command, a module or a test (also `--help`: `audio --help`) |

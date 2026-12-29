@@ -8,7 +8,7 @@ script can do with the same commands. Why it is built so: [0006](decisions/0006-
 
 | Command | Answer |
 | --- | --- |
-| `list --json` | version, language, PC, drives, levels, MB still to download by tool, modules with their tests (minutes, tools and downloads per level; the option a test needs; if it asks for administrator rights) |
+| `list --json` | version, language, PC, drives, GPUs (the main one first), levels, MB still to download by tool, modules with their tests (minutes, tools and downloads per level; the option a test needs; if it asks for administrator rights) |
 | `runs --json` | saved runs, newest first (folder, host, level, label, results, report, if it is the reference), and those that cannot be read, with the reason |
 | `pc --json` | is the PC ready now: state, free memory, busy CPU, battery. Takes some seconds |
 

@@ -21,12 +21,14 @@ Add a row whenever a shared building block appears.
 | Temporary space; a folder outside `.bench` | `ctx.work_dir`; `core/footprint.py` (`outside_folder`), never `tempfile` on another path |
 | Keep the PC awake, seconds in standby | `core/awake.py` (`keep`, `standby_since`), `conditions.was_in_standby` |
 | Is a folder on an internal or external disk | `core/drives.py` (`drive_kind`) |
+| Which GPU to test, finding it in a tool's list; the same device under another name | `ctx.gpu` (`core/gpus.py`), `Benchmark.per_gpu`; `core/names.py` |
 | Terminal help | `cli_help.py`, texts in `guide.*` |
 | Units and their display | `core/units.py` (`check_unit`, `format_value`) |
 | Catalog text that varies by OS (base key or `_linux`/`_darwin` suffix) | `core/i18n.py` (`platform_text`, `platform_key`) |
 | Report building blocks (tables, page, severity icon, chips, folds, info tables); look of the pages | `report/blocks.py` (`chip`, `fold`, `kv_grid`), `report/render.py` (`info_tables`); `report/style.py` |
 | Who a PC is (hardware, power, load, worst problems) and its card | `report/pcs.py` (`summary`, `card`) |
 | Scores of several PCs side by side (ranking, module grid, colour tone) | `report/matrix.py` (`Entry`, `ranking`, `score_matrix`, `tone`) |
+| Is a PC enough for a use; devices tested and left out | `report/uses.py` with `parameters/uses.py`; `report/devices.py` |
 | Problem cards and guides in Markdown | `report/problems.py` |
 | Compare runs, scores | `report/score.py` (`deltas`, `scores`, `bench_scores`) |
 | Reference run, one complete run of each other PC | `report/peers.py` |

@@ -4,11 +4,16 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Deserialize;
 
+/// The value of `--gpu` that also measures the GPUs that are not the main one.
+pub const ALL_GPUS: &str = "all";
+
 #[derive(Deserialize, Clone, Default)]
 pub struct Catalog {
     pub version: String,
     pub lang: String,
     pub drives: Vec<String>,
+    /// The main GPU first; `None`: the engine could not list them.
+    pub gpus: Option<Vec<String>>,
     pub levels: Vec<Level>,
     /// MB still to download, by tool.
     pub downloads: BTreeMap<String, f64>,
@@ -62,6 +67,8 @@ pub struct TestLevel {
 pub struct Options {
     pub label: String,
     pub drives: BTreeSet<String>,
+    /// Name of the GPU to test, `ALL_GPUS`, or empty: the main one.
+    pub gpu: String,
     pub audio_device: String,
     pub audio_loopback: bool,
     pub game_process: String,
@@ -83,6 +90,19 @@ pub struct Choice {
 pub struct Minutes {
     pub sum: f64,
     pub partial: bool,
+}
+
+impl Catalog {
+    /// What `--gpu` can be here, as (value, GPU name): the main GPU, each other one, all.
+    /// Empty when there is nothing to choose.
+    pub fn gpu_choices(&self) -> Vec<(&str, &str)> {
+        let Some([main, others @ ..]) = self.gpus.as_deref() else { return Vec::new() };
+        if others.is_empty() {
+            return Vec::new();
+        }
+        let named = others.iter().map(|g| (g.as_str(), g.as_str()));
+        std::iter::once(("", main.as_str())).chain(named).chain([(ALL_GPUS, "")]).collect()
+    }
 }
 
 impl Options {
@@ -196,6 +216,7 @@ impl Choice {
         }
         for (name, value) in [
             ("--label", &o.label),
+            ("--gpu", &o.gpu),
             ("--audio-device", &o.audio_device),
             ("--game-process", &o.game_process),
             ("--temp-dir", &o.temp_dir),
@@ -238,7 +259,7 @@ mod tests {
                 "option": option, "asks_admin": false, "levels": levels})
         };
         serde_json::from_value(serde_json::json!({
-            "version": "1", "lang": "en", "drives": [], "levels": [],
+            "version": "1", "lang": "en", "drives": [], "gpus": ["RTX", "Iris"], "levels": [],
             "downloads": {"zig": 100.0, "llm": 900.0},
             "modules": [
                 {"id": "cpu", "title": "CPU", "summary": "", "tests": [
@@ -290,6 +311,22 @@ mod tests {
         choice.options.audio_device = " -my card ".into();
         assert_eq!(choice.tests(&catalog()).count(), 4);
         assert_eq!(filter(&choice), "--audio-device=-my card");
+    }
+
+    #[test]
+    fn the_gpu_is_chosen_only_where_there_are_several() {
+        let mut catalog = catalog();
+        fn values(c: &Catalog) -> Vec<&str> {
+            c.gpu_choices().into_iter().map(|(v, _)| v).collect()
+        }
+        assert_eq!(values(&catalog), ["", "Iris", ALL_GPUS]);
+        catalog.gpus = Some(vec!["Iris".into()]);
+        assert!(values(&catalog).is_empty());
+        catalog.gpus = None;
+        assert!(values(&catalog).is_empty());
+        let mut choice = quick();
+        choice.options.gpu = "Iris".into();
+        assert_eq!(filter(&choice), "--gpu=Iris");
     }
 
     #[test]

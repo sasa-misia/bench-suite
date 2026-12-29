@@ -60,6 +60,9 @@ def run(ctx: Context) -> Outcome:
   ids (`snake_case`): renaming one breaks comparisons with older runs.
 - **Findings** (`Finding`) carry `severity`, `message`, `evidence` (the measured numbers),
   `recommendation` (what to do) and `source` (why the threshold is what it is).
+- **GPU tests** set `per_gpu=True`, test `ctx.gpu` (find it in a tool's list with
+  `ctx.gpu.find(names)`), record its name in `info["gpu_tested"]`, and skip their CPU part when
+  `ctx.gpu_only`.
 - **Tables in the report**: an `info` entry that is a list of flat dicts (sorted by relevance,
   values rounded) is shown as a collapsible table; scalars as a short details line.
 - **Evidence**: save tool outputs under `ctx.raw_dir` (pass `log_to=` to `core.proc.run`).

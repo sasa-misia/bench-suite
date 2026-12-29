@@ -25,7 +25,8 @@
         "source": "testsrc2 + temporal noise (alls={noise}), {fps} fps, loop of {loop} frames in RAM",
         "rate": "steady-state fps: the first {skip:.0f}% of the frames are excluded",
         "bitrate": "encoder default settings (default CRF/CQP)",
-        "hw_none": "none ({candidates} not available)"
+        "hw_none": "none ({candidates} not available)",
+        "gpu_uncertain": "chosen by ffmpeg: this PC has more than one GPU it can come from"
       },
       "progress": {
         "encoding": "{encoder} {width}x{height}, {frames} frames"
@@ -35,14 +36,16 @@
         "hw": "{codec} hardware {height}p ({encoder})"
       },
       "skip": {
-        "no_encoder": "no encoder available in this ffmpeg build"
+        "no_encoder": "no encoder available in this ffmpeg build",
+        "same_vendor": "ffmpeg cannot be told to use this GPU ({gpu}): another one of the same maker comes first"
       },
       "finding": {
         "no_hw_encoder": {
           "message": "No usable hardware video encoder (NVENC, AMF, Quick Sync, VideoToolbox).",
           "evidence": "encoders that did not open: {candidates}",
           "recommendation": "Update the graphics driver; without a hardware encoder, exporting and streaming load the CPU entirely.",
-          "source": "ffmpeg: opening the encoder failed (logs probe_*.log)"
+          "source": "ffmpeg: opening the encoder failed (logs probe_*.log)",
+          "on_gpu": "No usable hardware video encoder on {gpu}."
         },
         "hw_below_realtime": {
           "message": "{metric}: {fps:.0f} fps, below real time {height}p{rate}.",

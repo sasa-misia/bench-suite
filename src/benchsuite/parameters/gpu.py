@@ -10,6 +10,8 @@ BACKEND_PREFERENCE = {
 }
 # Adapter type preference: a discrete GPU is what plays games when present.
 ADAPTER_TYPE_PREFERENCE = ("DiscreteGPU", "IntegratedGPU", "VirtualGPU", "Unknown")
+# The value of `--gpu` that also tests the other GPUs (shown apart, never in the scores).
+ALL_GPUS = "all"
 
 # --- gpu.compute ---------------------------------------------------------------------------
 WORKGROUP_SIZE = 256
