@@ -29,6 +29,7 @@ impl Texts {
         self.lang = LANGUAGES.iter().position(|l| *l == lang).unwrap_or(0);
     }
 
+    #[cfg(test)]
     pub fn lang(&self) -> &'static str {
         LANGUAGES[self.lang]
     }
