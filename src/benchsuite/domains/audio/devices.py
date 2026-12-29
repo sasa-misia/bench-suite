@@ -14,12 +14,14 @@ from dataclasses import dataclass
 from types import ModuleType
 from typing import Any
 
+from benchsuite.core import names
 from benchsuite.core.i18n import T, UserText
 from benchsuite.core.model import BenchSkipped, BenchUnsupported
 from benchsuite.parameters.audio import SAMPLE_RATE
 
+ASIO = "ASIO"
 HOSTAPI_PREFERENCE = (
-    "ASIO",
+    ASIO,
     "Windows WASAPI",
     "Core Audio",
     "JACK Audio Connection Kit",
@@ -39,6 +41,15 @@ class Endpoint:
     host_api: str
     channels: int
     default_rate: float
+
+
+@dataclass(frozen=True)
+class Output:
+    """An output the user can choose; `value` is what `find` turns into exactly this one."""
+
+    value: str
+    name: str
+    host_api: str
 
 
 @dataclass(frozen=True)
@@ -122,6 +133,44 @@ def find(sd: ModuleType, choice: str, kind: str, host_api: str = "") -> Endpoint
         )
     best = min(matches, key=lambda i: (_rank(apis[devices[i]["hostapi"]]), i))
     return _endpoint(sd, best, kind)
+
+
+def outputs(sd: ModuleType) -> list[Output]:
+    """The outputs to choose from, each interface once: the ASIO drivers, then what the best other
+    host API lists (the lower ones repeat the same interfaces, with cut or other names). Opens
+    no stream. Assumption: an endpoint whose name holds the name of an ASIO driver, or the
+    reverse, is the same interface; with unlike names both are listed."""
+    devices = list(sd.query_devices())
+    apis = [a["name"] for a in sd.query_hostapis()]
+    by_api: dict[str, list[int]] = {}
+    for i, d in enumerate(devices):
+        if d["max_output_channels"] > 0:
+            by_api.setdefault(apis[d["hostapi"]], []).append(i)
+    asio = by_api.pop(ASIO, [])
+    system = by_api[min(by_api, key=_rank)] if by_api else []
+    drivers = [devices[i]["name"] for i in asio]
+    rest = [i for i in system if not any(names.within(devices[i]["name"], n) for n in drivers)]
+    return [
+        Output(_value(sd, i, devices[i]["name"]), devices[i]["name"], apis[devices[i]["hostapi"]])
+        for i in (*asio, *rest)
+    ]
+
+
+def _value(sd: ModuleType, index: int, name: str) -> str:
+    """The first text that `find` turns into this device: the interface inside "Speakers (…)",
+    which its inputs share; the whole name; the index, for two devices with the same name."""
+    inside = name.partition(" (")[2].rpartition(")")[0]
+    for text in (inside.strip(), name.strip()):
+        if text and _found_index(sd, text) == index:
+            return text
+    return str(index)
+
+
+def _found_index(sd: ModuleType, text: str) -> int | None:
+    try:
+        return find(sd, text, "output").index
+    except BenchSkipped:
+        return None
 
 
 def candidate_modes(sd: ModuleType, ep: Endpoint) -> list[Mode]:

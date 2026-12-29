@@ -67,6 +67,7 @@ COMMAND_TEXT: dict[str, UserText] = {
     "scan": T("cli.help.scan"),
     "pc": T("cli.help.pc"),
     "list": T("cli.help.list"),
+    "devices": T("cli.help.devices"),
     "runs": T("cli.help.runs"),
     "report": T("cli.help.report"),
     "compare": T("cli.help.compare"),

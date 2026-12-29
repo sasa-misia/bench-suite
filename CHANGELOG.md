@@ -22,10 +22,16 @@ changes to the agent workflow (logged in `docs/agents/workflow-changelog.md`) ne
 - Desktop app: new hand-drawn icon.
 - Desktop app: new look in petrol and cream, light and dark, with a few hand-drawn touches; every
   text is easier to read (contrast of at least 4.5 to 1).
-- Desktop app: everything can be used from the keyboard (Tab, Enter, Space, arrows in long lists), with a visible focus
-  that stays where it is after a choice.
+- Desktop app: everything can be used from the keyboard (Tab, Enter, Space, arrows in long
+  lists), with a visible focus that stays where it is after a choice.
 - Desktop app: a first start without a network says what to check, in plain words and with the
   details below; the language can be changed before the engine is ready.
+- Desktop app: the audio outputs of the PC are listed in the options, to choose instead of typing a
+  name (typing still works); drives show name, model and size; the GPU in use is always said;
+  "Look again" finds a device plugged in later. The first page opens sooner (1.4 s instead of 3.0
+  for the list of tests, on a laptop).
+- `bench devices`: the GPUs, drives and audio outputs of the PC, with what to write in `--gpu`,
+  `--drive` and `--audio-device`.
 - Desktop app: in a small window the options and the summary are no longer cut.
 - Desktop app: the details of a run read from top to bottom and follow the last line; a No before
   the start says "Not started"; opening a report that is gone says so, instead of opening another

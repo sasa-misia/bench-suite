@@ -268,3 +268,28 @@ fn the_details_open_at_the_end_and_move_with_the_keys() {
     }
     panic!("Home never reached the details");
 }
+
+#[test]
+fn choosing_an_audio_device_leaves_the_keyboard_on_the_choice() {
+    let app = first_page();
+    app.window().set_size(LogicalSize::new(1120.0, 1600.0));
+    let setup = Setup::get(&app);
+    setup.set_shown("options".into());
+    setup.set_audio_outputs(list([chip("None", true), chip("Realtek", false)]));
+    let picked = Rc::new(RefCell::new(Vec::new()));
+    let (seen, window) = (picked.clone(), app.as_weak());
+    setup.on_pick_audio(move |value| {
+        Setup::get(&window.unwrap()).set_audio_device(value.clone());
+        seen.borrow_mut().push(value.to_string());
+    });
+    for _ in 0..40 {
+        press(&app, Key::Tab);
+        press(&app, Key::Space);
+        if picked.borrow().iter().any(|p| p == "Realtek") {
+            break;
+        }
+    }
+    let before = picked.borrow().len();
+    press(&app, Key::Space);
+    assert_eq!(picked.borrow().len(), before + 1, "{:?}", picked.borrow());
+}

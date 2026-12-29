@@ -326,6 +326,15 @@
       "tool_present": "{tool}: presente",
       "tool_download": "{tool}: {mb:,.0f} MB da scaricare"
     },
+    "devices": {
+      "gpus": "GPU (--gpu), la principale per prima",
+      "drives": "Dischi (--drive)",
+      "audio": "Uscite audio (--audio-device)",
+      "none": "nessuna trovata",
+      "no_disk": "nessun disco fisico dietro (cloud o virtuale): i test sui dischi la rifiutano",
+      "network": "cartella di rete",
+      "unreadable": "elenco non leggibile: {error}"
+    },
     "runs": {
       "none": "Nessuna run in {folder}",
       "unreadable": "{path}  [illeggibile: {error}]",
@@ -389,6 +398,7 @@
       "help": "guida rapida, o aiuto su un comando, modulo o test",
       "help_topic": "un comando, modulo o test, es. run, audio, audio.dsp_rt",
       "epilog": "Moduli: {modules}\n\nEsempi\n  {cmd} scan --open               stato del PC\n  {cmd} run --level quick --open  controllo rapido di tutti i moduli\n  {cmd} <comando> --help          opzioni ed esempi di un comando\n  {cmd} <modulo o test> --help    cosa misura, es. {cmd} audio --help",
+      "devices": "elenca GPU, dischi e uscite audio di questo PC, con quello che si scrive in --gpu, --drive e --audio-device",
       "events": "avanzamento in righe JSON per la app, che risponde sullo standard input",
       "json": "stampa i dati in JSON, per i programmi",
       "pc": "controlla se il PC è pronto per una prova adesso: memoria libera, CPU occupata, alimentazione"
@@ -397,6 +407,7 @@
       "run": "Esempi\n  {cmd} run --level quick --open\n  {cmd} run --level standard --domains audio,cpu --label studio\n  {cmd} run --only audio.dsp_rt",
       "scan": "Esempio\n  {cmd} scan --open",
       "list": "Esempio\n  {cmd} list --level quick",
+      "devices": "Esempio\n  {cmd} devices",
       "runs": "Esempio\n  {cmd} runs",
       "compare": "Esempi\n  {cmd} compare previous latest --open\n  {cmd} compare studio portatile --open",
       "report": "Esempi\n  {cmd} report latest --open\n  {cmd} report latest --lang en",
